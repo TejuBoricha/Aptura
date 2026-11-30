@@ -2642,10 +2642,8 @@ class PlayerViewModelTest {
                 s.isSubtitleSheetVisible,
                 s.isSpeedSheetVisible,
                 s.isAdvancedSheetVisible,
-                s.isEqualizerSheetVisible,
-                s.isPictureSheetVisible,
                 s.isQueueSheetVisible,
-                s.isPlayModeSheetVisible,
+                s.isChaptersSheetVisible,
                 s.isWhyCompatibilitySheetVisible,
                 s.isWebSearchDialogVisible
             ).count { it }
@@ -2656,14 +2654,12 @@ class PlayerViewModelTest {
 
         val sheetOpeners: List<() -> Unit> = listOf(
             { viewModel.showQueueSheet(true) },
-            { viewModel.showPlayModeSheet(true) },
+            { viewModel.setChaptersSheetVisible(true) },
             { viewModel.setAudioSheetVisible(true) },
             { viewModel.setSubtitleSheetVisible(true) },
             { viewModel.setSpeedSheetVisible(true) },
             { viewModel.setWhyCompatibilitySheetVisible(true) },
             { viewModel.setAdvancedSheetVisible(true) },
-            { viewModel.setEqualizerSheetVisible(true) },
-            { viewModel.setPictureSheetVisible(true) },
             { viewModel.showWebSearchDialog(true) }
         )
 
@@ -2695,14 +2691,12 @@ class PlayerViewModelTest {
 
         val sheets = listOf(
             SheetDescriptor("Queue", { it.showQueueSheet(true) }, { it.isQueueSheetVisible }),
-            SheetDescriptor("PlayMode", { it.showPlayModeSheet(true) }, { it.isPlayModeSheetVisible }),
+            SheetDescriptor("Chapters", { it.setChaptersSheetVisible(true) }, { it.isChaptersSheetVisible }),
             SheetDescriptor("Audio", { it.setAudioSheetVisible(true) }, { it.isAudioSheetVisible }),
             SheetDescriptor("Subtitle", { it.setSubtitleSheetVisible(true) }, { it.isSubtitleSheetVisible }),
             SheetDescriptor("Speed", { it.setSpeedSheetVisible(true) }, { it.isSpeedSheetVisible }),
             SheetDescriptor("WhyCompatibility", { it.setWhyCompatibilitySheetVisible(true) }, { it.isWhyCompatibilitySheetVisible }),
             SheetDescriptor("Advanced", { it.setAdvancedSheetVisible(true) }, { it.isAdvancedSheetVisible }),
-            SheetDescriptor("Equalizer", { it.setEqualizerSheetVisible(true) }, { it.isEqualizerSheetVisible }),
-            SheetDescriptor("Picture", { it.setPictureSheetVisible(true) }, { it.isPictureSheetVisible }),
             SheetDescriptor("WebSearch", { it.showWebSearchDialog(true) }, { it.isWebSearchDialogVisible })
         )
 
@@ -2742,14 +2736,12 @@ class PlayerViewModelTest {
 
         val sheets = listOf(
             SheetDescriptor("Queue", { it.showQueueSheet(true) }, { it.isQueueSheetVisible }),
-            SheetDescriptor("PlayMode", { it.showPlayModeSheet(true) }, { it.isPlayModeSheetVisible }),
+            SheetDescriptor("Chapters", { it.setChaptersSheetVisible(true) }, { it.isChaptersSheetVisible }),
             SheetDescriptor("Audio", { it.setAudioSheetVisible(true) }, { it.isAudioSheetVisible }),
             SheetDescriptor("Subtitle", { it.setSubtitleSheetVisible(true) }, { it.isSubtitleSheetVisible }),
             SheetDescriptor("Speed", { it.setSpeedSheetVisible(true) }, { it.isSpeedSheetVisible }),
             SheetDescriptor("WhyCompatibility", { it.setWhyCompatibilitySheetVisible(true) }, { it.isWhyCompatibilitySheetVisible }),
             SheetDescriptor("Advanced", { it.setAdvancedSheetVisible(true) }, { it.isAdvancedSheetVisible }),
-            SheetDescriptor("Equalizer", { it.setEqualizerSheetVisible(true) }, { it.isEqualizerSheetVisible }),
-            SheetDescriptor("Picture", { it.setPictureSheetVisible(true) }, { it.isPictureSheetVisible }),
             SheetDescriptor("WebSearch", { it.showWebSearchDialog(true) }, { it.isWebSearchDialogVisible })
         )
 
@@ -2800,6 +2792,44 @@ class PlayerViewModelTest {
         assertEquals(null, viewModel.uiState.value.activeSheet)
         assertFalse(viewModel.uiState.value.isAnySheetVisible)
         assertEquals(0, viewModel.uiState.value.countActiveModals())
+
+        viewModel.clearForTesting()
+    }
+
+    @Test
+    fun testModalState_clearedOnEndedErrorAndLock() = runTest(testDispatcher) {
+        val controller = FakePlaybackController()
+        val repository = FakeMediaRepository()
+        val viewModel = PlayerViewModel(controller, repository, testDispatcher)
+
+        // 1. Cleared on toggleLock
+        viewModel.setSheet(PlayerSheet.Speed)
+        assertEquals(PlayerSheet.Speed, viewModel.uiState.value.activeSheet)
+        viewModel.toggleLock()
+        assertTrue(viewModel.uiState.value.isLocked)
+        assertEquals(null, viewModel.uiState.value.activeSheet)
+        assertFalse(viewModel.uiState.value.isAnySheetVisible)
+        viewModel.toggleLock() // unlock
+
+        // 2. Cleared on PlaybackState.Ended
+        viewModel.setSheet(PlayerSheet.Advanced)
+        assertEquals(PlayerSheet.Advanced, viewModel.uiState.value.activeSheet)
+        controller._playbackState.value = DomainPlaybackState.Ended(durationMs = 120_000L)
+        testScheduler.advanceUntilIdle()
+        assertEquals(null, viewModel.uiState.value.activeSheet)
+        assertFalse(viewModel.uiState.value.isAnySheetVisible)
+
+        // 3. Cleared on PlaybackState.Error
+        viewModel.setSheet(PlayerSheet.Audio)
+        assertEquals(PlayerSheet.Audio, viewModel.uiState.value.activeSheet)
+        controller._playbackState.value = DomainPlaybackState.Error(
+            errorCode = "DECODER_FAILURE",
+            message = "Decoder error",
+            isRecoverable = false
+        )
+        testScheduler.advanceUntilIdle()
+        assertEquals(null, viewModel.uiState.value.activeSheet)
+        assertFalse(viewModel.uiState.value.isAnySheetVisible)
 
         viewModel.clearForTesting()
     }

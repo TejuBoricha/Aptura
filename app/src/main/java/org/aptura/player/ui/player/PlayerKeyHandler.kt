@@ -68,7 +68,15 @@ fun handlePlayerKeyEvent(
             event.key == Key.Escape ||
             event.key == Key.VolumeUp ||
             event.key == Key.VolumeDown ||
-            event.key == Key.Tab
+            event.key == Key.VolumeMute ||
+            event.key == Key.Tab ||
+            event.key == Key.DirectionUp ||
+            event.key == Key.DirectionDown ||
+            event.key == Key.DirectionLeft ||
+            event.key == Key.DirectionRight ||
+            event.key == Key.DirectionCenter ||
+            event.key == Key.Enter ||
+            event.key == Key.NumPadEnter
         if (!isPassthrough) {
             actions.onTriggerLockHint()
             return true

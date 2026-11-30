@@ -1220,7 +1220,9 @@ private fun AppNavHost(
                             onAudioOnlyChanged = playerViewModel::setAudioOnly,
                             onSeekToPreviousChapter = playerViewModel::seekToPreviousChapter,
                             onSeekToNextChapter = playerViewModel::seekToNextChapter,
-                            onChaptersSheetVisible = playerViewModel::setChaptersSheetVisible
+                            onChaptersSheetVisible = playerViewModel::setChaptersSheetVisible,
+                            onCloseAllSheets = playerViewModel::closeAllSheets,
+                            onPauseAutoHide = playerViewModel::pauseAutoHide
                         )
                     }
                 }

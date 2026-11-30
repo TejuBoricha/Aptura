@@ -469,7 +469,8 @@ class PlayerViewModel(
                                 isEnded = true,
                                 currentPositionMs = state.durationMs,
                                 durationMs = state.durationMs,
-                                isControlsVisible = true // Always show controls on playback end
+                                isControlsVisible = true, // Always show controls on playback end
+                                activeSheet = null
                             )
                         }
                         val currentUri = _uiState.value.videoUri
@@ -498,7 +499,8 @@ class PlayerViewModel(
                                 errorTaxonomyCode = state.errorCode,
                                 canSwitchToSoftware = state.errorCode in listOf("DECODER_FAILURE", "UNSUPPORTED_PROFILE", "UNKNOWN"),
                                 isRecoverableError = state.isRecoverable,
-                                isControlsVisible = true // Lock controls open during error
+                                isControlsVisible = true, // Lock controls open during error
+                                activeSheet = null
                             )
                         }
                     }
@@ -843,10 +845,6 @@ class PlayerViewModel(
 
     fun showQueueSheet(visible: Boolean) {
         setSheet(if (visible) PlayerSheet.Queue else null)
-    }
-
-    fun showPlayModeSheet(visible: Boolean) {
-        setSheet(if (visible) PlayerSheet.PlayMode else null)
     }
 
     fun setPlayMode(mode: PlayMode) {
@@ -1785,12 +1783,12 @@ class PlayerViewModel(
         }
     }
 
-    fun setEqualizerSheetVisible(visible: Boolean) {
-        setSheet(if (visible) PlayerSheet.Equalizer else null)
-    }
-
-    fun setPictureSheetVisible(visible: Boolean) {
-        setSheet(if (visible) PlayerSheet.Picture else null)
+    fun pauseAutoHide(paused: Boolean) {
+        if (paused) {
+            autoHideJob?.cancel()
+        } else {
+            scheduleAutoHide()
+        }
     }
 
     private fun scheduleAutoHide() {

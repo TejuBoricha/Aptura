@@ -75,8 +75,8 @@ import kotlin.math.PI
 import org.aptura.player.theme.ApturaColors
 import org.aptura.player.theme.ApturaTypography
 import org.aptura.player.ui.components.ApturaButton
-import org.aptura.player.ui.components.ApturaDialog
 import org.aptura.player.ui.components.ApturaOutlinedButton
+import org.aptura.player.ui.components.ApturaTextButton
 import org.aptura.player.ui.components.ApturaTone
 import org.aptura.player.ui.library.MediaFormatters
 
@@ -262,20 +262,37 @@ internal fun SleepTimerSection(
 
     if (customOpen) {
         val customMinutes = customSleepMinutes(customText)
-        ApturaDialog(
-            onDismissRequest = { customOpen = false },
-            title = "Custom sleep timer",
-            message = "Minutes from now. The sound fades out over the last 10 seconds.",
-            confirmLabel = "Start timer",
-            onConfirm = {
-                customMinutes?.let {
-                    onStart(it)
-                    customOpen = false
+        androidx.compose.material3.Surface(
+            color = ApturaColors.SurfaceElevated1,
+            shape = RoundedCornerShape(12.dp),
+            border = androidx.compose.foundation.BorderStroke(1.dp, ApturaColors.BorderSubtle),
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+        ) {
+            Column(
+                modifier = Modifier.padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Bedtime,
+                        contentDescription = null,
+                        tint = ApturaColors.AccentPrimary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Text(
+                        text = "Custom sleep timer",
+                        style = ApturaTypography.titleSmall,
+                        color = ApturaColors.TextHighEmphasis
+                    )
                 }
-            },
-            confirmEnabled = customMinutes != null,
-            icon = Icons.Filled.Bedtime,
-            content = {
+                Text(
+                    text = "Minutes from now. The sound fades out over the last 10 seconds.",
+                    style = ApturaTypography.bodySmall,
+                    color = ApturaColors.TextMediumEmphasis
+                )
                 OutlinedTextField(
                     value = customText,
                     onValueChange = { text -> customText = text.filter(Char::isDigit).take(3) },
@@ -297,16 +314,36 @@ internal fun SleepTimerSection(
                         fontWeight = FontWeight.Medium
                     ),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = ApturaColors.SurfaceElevated1,
-                        unfocusedContainerColor = ApturaColors.SurfaceElevated1,
+                        focusedContainerColor = ApturaColors.SurfaceElevated2,
+                        unfocusedContainerColor = ApturaColors.SurfaceElevated2,
                         focusedBorderColor = ApturaColors.AccentPrimary,
                         unfocusedBorderColor = ApturaColors.BorderSubtle,
                         cursorColor = ApturaColors.AccentPrimary
                     ),
                     shape = RoundedCornerShape(10.dp)
                 )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    ApturaTextButton(
+                        text = "Cancel",
+                        onClick = { customOpen = false }
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    ApturaButton(
+                        text = "Start timer",
+                        enabled = customMinutes != null,
+                        onClick = {
+                            customMinutes?.let {
+                                onStart(it)
+                                customOpen = false
+                            }
+                        }
+                    )
+                }
             }
-        )
+        }
     }
 }
 
