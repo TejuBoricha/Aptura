@@ -252,21 +252,20 @@ fun LicensesScreen(
 @Composable
 private fun DocumentHeader(document: LicenseDocument, expanded: Boolean, onClick: () -> Unit) {
     SettingsPanel(modifier = Modifier.testTag(licenseDocumentTag(document.id))) {
-        Box(modifier = Modifier.semantics(mergeDescendants = true) { stateDescription = if (expanded) "Expanded" else "Collapsed" }) {
-            ActionRow(
-                icon = Icons.Default.Description,
-                title = document.title,
-                subtitle = document.summary,
-                onClick = onClick,
-                trailing = {
-                    Icon(
-                        imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                        contentDescription = null,
-                        tint = ApturaColors.TextLowEmphasis
-                    )
-                }
-            )
-        }
+        ActionRow(
+            icon = Icons.Default.Description,
+            title = document.title,
+            subtitle = document.summary,
+            onClick = onClick,
+            modifier = Modifier.semantics { stateDescription = if (expanded) "Expanded" else "Collapsed" },
+            trailing = {
+                Icon(
+                    imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                    contentDescription = null,
+                    tint = ApturaColors.TextLowEmphasis
+                )
+            }
+        )
     }
 }
 

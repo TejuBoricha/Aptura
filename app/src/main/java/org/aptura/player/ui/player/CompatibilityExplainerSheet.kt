@@ -7,6 +7,9 @@ package org.aptura.player.ui.player
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -156,20 +159,25 @@ fun CompatibilityExplainerContent(
                 Triple(2, "Software", "Slower and uses more battery, but can rescue a garbled video")
             )
 
-            strategies.forEach { (strategy, title, description) ->
-                val isSelected = currentStrategy == strategy
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = if (isSelected) ApturaColors.AccentPrimary.copy(alpha = 0.12f) else ApturaColors.SurfaceElevated3,
-                    border = BorderStroke(
-                        1.dp,
-                        if (isSelected) ApturaColors.AccentPrimary else ApturaColors.BorderSubtle
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 8.dp)
-                        .clickable { onStrategySelected(strategy) }
-                ) {
+            Column(modifier = Modifier.fillMaxWidth().selectableGroup()) {
+                strategies.forEach { (strategy, title, description) ->
+                    val isSelected = currentStrategy == strategy
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (isSelected) ApturaColors.AccentPrimary.copy(alpha = 0.12f) else ApturaColors.SurfaceElevated3,
+                        border = BorderStroke(
+                            1.dp,
+                            if (isSelected) ApturaColors.AccentPrimary else ApturaColors.BorderSubtle
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 8.dp)
+                            .selectable(
+                                selected = isSelected,
+                                role = Role.RadioButton,
+                                onClick = { onStrategySelected(strategy) }
+                            )
+                    ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -204,6 +212,7 @@ fun CompatibilityExplainerContent(
                     }
                 }
             }
+        }
 
             Spacer(modifier = Modifier.height(20.dp))
 
