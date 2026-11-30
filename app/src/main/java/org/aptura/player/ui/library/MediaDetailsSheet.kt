@@ -219,7 +219,8 @@ fun MediaDetailsContent(
                     style = ApturaTypography.titleLarge,
                     color = ApturaColors.TextHighEmphasis,
                     maxLines = 3,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.semantics { heading() }
                 )
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

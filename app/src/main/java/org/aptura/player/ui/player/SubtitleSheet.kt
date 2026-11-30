@@ -4,6 +4,7 @@ package org.aptura.player.ui.player
 
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import org.aptura.player.ui.components.ApturaTextButton
 import org.aptura.player.ui.components.ApturaOutlinedButton
 import org.aptura.player.ui.components.ApturaButton
@@ -339,53 +340,58 @@ private fun SubtitleTracksTab(
             color = ApturaColors.TextMediumEmphasis
         )
 
-        val isOffSelected = uiState.selectedSubtitleTrackIndex == null
-        TrackOptionCard(
-            selected = isOffSelected,
-            icon = Icons.Default.SubtitlesOff,
-            title = "Off",
-            subtitle = "Hide all on-screen captions",
-            onClick = {
-                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                onSubtitleTrackSelected(null)
-            }
-        )
-
-        uiState.subtitleTracks.forEach { track ->
-            val language = MediaLanguageLabels.displayName(track.language)
-            // Sidecar labels are built as "English · SDH (file.en.srt)": keep the language/role as the
-            // title and let the file name take the metadata line instead of truncating both.
-            val splitAt = if (track.isExternal) track.label.indexOf(" (") else -1
-            val hasFileHint = splitAt > 0 && track.label.endsWith(")")
-            val title = if (hasFileHint) track.label.substring(0, splitAt) else track.label
-            val fileHint = if (hasFileHint) track.label.substring(splitAt + 2, track.label.length - 1) else null
-            val isSupported = track.isSupported
-            val subtitle = when {
-                !isSupported -> "Not supported on this device"
-                fileHint != null -> fileHint
-                track.isExternal -> "Imported file"
-                language != null -> "Embedded - $language"
-                else -> "Embedded"
-            }
+        Column(
+            modifier = Modifier.fillMaxWidth().selectableGroup(),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            val isOffSelected = uiState.selectedSubtitleTrackIndex == null
             TrackOptionCard(
-                selected = uiState.selectedSubtitleTrackIndex == track.index,
-                icon = Icons.Default.Subtitles,
-                title = title,
-                subtitle = subtitle,
-                badge = if (!isSupported) "Unsupported" else if (track.isExternal) "External" else null,
-                enabled = isSupported,
+                selected = isOffSelected,
+                icon = Icons.Default.SubtitlesOff,
+                title = "Off",
+                subtitle = "Hide all on-screen captions",
                 onClick = {
-                    if (isSupported) {
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        onSubtitleTrackSelected(track.index)
-                    }
-                },
-                onRemove = if (track.isExternal) {
-                    { onRemoveExternalSubtitle(track.label) }
-                } else {
-                    null
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onSubtitleTrackSelected(null)
                 }
             )
+
+            uiState.subtitleTracks.forEach { track ->
+                val language = MediaLanguageLabels.displayName(track.language)
+                // Sidecar labels are built as "English · SDH (file.en.srt)": keep the language/role as the
+                // title and let the file name take the metadata line instead of truncating both.
+                val splitAt = if (track.isExternal) track.label.indexOf(" (") else -1
+                val hasFileHint = splitAt > 0 && track.label.endsWith(")")
+                val title = if (hasFileHint) track.label.substring(0, splitAt) else track.label
+                val fileHint = if (hasFileHint) track.label.substring(splitAt + 2, track.label.length - 1) else null
+                val isSupported = track.isSupported
+                val subtitle = when {
+                    !isSupported -> "Not supported on this device"
+                    fileHint != null -> fileHint
+                    track.isExternal -> "Imported file"
+                    language != null -> "Embedded - $language"
+                    else -> "Embedded"
+                }
+                TrackOptionCard(
+                    selected = uiState.selectedSubtitleTrackIndex == track.index,
+                    icon = Icons.Default.Subtitles,
+                    title = title,
+                    subtitle = subtitle,
+                    badge = if (!isSupported) "Unsupported" else if (track.isExternal) "External" else null,
+                    enabled = isSupported,
+                    onClick = {
+                        if (isSupported) {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onSubtitleTrackSelected(track.index)
+                        }
+                    },
+                    onRemove = if (track.isExternal) {
+                        { onRemoveExternalSubtitle(track.label) }
+                    } else {
+                        null
+                    }
+                )
+            }
         }
 
         // Import External Subtitle Affordance Card
@@ -540,7 +546,12 @@ private fun TrackOptionCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable(role = Role.RadioButton, enabled = enabled, onClick = onClick)
+                .selectable(
+                    selected = selected,
+                    role = Role.RadioButton,
+                    enabled = enabled,
+                    onClick = onClick
+                )
                 .padding(start = 14.dp, end = 6.dp, top = 10.dp, bottom = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)

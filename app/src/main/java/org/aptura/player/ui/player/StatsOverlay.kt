@@ -452,8 +452,10 @@ private fun buildDiagnosticsString(stats: PlaybackStatsInfo): String {
         appendLine("Audio Codec: ${stats.audioCodec}")
         appendLine("Audio Channels: ${stats.audioChannels}")
         appendLine("Audio Sample Rate: " + if (stats.audioSampleRateHz > 0) "${stats.audioSampleRateHz} Hz" else "Unknown")
-        appendLine("A/V Delay Offset: ${stats.audioDelayMs} ms")
-        appendLine("Subtitle Offset: ${stats.subtitleDelayMs} ms")
+        val avSign = if (stats.audioDelayMs > 0) "+" else ""
+        val subSign = if (stats.subtitleDelayMs > 0) "+" else ""
+        appendLine("A/V Delay Offset: $avSign${stats.audioDelayMs} ms")
+        appendLine("Subtitle Offset: $subSign${stats.subtitleDelayMs} ms")
         appendLine("HDR Transfer: ${stats.hdrFormat}")
     }
 }

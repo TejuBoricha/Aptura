@@ -952,6 +952,7 @@ private fun AppNavHost(
                     },
                     onRescanClick = {
                         MediaScanScheduler.scheduleImmediateScan(context)
+                        android.widget.Toast.makeText(context, "Scanning library for videos…", android.widget.Toast.LENGTH_SHORT).show()
                     },
                     onReplayOnboardingClick = {
                         navigateSingleTop(backStack, Onboarding)

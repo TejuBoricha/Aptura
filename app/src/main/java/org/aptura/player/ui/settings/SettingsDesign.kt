@@ -145,10 +145,11 @@ internal fun ActionRow(
     subtitle: String? = null,
     onClick: (() -> Unit)? = null,
     tint: Color = ApturaColors.TextMediumEmphasis,
+    modifier: Modifier = Modifier,
     trailing: (@Composable () -> Unit)? = null
 ) {
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 64.dp)
             .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
@@ -399,10 +400,13 @@ internal fun AccentPickerRow(
         Spacer(Modifier.height(14.dp))
         if (fontScale > 1.2f) {
             // Split into two rows of 3 to provide ample horizontal breathing room for text labels (audit A11Y-08)
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier.selectableGroup(),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 AccentColor.entries.chunked(3).forEach { chunk ->
                     Row(
-                        modifier = Modifier.fillMaxWidth().selectableGroup(),
+                        modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceAround
                     ) {
                         chunk.forEach { accent ->
