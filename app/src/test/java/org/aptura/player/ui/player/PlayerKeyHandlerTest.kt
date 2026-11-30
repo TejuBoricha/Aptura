@@ -348,11 +348,19 @@ class PlayerKeyHandlerTest {
     }
 
     @Test
-    fun lockedMode_passesVolumeAndTabKeysThrough() {
+    fun lockedMode_passesVolumeAndFocusTraversalKeysThrough() {
         listOf(
             AndroidKeyEvent.KEYCODE_VOLUME_UP,
             AndroidKeyEvent.KEYCODE_VOLUME_DOWN,
-            AndroidKeyEvent.KEYCODE_TAB
+            AndroidKeyEvent.KEYCODE_VOLUME_MUTE,
+            AndroidKeyEvent.KEYCODE_TAB,
+            AndroidKeyEvent.KEYCODE_DPAD_UP,
+            AndroidKeyEvent.KEYCODE_DPAD_DOWN,
+            AndroidKeyEvent.KEYCODE_DPAD_LEFT,
+            AndroidKeyEvent.KEYCODE_DPAD_RIGHT,
+            AndroidKeyEvent.KEYCODE_DPAD_CENTER,
+            AndroidKeyEvent.KEYCODE_ENTER,
+            AndroidKeyEvent.KEYCODE_NUMPAD_ENTER
         ).forEach { keyCode ->
             val consumed = handlePlayerKeyEvent(
                 event = downEvent(keyCode),

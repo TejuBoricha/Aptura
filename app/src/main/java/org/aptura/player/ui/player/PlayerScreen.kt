@@ -333,6 +333,8 @@ fun PlayerScreen(
     onSeekToPreviousChapter: () -> Unit = {},
     onSeekToNextChapter: () -> Unit = {},
     onChaptersSheetVisible: (Boolean) -> Unit = {},
+    onCloseAllSheets: () -> Unit = {},
+    onPauseAutoHide: (Boolean) -> Unit = {},
     // The system's accessibility settings as they apply to the controls: (touchExplorationOn, recommendedAutoHideMs).
     onAccessibilityPolicyChanged: (Boolean, Long) -> Unit = { _, _ -> },
     positionProvider: () -> PlayerPositionState = {
@@ -556,11 +558,13 @@ fun PlayerScreen(
     val dismissAnyActiveSheet = remember(uiState.isAnySheetVisible) {
         {
             if (uiState.isAnySheetVisible) {
+                onCloseAllSheets()
                 onSpeedSheetVisible(false)
                 onAudioSheetVisible(false)
                 onSubtitleSheetVisible(false)
                 onAdvancedSheetVisible(false)
                 onQueueSheetVisible(false)
+                onChaptersSheetVisible(false)
                 onDismissWhyCompatibilitySheet()
                 onDismissWebSearchDialog()
                 true
@@ -1230,7 +1234,13 @@ fun PlayerScreen(
                 ) {
                     AudioOnlyPanel(
                         title = uiState.videoTitle,
-                        onShowVideo = { onAudioOnlyChanged(false) },
+                        onShowVideo = {
+                            if (!uiState.isLocked) {
+                                onAudioOnlyChanged(false)
+                            } else {
+                                onTriggerLockHint()
+                            }
+                        },
                         compact = compact
                     )
                 }
@@ -1468,6 +1478,9 @@ fun PlayerScreen(
                         // overflow menu instead of squeezing it down to "lo…" (audit P1-10).
                         val compactTopBar = screenWidth < TOP_BAR_INLINE_MIN_WIDTH
                         var overflowOpen by remember { mutableStateOf(false) }
+                        LaunchedEffect(overflowOpen) {
+                            onPauseAutoHide(overflowOpen)
+                        }
 
                         if (!compactTopBar) {
                             if (orientationSupported) {

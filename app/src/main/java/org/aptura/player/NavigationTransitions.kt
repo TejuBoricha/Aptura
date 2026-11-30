@@ -151,11 +151,13 @@ internal fun PlayerRouteFrame(closingColor: Color, content: @Composable () -> Un
 
     Box(Modifier.fillMaxSize()) {
         content()
-        Box(
-            Modifier
-                .fillMaxSize()
-                .graphicsLayer { alpha = cover }
-                .background(if (leaving) closingColor else Color.Black)
-        )
+        if (cover > 0f) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { alpha = cover }
+                    .background(if (leaving) closingColor else Color.Black)
+            )
+        }
     }
 }

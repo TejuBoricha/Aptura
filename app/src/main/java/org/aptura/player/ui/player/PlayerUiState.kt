@@ -55,10 +55,7 @@ sealed interface PlayerSheet {
     data object Subtitle : PlayerSheet
     data object Speed : PlayerSheet
     data object Advanced : PlayerSheet
-    data object Equalizer : PlayerSheet
-    data object Picture : PlayerSheet
     data object Queue : PlayerSheet
-    data object PlayMode : PlayerSheet
     data object WhyCompatibility : PlayerSheet
     data object WebSearch : PlayerSheet
     data object Chapters : PlayerSheet
@@ -181,10 +178,7 @@ data class PlayerUiState(
     val isSubtitleSheetVisible: Boolean get() = activeSheet == PlayerSheet.Subtitle
     val isSpeedSheetVisible: Boolean get() = activeSheet == PlayerSheet.Speed
     val isAdvancedSheetVisible: Boolean get() = activeSheet == PlayerSheet.Advanced
-    val isEqualizerSheetVisible: Boolean get() = activeSheet == PlayerSheet.Equalizer
-    val isPictureSheetVisible: Boolean get() = activeSheet == PlayerSheet.Picture
     val isQueueSheetVisible: Boolean get() = activeSheet == PlayerSheet.Queue
-    val isPlayModeSheetVisible: Boolean get() = activeSheet == PlayerSheet.PlayMode
     val isWhyCompatibilitySheetVisible: Boolean get() = activeSheet == PlayerSheet.WhyCompatibility
     val isWebSearchDialogVisible: Boolean get() = activeSheet == PlayerSheet.WebSearch
     val isChaptersSheetVisible: Boolean get() = activeSheet == PlayerSheet.Chapters

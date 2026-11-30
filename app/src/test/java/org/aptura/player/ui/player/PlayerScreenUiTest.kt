@@ -1,6 +1,8 @@
 package org.aptura.player.ui.player
 
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.performSemanticsAction
@@ -573,5 +575,43 @@ class PlayerScreenUiTest {
         composeTestRule.onNodeWithTag("CurrentChapterChip").assertDoesNotExist()
         composeTestRule.onNodeWithTag("NextChapterButton").assertDoesNotExist()
         composeTestRule.onNodeWithTag("PreviousChapterButton").assertDoesNotExist()
+    }
+
+    @Test
+    fun advancedSheet_assertsAtMostOneDialogInSemanticsTree() {
+        composeTestRule.setContent {
+            ApturaTheme {
+                PlayerScreen(
+                    uiState = PlayerUiState(
+                        videoTitle = "Movie",
+                        durationMs = 60_000L,
+                        currentPositionMs = 15_000L,
+                        isPlaying = false,
+                        activeSheet = PlayerSheet.Advanced
+                    ),
+                    player = null,
+                    onBackClick = {},
+                    onPlayPauseClick = {},
+                    onSeekRelative = {},
+                    onScrubStart = {},
+                    onScrubMove = {},
+                    onScrubEnd = {},
+                    onControlsVisibilityToggle = {},
+                    onLockToggle = {},
+                    onSpeedSelected = {},
+                    onResizeModeToggle = {},
+                    onSpeedSheetVisible = {},
+                    onAudioSheetVisible = {},
+                    onSubtitleSheetVisible = {},
+                    onAudioTrackSelected = {},
+                    onSubtitleTrackSelected = {},
+                    onVolumePercentChanged = {},
+                    onBrightnessPercentChanged = {},
+                    onRetryPlayback = {}
+                )
+            }
+        }
+        composeTestRule.waitForIdle()
+        composeTestRule.onAllNodes(isDialog()).assertCountEquals(1)
     }
 }
