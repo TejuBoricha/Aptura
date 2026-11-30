@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -321,7 +322,7 @@ private fun GuideContent(
                         onNext = onNext,
                         onFinish = onFinishClick,
                         onRequestPermission = onRequestPermissionClick,
-                        modifier = Modifier.widthIn(min = 200.dp).height(48.dp)
+                        modifier = Modifier.widthIn(min = 200.dp).heightIn(min = 48.dp)
                     )
                 }
             }
@@ -344,10 +345,10 @@ private fun GuideContent(
                     onNext = onNext,
                     onFinish = onFinishClick,
                     onRequestPermission = onRequestPermissionClick,
-                    modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth().height(52.dp)
+                    modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth().heightIn(min = 52.dp)
                 )
-                // One fixed-height slot, so the layout never jumps between pages.
-                Box(modifier = Modifier.height(48.dp), contentAlignment = Alignment.Center) {
+                // One responsive-height slot, so the layout never jumps between pages but expands at large font scales.
+                Box(modifier = Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
                     GuideSecondaryAction(page, hasStorageAccess, onBack, onContinueWithoutPermissionClick)
                 }
             }

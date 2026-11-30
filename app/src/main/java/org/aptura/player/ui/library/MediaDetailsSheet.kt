@@ -10,6 +10,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -223,7 +224,10 @@ fun MediaDetailsContent(
                     modifier = Modifier.semantics { heading() }
                 )
                 Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
                     SpecChip(MediaFormatters.formatContainer(item.mimeType, item.title).substringBefore(' '))
                     MediaFormatters.qualityLabel(item.width, item.height)?.let { SpecChip(it) }
                     SpecChip(MediaFormatters.formatFileSize(item.sizeBytes))
