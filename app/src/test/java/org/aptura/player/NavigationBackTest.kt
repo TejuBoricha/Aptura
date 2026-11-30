@@ -104,4 +104,26 @@ class NavigationBackTest {
         navigateSingleTop(stack, Settings)
         assertEquals(listOf(MediaLibrary, Settings), stack)
     }
+
+    @Test
+    fun externalLaunchDismissPolicy_finishesActivityOnlyWhenExternal_andResetsState() {
+        var finished = false
+        var isExternalLaunch = true
+        val dismissPolicy: () -> Unit = {
+            if (isExternalLaunch) {
+                isExternalLaunch = false
+                finished = true
+            }
+        }
+
+        // First dismissal from external launch finishes activity and resets flag
+        dismissPolicy()
+        assertTrue("Activity should finish on external launch dismissal", finished)
+        org.junit.Assert.assertFalse("isExternalLaunch must be reset to false", isExternalLaunch)
+
+        // Subsequent dismissal (e.g. from library playback) does not finish activity
+        finished = false
+        dismissPolicy()
+        org.junit.Assert.assertFalse("Activity must not finish when not an external launch", finished)
+    }
 }

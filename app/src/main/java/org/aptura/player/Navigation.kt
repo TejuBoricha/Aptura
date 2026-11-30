@@ -343,6 +343,8 @@ private fun AppNavHost(
         lastSeenAccess = hasVideoAccess
     }
 
+    var isExternalLaunch by rememberSaveable { mutableStateOf(initialLaunchUri != null) }
+
     // SAF Document File Picker Launcher (Limited Storage Mode, SCR-012)
     val filePickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -360,6 +362,7 @@ private fun AppNavHost(
                     payload = mapOf("action" to "takePersistableUriPermission_file", "error" to e.javaClass.simpleName)
                 )
             }
+            isExternalLaunch = false
             playerViewModel.loadAndPlay(uriString)
             navigateSingleTop(backStack, PlayerKey(uriString))
         }
@@ -414,8 +417,6 @@ private fun AppNavHost(
         onPlayerRouteActiveChanged(isPlayerRouteActive)
     }
 
-    var isExternalLaunch by rememberSaveable { mutableStateOf(initialLaunchUri != null) }
-
     // Handle initial ACTION_VIEW launch intent (F-17: replace existing PlayerKey if already on player route)
     LaunchedEffect(initialLaunchUri) {
         if (initialLaunchUri != null) {
@@ -432,6 +433,7 @@ private fun AppNavHost(
     // The notification's tap. The route only shows the video the player has loaded; it never loads or restarts one.
     LaunchedEffect(showPlayerRequested) {
         if (showPlayerRequested) {
+            isExternalLaunch = false
             val key = playerKeyToShow(
                 requested = true,
                 currentVideoUri = playbackController.playbackQueue.value.currentItem?.uri,
@@ -442,11 +444,18 @@ private fun AppNavHost(
         }
     }
 
+    LaunchedEffect(backStack.lastOrNull()) {
+        if (backStack.lastOrNull() !is PlayerKey) {
+            isExternalLaunch = false
+        }
+    }
+
     val activity = context as? Activity
     val dismissPlayerAndResetOrientation: () -> Unit = {
         activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         playerViewModel.onPlayerDismissed()
         if (isExternalLaunch) {
+            isExternalLaunch = false
             activity?.finish()
         }
     }
@@ -527,11 +536,13 @@ private fun AppNavHost(
                         }
                     },
                     onVideoClick = { item, items ->
+                        isExternalLaunch = false
                         val request = buildPlayQueueRequest(item, items)
                         playerViewModel.playQueue(request.items, request.startIndex)
                         navigateSingleTop(backStack, PlayerKey(item.uri))
                     },
                     onPlayAudioOnly = { item, items ->
+                        isExternalLaunch = false
                         val request = buildPlayQueueRequest(item, items)
                         playerViewModel.playQueue(request.items, request.startIndex, audioOnly = true)
                         navigateSingleTop(backStack, PlayerKey(item.uri))
@@ -682,11 +693,13 @@ private fun AppNavHost(
                     item = item,
                     onClose = { popBackStack(backStack) },
                     onPlayClick = {
+                        isExternalLaunch = false
                         val request = buildPlayQueueRequest(item, domainItems)
                         playerViewModel.playQueue(request.items, request.startIndex)
                         navigateSingleTop(backStack, PlayerKey(item.uri))
                     },
                     onPlayAudioOnlyClick = {
+                        isExternalLaunch = false
                         val request = buildPlayQueueRequest(item, domainItems)
                         playerViewModel.playQueue(request.items, request.startIndex, audioOnly = true)
                         navigateSingleTop(backStack, PlayerKey(item.uri))
