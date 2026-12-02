@@ -14,7 +14,7 @@ internal object StorageVolumes {
     /** `MediaStore`'s name for the phone's own storage. */
     const val PRIMARY = "external_primary"
 
-    private const val PRIMARY_ROOT = "/storage/emulated/0"
+    private val emulatedUserRootRegex = Regex("^/storage/emulated/\\d+(?:/.*)?$")
 
     /**
      * The volume [folderPath] is on: [PRIMARY] for the phone, otherwise the SD card's id in lower case, which is how
@@ -24,7 +24,7 @@ internal object StorageVolumes {
     fun ofFolderPath(folderPath: String): String? {
         val clean = folderPath.trim()
         return when {
-            clean == PRIMARY_ROOT || clean.startsWith("$PRIMARY_ROOT/") -> PRIMARY
+            emulatedUserRootRegex.matches(clean) -> PRIMARY
             clean.startsWith("/storage/") -> clean.split('/').filter { it.isNotBlank() }.getOrNull(1)?.lowercase()
             else -> null
         }

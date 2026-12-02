@@ -7,6 +7,7 @@ import android.os.Build
 import android.provider.MediaStore
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import org.aptura.player.data.database.MediaItemEntity
 
@@ -101,6 +102,7 @@ class MediaStoreScanner(
             val dataCol = c.getColumnIndex(MediaStore.Video.Media.DATA)
 
             while (c.moveToNext()) {
+                coroutineContext.ensureActive()
                 val mediaStoreId = if (idCol >= 0) c.getLong(idCol) else 0L
                 val displayName = if (nameCol >= 0 && !c.isNull(nameCol)) c.getString(nameCol) else "Video_$mediaStoreId"
                 val title = if (titleCol >= 0 && !c.isNull(titleCol)) c.getString(titleCol) else displayName

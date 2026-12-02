@@ -14,6 +14,9 @@ class StorageVolumesTest {
         assertEquals(StorageVolumes.PRIMARY, StorageVolumes.ofFolderPath("/storage/emulated/0"))
         assertEquals(StorageVolumes.PRIMARY, StorageVolumes.ofFolderPath("/storage/emulated/0/Movies"))
         assertEquals(StorageVolumes.PRIMARY, StorageVolumes.ofFolderPath("  /storage/emulated/0/DCIM/Camera  "))
+        assertEquals(StorageVolumes.PRIMARY, StorageVolumes.ofFolderPath("/storage/emulated/10"))
+        assertEquals(StorageVolumes.PRIMARY, StorageVolumes.ofFolderPath("/storage/emulated/10/Movies"))
+        assertTrue(StorageVolumes.sameVolume("external_primary", "/storage/emulated/10/Movies"))
     }
 
     @Test

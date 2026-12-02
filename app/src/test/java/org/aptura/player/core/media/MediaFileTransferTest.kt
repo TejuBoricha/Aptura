@@ -387,6 +387,8 @@ class MediaFileTransferTest {
         assertEquals("Movies/", MediaFileTransfer.relativePathFor("Movies"))
         assertEquals("Movies/Action/", MediaFileTransfer.relativePathFor("Movies/Action"))
         assertEquals("", MediaFileTransfer.relativePathFor("/storage/emulated/0"))
+        assertEquals("Movies/Clips/", MediaFileTransfer.relativePathFor("/storage/emulated/10/Movies/Clips"))
+        assertEquals("", MediaFileTransfer.relativePathFor("/storage/emulated/10"))
     }
 
     @Test

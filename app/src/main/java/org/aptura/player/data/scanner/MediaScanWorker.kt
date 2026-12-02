@@ -1,14 +1,17 @@
 package org.aptura.player.data.scanner
 
 import android.content.Context
-import android.net.Uri
+import android.provider.DocumentsContract
 import androidx.core.net.toUri
 import androidx.room.withTransaction
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import java.util.Locale
 import org.aptura.player.core.diagnostics.ApturaDiagnostics
 import org.aptura.player.core.diagnostics.EventCode
 import org.aptura.player.core.media.ThumbnailRepository
@@ -27,10 +30,56 @@ class MediaScanWorker(
     workerParams: WorkerParameters
 ) : CoroutineWorker(appContext, workerParams) {
 
+    internal data class SafDedupeKey(
+        val physicalFolder: String,
+        val sizeBytes: Long,
+        val lowerDisplayName: String
+    )
+
     companion object {
         const val TAG_ONE_TIME_SCAN = "aptura_media_scan_one_time"
         const val TAG_PERIODIC_SCAN = "aptura_media_scan_periodic"
         private const val BATCH_SIZE = 250
+        private const val MAX_UNAVAILABLE_RETRIES = 3
+        private const val EXTERNAL_STORAGE_AUTHORITY = "com.android.externalstorage.documents"
+
+        /**
+         * Resolves the canonical lowercase physical storage folder (volume + relative folder path) for a MediaStore
+         * item or an ExternalStorageProvider SAF document URI, so SAF deduplication only drops true duplicates on
+         * the same storage volume and folder rather than legitimate copies on another folder or SD card (audit DAT-12).
+         * Returns null for 3rd-party SAF providers or bare bucket names where physical location cannot be proven.
+         */
+        internal fun canonicalPhysicalFolder(item: MediaItemEntity): String? {
+            if (item.uri.startsWith("content://$EXTERNAL_STORAGE_AUTHORITY/")) {
+                val docId = try {
+                    DocumentsContract.getDocumentId(item.uri.toUri())
+                } catch (_: Throwable) {
+                    return null
+                }
+                val colonIdx = docId.indexOf(':')
+                if (colonIdx <= 0) return null
+                val volumeRaw = docId.substring(0, colonIdx)
+                val relWithFile = docId.substring(colonIdx + 1).trimStart('/')
+                val parentRel = if ('/' in relWithFile) relWithFile.substringBeforeLast('/') else ""
+                val volumeName = if (volumeRaw.equals("primary", ignoreCase = true)) "external_primary" else volumeRaw
+                return MediaFolderKey.fromRelativePath(volumeName, parentRel)
+                    ?.trimEnd('/')
+                    ?.lowercase(Locale.ROOT)
+            }
+            val clean = item.folderPath.trim().trimEnd('/')
+            if (!clean.startsWith("/storage/")) return null
+            return MediaFolderKey.normalizePrimaryEmulatedPath(clean).lowercase(Locale.ROOT)
+        }
+
+        internal fun safDedupeKeyFor(item: MediaItemEntity): SafDedupeKey? {
+            if (item.sizeBytes <= 0L) return null
+            val folder = canonicalPhysicalFolder(item) ?: return null
+            return SafDedupeKey(
+                physicalFolder = folder,
+                sizeBytes = item.sizeBytes,
+                lowerDisplayName = item.displayName.lowercase(Locale.ROOT)
+            )
+        }
 
         /**
          * Fills in durations for MediaStore rows the platform has not probed yet
@@ -45,7 +94,8 @@ class MediaScanWorker(
         internal fun resolveMissingDurations(
             context: Context,
             items: List<MediaItemEntity>,
-            existingByUri: Map<String, MediaItemEntity>
+            existingByUri: Map<String, MediaItemEntity>,
+            onItemCheck: () -> Unit = {}
         ): List<MediaItemEntity> {
             // Fast path: every row already carries a duration — nothing to resolve.
             val needsResolution = items.any { it.durationMs <= 0L && it.sizeBytes > 1024L }
@@ -56,6 +106,7 @@ class MediaScanWorker(
             var retriever: android.media.MediaMetadataRetriever? = null
             try {
                 return items.map { item ->
+                    onItemCheck()
                     if (item.durationMs > 0L || item.sizeBytes <= 1024L) {
                         return@map item
                     }
@@ -77,6 +128,8 @@ class MediaScanWorker(
                             .extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)
                             ?.toLongOrNull() ?: 0L
                         if (durationMs > 0L) item.copy(durationMs = durationMs) else item
+                    } catch (cancel: CancellationException) {
+                        throw cancel
                     } catch (_: Throwable) {
                         // Unreadable/corrupt file: keep durationMs = 0 and show it without a badge.
                         item
@@ -90,6 +143,30 @@ class MediaScanWorker(
         }
 
         /**
+         * Drops SAF items that duplicate an already-scanned MediaStore or earlier SAF entry at the same URI
+         * or the exact same physical storage folder, file size, and case-insensitive filename (audit DAT-12).
+         */
+        internal fun deduplicateSafItems(
+            safItems: List<MediaItemEntity>,
+            seenUris: MutableSet<String>,
+            seenLocationKeys: MutableSet<SafDedupeKey>
+        ): List<MediaItemEntity> {
+            val result = ArrayList<MediaItemEntity>(safItems.size)
+            for (saf in safItems) {
+                val locationKey = safDedupeKeyFor(saf)
+                if (saf.uri in seenUris || (locationKey != null && locationKey in seenLocationKeys)) {
+                    continue
+                }
+                seenUris.add(saf.uri)
+                if (locationKey != null) {
+                    seenLocationKeys.add(locationKey)
+                }
+                result.add(saf)
+            }
+            return result
+        }
+
+        /**
          * Merges one scan's findings into the library in a single transaction: reconciles them against the stored rows,
          * writes the rows and moved bookmarks, and deletes the rows that are really gone. Returns the rows it wrote.
          *
@@ -98,28 +175,6 @@ class MediaScanWorker(
          * merge is not made against that snapshot. It reads the rows again inside the transaction that writes them, and
          * the person's changes win (audit DATA-05). The snapshot only tells which rows were removed meanwhile.
          */
-        internal fun deduplicateSafItems(
-            safItems: List<MediaItemEntity>,
-            seenUris: MutableSet<String>,
-            seenSizeAndName: MutableSet<Pair<Long, String>>
-        ): List<MediaItemEntity> {
-            val result = ArrayList<MediaItemEntity>(safItems.size)
-            for (saf in safItems) {
-                val sizeNameKey = if (saf.sizeBytes > 0L) {
-                    saf.sizeBytes to saf.displayName.lowercase(java.util.Locale.ROOT)
-                } else null
-                if (saf.uri in seenUris || (sizeNameKey != null && sizeNameKey in seenSizeAndName)) {
-                    continue
-                }
-                seenUris.add(saf.uri)
-                if (sizeNameKey != null) {
-                    seenSizeAndName.add(sizeNameKey)
-                }
-                result.add(saf)
-            }
-            return result
-        }
-
         internal suspend fun persistScan(
             database: ApturaDatabase,
             scanned: List<MediaItemEntity>,
@@ -137,11 +192,47 @@ class MediaScanWorker(
                 // A row that was there when the scan began and is gone now was removed meanwhile (a deletion, a removed
                 // folder). The scan saw its file before that, so it must not bring the row back. If the file is still
                 // there, the next scan will find it.
+                // However, a row whose URI changed in place while keeping the same Room ID was renamed concurrently
+                // (e.g. SAF rename via renameAndRemapUri) — preserve its new URI/name instead of treating it as removed
+                // or reverting the rename (audit DAT-14).
                 val currentUris = current.mapTo(HashSet()) { it.uri }
-                val removed = startSnapshot.filter { it.uri !in currentUris }
+                val currentById = HashMap<Long, MediaItemEntity>(current.size)
+                for (row in current) {
+                    if (row.id > 0L) currentById[row.id] = row
+                }
+                val concurrentlyRenamedByOldUri = HashMap<String, MediaItemEntity>()
+                val removed = ArrayList<MediaItemEntity>()
+                for (snap in startSnapshot) {
+                    if (snap.uri in currentUris) continue
+                    val renamedCurrent = if (snap.id > 0L) currentById[snap.id] else null
+                    if (renamedCurrent != null) {
+                        concurrentlyRenamedByOldUri[snap.uri] = renamedCurrent
+                    } else {
+                        removed.add(snap)
+                    }
+                }
                 val removedUris = removed.mapTo(HashSet()) { it.uri }
                 val removedStoreIds = removed.mapTo(HashSet()) { it.mediaStoreId }
-                val found = scanned.filterNot { it.uri in removedUris || it.mediaStoreId in removedStoreIds }
+                val filteredScanned = scanned
+                    .filterNot { it.uri in removedUris || it.mediaStoreId in removedStoreIds }
+                    .map { item ->
+                        val renamed = concurrentlyRenamedByOldUri[item.uri]
+                        if (renamed != null) {
+                            item.copy(
+                                mediaStoreId = renamed.mediaStoreId,
+                                uri = renamed.uri,
+                                displayName = renamed.displayName,
+                                title = renamed.title
+                            )
+                        } else {
+                            item
+                        }
+                    }
+                val found = if (concurrentlyRenamedByOldUri.isNotEmpty()) {
+                    filteredScanned.distinctBy { it.uri }
+                } else {
+                    filteredScanned
+                }
 
                 // 3. Reconcile scanned items against the rows as they are now
                 val reconciliation = FileReconciliationEngine.reconcile(
@@ -225,7 +316,12 @@ class MediaScanWorker(
                 // Carry known durations forward (unchanged files) and measure the rest once, so
                 // new videos appear complete instead of 0:00, and old ones never regress.
                 allScanned.addAll(
-                    resolveMissingDurations(applicationContext, mediaStoreItems, existingByUri)
+                    resolveMissingDurations(
+                        context = applicationContext,
+                        items = mediaStoreItems,
+                        existingByUri = existingByUri,
+                        onItemCheck = { coroutineContext.ensureActive() }
+                    )
                 )
             }
 
@@ -233,22 +329,23 @@ class MediaScanWorker(
             if (persistedFolders.isNotEmpty()) {
                 val safScanner = SafTreeScanner(applicationContext)
                 val seenUris = allScanned.mapTo(HashSet(allScanned.size)) { it.uri }
-                val seenSizeAndName = HashSet<Pair<Long, String>>(allScanned.size)
+                val seenLocationKeys = HashSet<SafDedupeKey>(allScanned.size)
                 for (existing in allScanned) {
-                    if (existing.sizeBytes > 0L) {
-                        seenSizeAndName.add(existing.sizeBytes to existing.displayName.lowercase(java.util.Locale.ROOT))
-                    }
+                    safDedupeKeyFor(existing)?.let { seenLocationKeys.add(it) }
                 }
                 for (folderUriStr in persistedFolders) {
+                    coroutineContext.ensureActive()
                     try {
                         val treeUri = folderUriStr.toUri()
                         val safItems = safScanner.scanTree(treeUri, existingByUri)
                         val deduplicatedSaf = deduplicateSafItems(
                             safItems = safItems,
                             seenUris = seenUris,
-                            seenSizeAndName = seenSizeAndName
+                            seenLocationKeys = seenLocationKeys
                         )
                         allScanned.addAll(deduplicatedSaf)
+                    } catch (cancel: CancellationException) {
+                        throw cancel
                     } catch (_: Throwable) {
                         // Skip unreadable or revoked SAF tree without failing overall scan
                     }
@@ -261,16 +358,31 @@ class MediaScanWorker(
             // 4c. Pre-warm persistent thumbnail disk cache for first batch of visible, existing scanned items (audit DAT-21)
             val preheatItems = itemsToUpsert.filter { !it.isMissing && !it.isHidden }.take(24)
             for (item in preheatItems) {
+                coroutineContext.ensureActive()
                 try {
                     ThumbnailRepository.getOrCreateThumbnail(
                         context = applicationContext,
                         uri = item.uri,
                         dateModifiedSec = item.dateModifiedSec
                     )
+                } catch (cancel: CancellationException) {
+                    throw cancel
                 } catch (_: Throwable) {}
             }
 
             Result.success()
+        } catch (cancel: CancellationException) {
+            throw cancel
+        } catch (e: MediaStoreUnavailableException) {
+            ApturaDiagnostics.logEvent(
+                code = EventCode.EV_006,
+                payload = mapOf(
+                    "stage" to "MediaScanWorker",
+                    "error" to e.javaClass.simpleName,
+                    "attempt" to runAttemptCount.toString()
+                )
+            )
+            if (runAttemptCount < MAX_UNAVAILABLE_RETRIES) Result.retry() else Result.failure()
         } catch (e: Exception) {
             ApturaDiagnostics.logEvent(
                 code = EventCode.EV_006,
