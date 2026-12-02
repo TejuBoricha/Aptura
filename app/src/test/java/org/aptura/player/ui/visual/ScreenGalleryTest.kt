@@ -45,21 +45,12 @@ abstract class GalleryBase {
         assumeTrue("set APTURA_GALLERY_DIR to render the gallery", outputDir != null)
     }
 
-    @OptIn(coil3.annotation.DelicateCoilApi::class)
     protected fun themed(mode: ThemeMode, accent: AccentColor = AccentColor.CYAN, content: @Composable () -> Unit) {
         requireGallery()
-        // Robolectric's native graphics aborts the JVM when a bitmap is decoded on a worker thread, so Coil does all of
-        // its fetching and decoding on the main looper here.
-        coil3.SingletonImageLoader.setUnsafe { ctx ->
-            coil3.ImageLoader.Builder(ctx)
-                .coroutineContext(kotlinx.coroutines.Dispatchers.Main.immediate)
-                .fetcherCoroutineContext(kotlinx.coroutines.Dispatchers.Main.immediate)
-                .decoderCoroutineContext(kotlinx.coroutines.Dispatchers.Main.immediate)
-                .build()
-        }
         seedThumbnails()
         composeRule.setContent {
-            // Same reason as the image loader above: decode thumbnails on the main looper.
+            // Robolectric's native graphics aborts the JVM when a bitmap is decoded on a worker thread, so decode
+            // thumbnails on the main looper here.
             CompositionLocalProvider(LocalThumbnailDecodeContext provides kotlinx.coroutines.Dispatchers.Main.immediate) {
                 ApturaTheme(themeMode = mode, accentColor = accent) { content() }
             }

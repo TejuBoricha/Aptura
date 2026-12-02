@@ -868,10 +868,6 @@ dependencies {
   // DataStore Preferences (Asynchronous Settings & State Persistence)
   implementation(libs.androidx.datastore.preferences)
 
-  // Coil (Async Video Thumbnails & Image Pipeline)
-  implementation(libs.coil.compose)
-  implementation(libs.coil.video)
-
   // Serialization
   implementation(libs.kotlinx.serialization.json)
 

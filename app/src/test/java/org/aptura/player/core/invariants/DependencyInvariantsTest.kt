@@ -21,7 +21,7 @@ class DependencyInvariantsTest {
     fun theReleaseGraph_isActuallyRead() {
         // Guards the guard: an empty or unrelated report would make every check below pass for nothing.
         assertTrue("only ${libraries.size} libraries parsed", libraries.size > 100)
-        listOf("androidx.media3:media3-exoplayer:", "androidx.room:room-runtime:", "io.coil-kt.coil3:coil-core").forEach { prefix ->
+        listOf("androidx.media3:media3-exoplayer:", "androidx.room:room-runtime:", "androidx.work:work-runtime:").forEach { prefix ->
             assertTrue("$prefix missing from the report", libraries.any { it.coordinate.startsWith(prefix) })
         }
     }
