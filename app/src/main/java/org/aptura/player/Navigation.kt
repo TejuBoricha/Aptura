@@ -264,7 +264,9 @@ private fun AppNavHost(
     }
 
     val database = remember { ApturaDatabase.getInstance(context) }
-    val mediaRepository = remember { MediaRepositoryImpl(database.mediaItemDao(), database.bookmarkDao(), context.applicationContext) }
+    val mediaRepository = remember {
+        MediaRepositoryImpl(database.mediaItemDao(), database.bookmarkDao(), context.applicationContext, database = database)
+    }
     val libraryViewModel: MediaLibraryViewModel = viewModel {
         MediaLibraryViewModel(
             mediaRepository,

@@ -672,10 +672,12 @@ class Media3PlaybackController(
         subtitles: List<DomainExternalSubtitle>,
         artwork: ByteArray?
     ): MediaItem {
+        val privateMode = isPrivateMode()
+        val metadataTitle = if (privateMode) "Aptura" else cleanDisplayTitle(item.title)
         val metadata = MediaMetadata.Builder()
-            .setTitle(cleanDisplayTitle(item.title))
-            .setDisplayTitle(cleanDisplayTitle(item.title))
-            .apply { if (artwork != null && !isPrivateMode()) setArtworkData(artwork, MediaMetadata.PICTURE_TYPE_FRONT_COVER) }
+            .setTitle(metadataTitle)
+            .setDisplayTitle(metadataTitle)
+            .apply { if (artwork != null && !privateMode) setArtworkData(artwork, MediaMetadata.PICTURE_TYPE_FRONT_COVER) }
             .build()
         return MediaItem.Builder()
             .setUri(item.uri)

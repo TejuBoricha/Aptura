@@ -2,6 +2,7 @@ package org.aptura.player.data.repository
 
 import android.content.Context
 import android.net.Uri
+import androidx.room.withTransaction
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -9,6 +10,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import org.aptura.player.core.media.ChapterExtractor
+import org.aptura.player.data.database.ApturaDatabase
 import org.aptura.player.data.database.BookmarkDao
 import org.aptura.player.data.database.BookmarkEntity
 import org.aptura.player.data.database.MediaItemDao
@@ -30,7 +32,8 @@ class MediaRepositoryImpl(
     private val mediaItemDao: MediaItemDao,
     private val bookmarkDao: BookmarkDao? = null,
     private val context: Context? = null,
-    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val database: ApturaDatabase? = null
 ) : MediaRepository {
 
     companion object {
@@ -40,13 +43,18 @@ class MediaRepositoryImpl(
     constructor(
         mediaItemDao: MediaItemDao,
         ioDispatcher: CoroutineDispatcher
-    ) : this(mediaItemDao, null, null, ioDispatcher)
+    ) : this(mediaItemDao, null, null, ioDispatcher, null)
 
     constructor(
         mediaItemDao: MediaItemDao,
         bookmarkDao: BookmarkDao?,
         ioDispatcher: CoroutineDispatcher
-    ) : this(mediaItemDao, bookmarkDao, null, ioDispatcher)
+    ) : this(mediaItemDao, bookmarkDao, null, ioDispatcher, null)
+
+    private suspend fun runAtomically(block: suspend () -> Unit) {
+        val db = database
+        if (db != null) db.withTransaction { block() } else block()
+    }
 
     override fun getAllVideos(): Flow<List<DomainMediaItem>> {
         return mediaItemDao.getAllVideosSortedByDate()
@@ -116,8 +124,10 @@ class MediaRepositoryImpl(
     }
 
     override suspend fun removeVideoFromLibrary(uri: String): Unit = withContext(ioDispatcher) {
-        mediaItemDao.deleteByUri(uri)
-        bookmarkDao?.deleteBookmarksForMedia(uri)
+        runAtomically {
+            mediaItemDao.deleteByUri(uri)
+            bookmarkDao?.deleteBookmarksForMedia(uri)
+        }
     }
 
     override suspend fun markVideoMissing(uri: String): Unit = withContext(ioDispatcher) {
@@ -158,10 +168,12 @@ class MediaRepositoryImpl(
             return@withContext
         }
 
-        mediaItemDao.renameAndRemapUri(uri, targetUri, displayName ?: clean, clean)
-        if (targetUri != uri) {
-            // Bookmarks use the media URI as their foreign key; a SAF rename would otherwise orphan them.
-            bookmarkDao?.remapMediaUri(uri, targetUri)
+        runAtomically {
+            mediaItemDao.renameAndRemapUri(uri, targetUri, displayName ?: clean, clean)
+            if (targetUri != uri) {
+                // Bookmarks use the media URI as their foreign key; a SAF rename would otherwise orphan them.
+                bookmarkDao?.remapMediaUri(uri, targetUri)
+            }
         }
     }
 

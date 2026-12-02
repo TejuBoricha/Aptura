@@ -296,7 +296,7 @@ class ApturaDatabaseRealSqlTest {
     @Test
     fun aMovedVideoRemovedFromTheIndexFirst_leavesTheScanNothingToCarryOver() = runBlocking {
         // What a move did before DATA-01: it deleted the row and its bookmarks before any scan could pair the copy.
-        val repository = MediaRepositoryImpl(db.mediaItemDao(), db.bookmarkDao())
+        val repository = MediaRepositoryImpl(db.mediaItemDao(), db.bookmarkDao(), database = db)
         val original = watchedVideoWithABookmark()
 
         repository.removeVideoFromLibrary(original.uri)

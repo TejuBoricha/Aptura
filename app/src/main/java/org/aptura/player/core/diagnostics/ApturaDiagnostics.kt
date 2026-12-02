@@ -57,10 +57,8 @@ object ApturaDiagnostics {
         store = diagnosticStore
         persistence = executor
         cachedApp = null
-        currentSessionId = newSessionId()
-
-        val restored = diagnosticStore.loadEvents()
-        restored.forEach { ringBuffer.record(it) }
+        val sessionId = newSessionId()
+        currentSessionId = sessionId
 
         if (installCrashHandler) {
             val existing = Thread.getDefaultUncaughtExceptionHandler()
@@ -79,16 +77,24 @@ object ApturaDiagnostics {
         }
 
         val app = appContext(context)
-        logEvent(
-            EventCode.EV_001,
-            payload = buildMap {
-                put("version", app.appVersion)
-                put("buildType", app.buildType)
-                put("build", app.buildHash)
-                put("restoredEvents", restored.size.toString())
-                previousExit?.let { put("previousExit", it) }
-            }
-        )
+        // Restore prior events and prune expired diagnostic/crash files off the main thread (audit SEC-4).
+        executor.execute {
+            if (currentSessionId != sessionId) return@execute
+            val restored = diagnosticStore.loadEvents()
+            restored.forEach { ringBuffer.record(it) }
+            diagnosticStore.loadCrashes()
+            logEvent(
+                EventCode.EV_001,
+                sessionId = sessionId,
+                payload = buildMap {
+                    put("version", app.appVersion)
+                    put("buildType", app.buildType)
+                    put("build", app.buildHash)
+                    put("restoredEvents", restored.size.toString())
+                    previousExit?.let { put("previousExit", it) }
+                }
+            )
+        }
     }
 
     fun logEvent(code: EventCode, sessionId: String = currentSessionId, payload: Map<String, String> = emptyMap()) {

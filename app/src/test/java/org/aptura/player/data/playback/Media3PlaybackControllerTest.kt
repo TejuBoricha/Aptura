@@ -629,5 +629,7 @@ class Media3PlaybackControllerTest {
         val item = state.currentMediaItem
         assertTrue(item != null)
         assertNull(item?.mediaMetadata?.artworkData)
+        assertEquals("Aptura", item?.mediaMetadata?.title?.toString())
+        assertEquals("Aptura", item?.mediaMetadata?.displayTitle?.toString())
     }
 }
