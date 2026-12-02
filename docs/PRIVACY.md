@@ -55,11 +55,11 @@ Aptura records a bounded set of local events with codes such as "scan started" o
 - `content://` and `file://` addresses, and percent-encoded paths and document ids (`primary:...`);
 - file names, unless you explicitly choose to include them (a known extension such as `.mp4` is kept, because it helps diagnose a failure);
 - email addresses;
-- IPv4 addresses.
+- IPv4 and IPv6 addresses.
 
-When in doubt it removes too much rather than too little. Look at the report before you send it: it is Markdown and opens in the share sheet you choose.
+When in doubt it removes too much rather than too little. Settings shows an in-app preview of the redacted Markdown report so you can inspect every line before choosing to copy or share it.
 
-Settings has **Export diagnostics** and **Delete diagnostic data**. Export creates a Markdown report and hands it to the share sheet you choose. Delete clears the in-memory buffer and the on-device files immediately. There is no hidden copy and no automatic upload.
+Settings has **Export diagnostics** and **Delete diagnostic data**. Export creates a redacted Markdown report, previews it in-app, and only hands it to the share sheet when you tap Share. Delete clears the in-memory buffer and the on-device files immediately. There is no hidden copy and no automatic upload.
 
 ## When data leaves the app
 
@@ -68,7 +68,9 @@ Only when you initiate it:
 - **Share** a video: Android's share sheet receives the content URI and the app you pick reads it.
 - **Open with** another player: the same hand-off.
 - **Search subtitles on the web**: Aptura opens your browser with a search query. The query is built from the title; the browser and search engine apply their own policies. Aptura itself does not make the request.
-- **Export diagnostics**: the generated report goes to the share target you choose.
+- **Export diagnostics**: after you review the in-app preview, the redacted report goes to the share target you choose.
+- **Help & feedback**: opens your email app with a draft addressed to the developer containing the app version, Android version, and device model; Aptura never sends email itself.
+- **Export backup**: writes a local JSON backup of settings, watch progress, and bookmarks to a file location you choose via Android's Storage Access Framework.
 
 ## Children
 
