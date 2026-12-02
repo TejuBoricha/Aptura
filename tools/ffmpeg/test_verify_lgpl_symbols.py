@@ -448,5 +448,34 @@ class PolicyFileTests(unittest.TestCase):
             self.assertNotIn(name, v.load_approved(v.DEFAULT_APPROVED), name)
 
 
+class PackageBundleIntegrityTests(unittest.TestCase):
+    """Every remote download in package_bundle.sh must be verified against a pinned SHA-256 (audit SEC-5)."""
+
+    def _check_script(self, script_text: str) -> list[str]:
+        import re
+        problems = []
+        curl_lines = [line.strip() for line in script_text.splitlines() if line.strip().startswith("curl ")]
+        sha_checks = [line.strip() for line in script_text.splitlines() if "sha256sum -c" in line]
+        if len(sha_checks) < len(curl_lines):
+            problems.append(
+                f"found {len(curl_lines)} curl download(s) but only {len(sha_checks)} sha256sum -c verification(s)"
+            )
+        pins = re.findall(r'SHA256="([0-9a-f]{64})"', script_text)
+        if len(pins) < len(curl_lines):
+            problems.append(
+                f"found {len(curl_lines)} curl download(s) but only {len(pins)} 64-hex SHA256 pin(s)"
+            )
+        return problems
+
+    def test_package_bundle_script_pins_and_verifies_every_curl_download(self):
+        script = (Path(__file__).resolve().parent / "package_bundle.sh").read_text(encoding="utf-8")
+        self.assertEqual(self._check_script(script), [])
+
+    def test_unpinned_curl_download_is_flagged(self):
+        bad_script = 'curl -fsSL -o out.txt "https://example.com/file"\n'
+        problems = self._check_script(bad_script)
+        self.assertEqual(len(problems), 2)
+
+
 if __name__ == "__main__":
     unittest.main()
