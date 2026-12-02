@@ -166,8 +166,8 @@ object SubtitleFileValidator {
             "ttml", "dfxp" -> Pair("application/ttml+xml", "Timed Text Markup Language (TTML)")
             else -> {
                 // If extension is not explicitly one of .srt/.vtt/.ass/.ssa/.sub/.ttml/.dfxp
-                // sniff content to verify if it has valid subtitle cues
-                sniffSubtitleFormat(context, effectiveUri) ?: return SubtitleValidationResult.Invalid(
+                // sniff content from the already-read buffer (or normalized UTF-8 file) without re-opening SAF (audit SHT-23).
+                sniffSubtitleFormat(rawBytes, normalizedFile) ?: return SubtitleValidationResult.Invalid(
                     "Unsupported file extension '.$extension'. Supported subtitle formats are .srt, .vtt, .ass, .ssa, and .ttml."
                 )
             }
@@ -243,18 +243,24 @@ object SubtitleFileValidator {
         return nonPrintableCount > 5
     }
 
-    private fun sniffSubtitleFormat(context: Context, uri: Uri): Pair<String, String>? {
+    internal fun sniffSubtitleFormat(rawBytes: ByteArray, normalizedFile: java.io.File? = null): Pair<String, String>? {
         return try {
-            context.contentResolver.openInputStream(uri)?.use { stream ->
-                val reader = stream.bufferedReader()
-                val firstFewLines = (1..10).mapNotNull { reader.readLine() }.joinToString("\n")
-                when {
-                    firstFewLines.contains("WEBVTT", ignoreCase = true) -> Pair("text/vtt", "WebVTT")
-                    firstFewLines.contains("[Script Info]", ignoreCase = true) -> Pair("text/x-ssa", "SubStation Alpha")
-                    firstFewLines.contains("<tt", ignoreCase = true) -> Pair("application/ttml+xml", "Timed Text Markup Language (TTML)")
-                    firstFewLines.contains("-->") -> Pair("application/x-subrip", "SubRip (SRT)")
-                    else -> null
+            val firstFewLines = if (normalizedFile != null && normalizedFile.isFile) {
+                normalizedFile.bufferedReader(Charsets.UTF_8).use { reader ->
+                    (1..10).mapNotNull { reader.readLine() }.joinToString("\n")
                 }
+            } else {
+                val sampleLen = minOf(rawBytes.size, 4096)
+                java.io.ByteArrayInputStream(rawBytes, 0, sampleLen).bufferedReader(Charsets.UTF_8).use { reader ->
+                    (1..10).mapNotNull { reader.readLine() }.joinToString("\n")
+                }
+            }
+            when {
+                firstFewLines.contains("WEBVTT", ignoreCase = true) -> Pair("text/vtt", "WebVTT")
+                firstFewLines.contains("[Script Info]", ignoreCase = true) -> Pair("text/x-ssa", "SubStation Alpha")
+                firstFewLines.contains("<tt", ignoreCase = true) -> Pair("application/ttml+xml", "Timed Text Markup Language (TTML)")
+                firstFewLines.contains("-->") -> Pair("application/x-subrip", "SubRip (SRT)")
+                else -> null
             }
         } catch (_: Throwable) {
             null
