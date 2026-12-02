@@ -106,6 +106,19 @@ internal fun recoverPersistedSafFolders(context: Context): Set<String> {
     }
 }
 
+/**
+ * Fallback preferences emitted on transient DataStore [IOException]: preserves OS-persisted SAF tree URIs
+ * so a transient read failure never looks like the user removed all custom SAF folders (audit DAT-21).
+ */
+internal fun fallbackPreferencesOnIoError(context: Context): Preferences {
+    val recovered = recoverPersistedSafFolders(context)
+    return if (recovered.isNotEmpty()) {
+        mutablePreferencesOf(PreferencesKeys.PERSISTED_SAF_FOLDERS to recovered)
+    } else {
+        emptyPreferences()
+    }
+}
+
 @Immutable
 data class ApturaSettings(
     val defaultPlaybackSpeed: Float = 1.0f,
@@ -170,7 +183,7 @@ class ApturaSettingsRepository(private val context: Context) : AudioEffectsStore
     val settingsFlow: Flow<ApturaSettings> = context.dataStore.data
         .catch { exception ->
             if (exception is IOException) {
-                emit(emptyPreferences())
+                emit(fallbackPreferencesOnIoError(context))
             } else {
                 throw exception
             }

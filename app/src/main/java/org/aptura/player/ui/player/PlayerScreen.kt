@@ -2155,7 +2155,7 @@ fun PlayerScreen(
                                             "decoderStrategy" to uiState.decoderStrategy.toString(),
                                             "isCompatibilityMode" to uiState.isCompatibilityMode.toString(),
                                             "errorCode" to (uiState.errorCode ?: "none"),
-                                            "videoUri" to uiState.videoUri.take(12)
+                                            "videoUriScheme" to (uiState.videoUri.toUri().scheme ?: "none")
                                         )
                                     )
                                     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager

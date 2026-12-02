@@ -54,7 +54,17 @@ object RedactionEngine {
     )
 
     private val IP_V6_PATTERN = Pattern.compile(
-        """\b(?:[0-9a-fA-F]{1,4}:){2,7}[0-9a-fA-F]{1,4}\b"""
+        """(?<![A-Za-z0-9:])(?:(?:[0-9a-fA-F]{1,4}:){2,7}[0-9a-fA-F]{1,4}|(?:[0-9a-fA-F]{1,4}:){1,6}:[0-9a-fA-F]{1,4}(?::[0-9a-fA-F]{1,4})*)(?![A-Za-z0-9:])"""
+    )
+
+    /** Windows drive paths (`C:\Users\...`) and UNC network share paths (`\\server\share\...`). */
+    private val WINDOWS_UNC_PATH_PATTERN = Pattern.compile(
+        """(?<![A-Za-z0-9])(?:[A-Za-z]:\\|\\\\[^\s\\]+\\)[^\r\n]*"""
+    )
+
+    /** Standalone FAT/exFAT SD card or USB volume serials (`1A2B-3C4D`), excluding dates and full UUIDs. */
+    private val VOLUME_SERIAL_PATTERN = Pattern.compile(
+        """(?<![A-Za-z0-9-])[0-9a-fA-F]{4}-[0-9a-fA-F]{4}(?![A-Za-z0-9-])"""
     )
 
     /**
@@ -101,6 +111,8 @@ object RedactionEngine {
         }
         result = replaceAll(ENCODED_PATH_PATTERN, result) { "[PATH_REDACTED]" }
         result = replaceAll(DOCUMENT_ID_PATTERN, result) { "[DOC_ID_REDACTED]" }
+        result = replaceAll(WINDOWS_UNC_PATH_PATTERN, result) { "[PATH_REDACTED]" }
+        result = VOLUME_SERIAL_PATTERN.matcher(result).replaceAll("[VOLUME_REDACTED]")
 
         // 3. Scrub email addresses
         result = EMAIL_PATTERN.matcher(result).replaceAll("[EMAIL_REDACTED]")

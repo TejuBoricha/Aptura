@@ -204,4 +204,24 @@ class RedactionAdversarialTest {
         assertNoneOf(bundle.settingsSnapshot["lastPath"].orEmpty(), "PrivateClip", "Movies", "/storage")
         assertNoneOf(bundle.crashReports.single(), "SecretHomeVideo", "DCIM", "user@example.com")
     }
+
+    @Test
+    fun compressedIpv6_windowsUncPaths_andStandaloneVolumeSerialsAreRedacted() {
+        val compressed = RedactionEngine.redactText("Link-local fe80::1ff:fe23:4567:890a and 2001:db8::1")
+        assertNoneOf(compressed, "fe80", "4567", "890a", "2001", "db8")
+        assertTrue(compressed.contains("[IP_REDACTED]"))
+
+        val winPath = RedactionEngine.redactText("Opened C:\\Users\\Alice\\Videos\\Private Clip.mp4")
+        assertNoneOf(winPath, "Alice", "Private", "Clip")
+        assertTrue(winPath.contains("[PATH_REDACTED]"))
+
+        val uncPath = RedactionEngine.redactText("Mounted \\\\home-nas\\media\\Family Holiday.mkv")
+        assertNoneOf(uncPath, "home-nas", "Family", "Holiday")
+        assertTrue(uncPath.contains("[PATH_REDACTED]"))
+
+        val serial = RedactionEngine.redactText("Volume 1A2B-3C4D unmounted on 2026-11-30")
+        assertNoneOf(serial, "1A2B", "3C4D")
+        assertTrue(serial.contains("[VOLUME_REDACTED]"))
+        assertTrue("ISO date must not be mistaken for a volume serial", serial.contains("2026-11-30"))
+    }
 }
