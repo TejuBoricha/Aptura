@@ -70,6 +70,10 @@ class PlayerViewModelTest {
 
         val _playbackStats = MutableStateFlow(PlaybackStatsInfo())
         override val playbackStats: StateFlow<PlaybackStatsInfo> = _playbackStats.asStateFlow()
+        var isStatsObservationEnabled: Boolean = false
+        override fun setStatsObservationActive(active: Boolean) {
+            isStatsObservationEnabled = active
+        }
 
         val _failedCodecName = MutableStateFlow<String?>(null)
         override val failedCodecName: StateFlow<String?> = _failedCodecName.asStateFlow()
@@ -4030,6 +4034,46 @@ class PlayerViewModelTest {
         assertFalse(viewModel.uiState.value.isChaptersSheetVisible)
         assertFalse(viewModel.uiState.value.isAudioSheetVisible)
         assertEquals(0, viewModel.uiState.value.countActiveModals())
+
+        viewModel.clearForTesting()
+    }
+
+    @Test
+    fun playbackStats_areIsolatedFromUiState_andToggleControlsObservation() = runTest(testDispatcher) {
+        val controller = FakePlaybackController()
+        val repository = FakeMediaRepository()
+        val viewModel = PlayerViewModel(controller, repository, testDispatcher)
+        runCurrent()
+
+        assertFalse(controller.isStatsObservationEnabled)
+        val initialUiState = viewModel.uiState.value
+
+        val updatedStats = PlaybackStatsInfo(
+            decoderPath = "Auto (Hardware)",
+            videoResolution = "3840x2160",
+            droppedFrames = 4,
+            dropPercentage = 0.4f
+        )
+        controller._playbackStats.value = updatedStats
+        runCurrent()
+
+        // Isolated stream updates without mutating uiState (audit PERF-4)
+        assertEquals(updatedStats, viewModel.playbackStats.value)
+        assertEquals(initialUiState, viewModel.uiState.value)
+
+        // Toggling stats overlay activates and deactivates controller observation
+        viewModel.toggleStatsOverlay(true)
+        assertTrue(viewModel.uiState.value.isStatsOverlayVisible)
+        assertTrue(controller.isStatsObservationEnabled)
+
+        viewModel.toggleStatsOverlay(false)
+        assertFalse(viewModel.uiState.value.isStatsOverlayVisible)
+        assertFalse(controller.isStatsObservationEnabled)
+
+        viewModel.toggleStatsOverlay(true)
+        assertTrue(controller.isStatsObservationEnabled)
+        viewModel.onPlayerDismissed()
+        assertFalse(controller.isStatsObservationEnabled)
 
         viewModel.clearForTesting()
     }

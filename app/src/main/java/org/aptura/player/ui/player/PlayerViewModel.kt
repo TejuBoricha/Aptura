@@ -115,6 +115,12 @@ class PlayerViewModel(
     private val _positionState = MutableStateFlow(PlayerPositionState())
     val positionState: StateFlow<PlayerPositionState> = _positionState.asStateFlow()
 
+    /**
+     * Playback diagnostics stream isolated from [uiState] so dropped-frame rate ticks never recompose
+     * the parent [PlayerScreen] host (audit PERF-4).
+     */
+    val playbackStats: StateFlow<org.aptura.player.domain.model.PlaybackStatsInfo> = playbackController.playbackStats
+
     private var autoHideJob: Job? = null
 
     /** Set while a screen reader is on: hiding the controls would leave it nothing to focus (audit A11Y-01). */
@@ -328,11 +334,6 @@ class PlayerViewModel(
         viewModelScope.launch(dispatcher + errorHandler) {
             playbackController.decoderStrategy.collect { strategy ->
                 _uiState.update { it.copy(decoderStrategy = strategy) }
-            }
-        }
-        viewModelScope.launch(dispatcher + errorHandler) {
-            playbackController.playbackStats.collect { stats ->
-                _uiState.update { it.copy(playbackStats = stats) }
             }
         }
         viewModelScope.launch(dispatcher + errorHandler) {
@@ -1561,9 +1562,12 @@ class PlayerViewModel(
     }
 
     fun toggleStatsOverlay(visible: Boolean? = null) {
+        var nextVisible = false
         _uiState.update {
-            it.copy(isStatsOverlayVisible = visible ?: !it.isStatsOverlayVisible)
+            nextVisible = visible ?: !it.isStatsOverlayVisible
+            it.copy(isStatsOverlayVisible = nextVisible)
         }
+        playbackController.setStatsObservationActive(nextVisible)
     }
 
     fun setWhyCompatibilitySheetVisible(visible: Boolean) {
@@ -1890,6 +1894,7 @@ class PlayerViewModel(
 
     fun onPlayerDismissed() {
         autoAdvanceJob?.cancel()
+        playbackController.setStatsObservationActive(false)
         _uiState.update { it.copy(autoAdvanceCountdownSeconds = null, nextItemTitle = null) }
         viewModelScope.launch(dispatcher + errorHandler) {
             playbackController.pause()
@@ -1903,6 +1908,7 @@ class PlayerViewModel(
     }
 
     override fun onCleared() {
+        playbackController.setStatsObservationActive(false)
         autoHideJob?.cancel()
         volumeFeedbackJob?.cancel()
         brightnessFeedbackJob?.cancel()

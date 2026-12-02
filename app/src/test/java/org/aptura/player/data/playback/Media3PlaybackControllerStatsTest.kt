@@ -123,4 +123,18 @@ class Media3PlaybackControllerStatsTest {
         // 6 dropped of 600 rendered plus the 6: 6 / 606, about 0.99%. Without the 500 it would read 5.7%.
         assertEquals(6f * 100f / 606f, controller.playbackStats.value.dropPercentage, 0.05f)
     }
+
+    @Test
+    fun activatingStatsObservation_refreshesStatsFromLiveCounters() = runTest(dispatcher) {
+        val live = counters(rendered = 50)
+        controller.analyticsListener.onVideoEnabled(eventTime, live)
+        controller.analyticsListener.onDroppedVideoFrames(eventTime, 5, 100L)
+        assertEquals(9.1f, controller.playbackStats.value.dropPercentage, 0.05f)
+
+        live.renderedOutputBufferCount = 995
+        controller.setStatsObservationActive(true)
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(0.5f, controller.playbackStats.value.dropPercentage, 0.05f)
+    }
 }
