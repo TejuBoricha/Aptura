@@ -1,7 +1,3 @@
-@file:OptIn(
-    coil3.annotation.ExperimentalCoilApi::class
-)
-
 package org.aptura.player
 
 import android.app.Activity
@@ -1046,10 +1042,6 @@ private fun AppNavHost(
                     PlayerRouteFrame(closingColor = appBackground) {
                         LaunchedEffect(playerKey.videoUri) {
                             playerViewModel.openRouteVideo(playerKey.videoUri)
-                            playerViewModel.setSubtitleFontSize(settings.subtitleFontSizeSp)
-                            playerViewModel.setSubtitleTextColor(settings.subtitleTextColorHex)
-                            playerViewModel.setSubtitleBackgroundEnabled(settings.subtitleBackgroundEnabled)
-                            playerViewModel.setSubtitleUseSystemStyle(settings.subtitleUseSystemStyle)
                         }
 
                         val uiState by playerViewModel.uiState.collectAsStateWithLifecycle()
@@ -1166,26 +1158,11 @@ private fun AppNavHost(
                                 playerViewModel.addExternalSubtitle(uri.toString(), mimeType, label)
                             },
                             onRemoveExternalSubtitle = playerViewModel::removeExternalSubtitle,
-                            onSubtitleFontSizeChanged = { sizeSp ->
-                                playerViewModel.setSubtitleFontSize(sizeSp)
-                                coroutineScope.launch { settingsRepository.updateSubtitleFontSize(sizeSp) }
-                            },
-                            onSubtitleTextColorChanged = { colorHex ->
-                                playerViewModel.setSubtitleTextColor(colorHex)
-                                coroutineScope.launch { settingsRepository.updateSubtitleTextColor(colorHex) }
-                            },
-                            onSubtitleBackgroundChanged = { enabled ->
-                                playerViewModel.setSubtitleBackgroundEnabled(enabled)
-                                coroutineScope.launch { settingsRepository.updateSubtitleBackground(enabled) }
-                            },
-                            onSubtitleUseSystemStyleChanged = { enabled ->
-                                playerViewModel.setSubtitleUseSystemStyle(enabled)
-                                coroutineScope.launch { settingsRepository.updateSubtitleUseSystemStyle(enabled) }
-                            },
-                            onSubtitleEncodingChanged = { encoding ->
-                                playerViewModel.setSubtitleEncoding(encoding)
-                                coroutineScope.launch { settingsRepository.updateSubtitleEncoding(encoding) }
-                            },
+                            onSubtitleFontSizeChanged = playerViewModel::setSubtitleFontSize,
+                            onSubtitleTextColorChanged = playerViewModel::setSubtitleTextColor,
+                            onSubtitleBackgroundChanged = playerViewModel::setSubtitleBackgroundEnabled,
+                            onSubtitleUseSystemStyleChanged = playerViewModel::setSubtitleUseSystemStyle,
+                            onSubtitleEncodingChanged = playerViewModel::setSubtitleEncoding,
                             onAddBookmark = playerViewModel::addBookmark,
                             onDeleteBookmark = playerViewModel::deleteBookmark,
                             onUpdateBookmarkNote = playerViewModel::updateBookmarkNote,

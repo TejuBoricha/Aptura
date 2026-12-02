@@ -171,9 +171,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import coil3.compose.AsyncImage
-import coil3.request.ImageRequest
-import coil3.video.videoFrameMillis
 import java.io.File
 import java.util.UUID
 import org.aptura.player.core.media.ThumbnailRepository
