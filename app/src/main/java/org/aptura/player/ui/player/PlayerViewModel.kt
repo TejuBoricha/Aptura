@@ -1190,8 +1190,10 @@ class PlayerViewModel(
 
     /** Transiently boosts speed while the user holds the screen (FR-CTRL-004); never writes to Room DB. */
     fun startHoldSpeedBoost(boostSpeed: Float = 2.0f) {
+        val currentSpeed = _uiState.value.playbackSpeed
+        if (currentSpeed >= boostSpeed) return
         if (preHoldPlaybackSpeed == null) {
-            preHoldPlaybackSpeed = _uiState.value.playbackSpeed
+            preHoldPlaybackSpeed = currentSpeed
         }
         _uiState.update { it.copy(playbackSpeed = boostSpeed) }
         viewModelScope.launch(dispatcher + errorHandler) {

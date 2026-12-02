@@ -4077,4 +4077,36 @@ class PlayerViewModelTest {
 
         viewModel.clearForTesting()
     }
+
+    @Test
+    fun startHoldSpeedBoost_isNoOpWhenAlreadyAtOrAboveBoostSpeed() = runTest(testDispatcher) {
+        val controller = FakePlaybackController()
+        val repository = FakeMediaRepository()
+        val viewModel = PlayerViewModel(controller, repository, testDispatcher)
+        runCurrent()
+
+        viewModel.setPlaybackSpeed(2.5f)
+        runCurrent()
+        assertEquals(2.5f, viewModel.uiState.value.playbackSpeed, 0.001f)
+
+        // Holding for 2x boost while already at 2.5x must not slow playback down
+        viewModel.startHoldSpeedBoost(2.0f)
+        runCurrent()
+        assertEquals(2.5f, viewModel.uiState.value.playbackSpeed, 0.001f)
+        viewModel.endHoldSpeedBoost()
+        runCurrent()
+        assertEquals(2.5f, viewModel.uiState.value.playbackSpeed, 0.001f)
+
+        // From 1.25x, hold boost raises to 2.0x and restores 1.25x cleanly
+        viewModel.setPlaybackSpeed(1.25f)
+        runCurrent()
+        viewModel.startHoldSpeedBoost(2.0f)
+        runCurrent()
+        assertEquals(2.0f, viewModel.uiState.value.playbackSpeed, 0.001f)
+        viewModel.endHoldSpeedBoost()
+        runCurrent()
+        assertEquals(1.25f, viewModel.uiState.value.playbackSpeed, 0.001f)
+
+        viewModel.clearForTesting()
+    }
 }
