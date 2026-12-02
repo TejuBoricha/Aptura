@@ -304,6 +304,8 @@ class ApturaSettingsRepositoryTest {
     fun recoverPersistedSafFolders_handlesEmptyOrPermissionQueriesGracefully() {
         val recovered = recoverPersistedSafFolders(context)
         assertTrue(recovered.isEmpty())
+        val fallback = fallbackPreferencesOnIoError(context)
+        assertTrue(fallback.asMap().isEmpty())
     }
 
     @Test
