@@ -96,4 +96,19 @@ class SubtitleFileValidatorTest {
         assertFalse(SubtitleFileValidator.isBinaryOrImage(bomlessUtf32Le, minOf(bomlessUtf32Le.size, 512)))
         assertFalse(SubtitleFileValidator.isBinaryOrImage(bomlessUtf32Be, minOf(bomlessUtf32Be.size, 512)))
     }
+
+    @Test
+    fun sniffSubtitleFormat_sniffsFormatsDirectlyFromRawBuffer() {
+        val vtt = "WEBVTT\n\n00:00:01.000 --> 00:00:03.000\nHello".toByteArray(Charsets.UTF_8)
+        val ass = "[Script Info]\nTitle: Sample\n".toByteArray(Charsets.UTF_8)
+        val ttml = "<?xml version=\"1.0\"?><tt xmlns=\"http://www.w3.org/ns/ttml\"></tt>".toByteArray(Charsets.UTF_8)
+        val srt = "1\n00:00:01,000 --> 00:00:03,000\nLine".toByteArray(Charsets.UTF_8)
+        val plain = "Just plain notes without subtitle markers".toByteArray(Charsets.UTF_8)
+
+        org.junit.Assert.assertEquals("text/vtt", SubtitleFileValidator.sniffSubtitleFormat(vtt)?.first)
+        org.junit.Assert.assertEquals("text/x-ssa", SubtitleFileValidator.sniffSubtitleFormat(ass)?.first)
+        org.junit.Assert.assertEquals("application/ttml+xml", SubtitleFileValidator.sniffSubtitleFormat(ttml)?.first)
+        org.junit.Assert.assertEquals("application/x-subrip", SubtitleFileValidator.sniffSubtitleFormat(srt)?.first)
+        org.junit.Assert.assertNull(SubtitleFileValidator.sniffSubtitleFormat(plain))
+    }
 }

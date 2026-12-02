@@ -305,12 +305,17 @@ abstract class VerifyShippedContents : DefaultTask() {
     abstract val forbiddenPackages: ListProperty<String>
 
     /**
-     * The FFmpeg JNI library the app packages. It finds its Java side by NAME, so R8 must have kept those names: a release
-     * build that renames them still builds, still starts, and has quietly lost the extension (`isAvailable()` is false).
+     * The unpacked FFmpeg jniLibs directory (`<abi>/libffmpegJNI.so` for every ABI in [allowedAbis]). Each native library
+     * finds its Java side by NAME, so R8 must have kept those names: a release build that renames them still builds,
+     * still starts, and has quietly lost the extension (`isAvailable()` is false).
      */
-    @get:InputFile
-    @get:PathSensitive(PathSensitivity.NONE)
-    abstract val ffmpegJniLibrary: RegularFileProperty
+    @get:InputDirectory
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val ffmpegJniLibsDir: DirectoryProperty
+
+    /** The exact set of ABIs this release is allowed to package under `lib/<abi>/` or `base/lib/<abi>/` (audit PERF-2/SEC-5). */
+    @get:Input
+    abstract val allowedAbis: ListProperty<String>
 
     @get:OutputFile
     abstract val report: RegularFileProperty
@@ -417,9 +422,24 @@ abstract class VerifyShippedContents : DefaultTask() {
 
         var dexFiles = 0
         val dexTexts = mutableListOf<String>()
+        val allowedAbiSet = allowedAbis.get().toSet()
+        val nativeLibPattern = Regex("^(?:base/)?lib/([^/]+)/(.+\\.so)$")
         for (archive in archives) {
+            val archiveAbisWithFfmpeg = mutableSetOf<String>()
             ZipFile(archive).use { zip ->
                 for (entry in zip.entries()) {
+                    val nativeMatch = nativeLibPattern.matchEntire(entry.name)
+                    if (nativeMatch != null) {
+                        val abi = nativeMatch.groupValues[1]
+                        val soName = nativeMatch.groupValues[2]
+                        if (abi !in allowedAbiSet) {
+                            findings += "${archive.name}!${entry.name} packages unapproved ABI '$abi' (allowed: ${allowedAbiSet.sorted()})"
+                        }
+                        if (soName == "libffmpegJNI.so") {
+                            archiveAbisWithFfmpeg += abi
+                        }
+                        continue
+                    }
                     if (!entry.name.endsWith(".dex")) continue
                     dexFiles++
                     // ISO-8859-1 maps bytes 1:1, so class descriptors in the dex string table are searchable as text.
@@ -428,13 +448,25 @@ abstract class VerifyShippedContents : DefaultTask() {
                     dexTexts += text
                 }
             }
+            if (archive.extension == "aab") {
+                val missingAbis = allowedAbiSet - archiveAbisWithFfmpeg
+                if (missingAbis.isNotEmpty()) {
+                    findings += "${archive.name} is missing libffmpegJNI.so for ABI(s): ${missingAbis.sorted()}"
+                }
+            }
         }
         check(dexFiles > 0) { "The release ${label}(s) contain no dex files; refusing to report a pass" }
-        findings += ffmpegExtensionFindings(ffmpegJniLibrary.get().asFile, mappingFile.get().asFile, dexTexts)
+        val jniRoot = ffmpegJniLibsDir.get().asFile
+        for (abi in allowedAbis.get()) {
+            val jniLib = File(jniRoot, "$abi/libffmpegJNI.so")
+            check(jniLib.isFile) { "Missing $abi/libffmpegJNI.so under $jniRoot; refusing to report a pass" }
+            findings += ffmpegExtensionFindings(jniLib, mappingFile.get().asFile, dexTexts)
+                .map { "[$abi] $it" }
+        }
         report.get().asFile.apply {
             parentFile.mkdirs()
             writeText(
-                "Checked $keptClasses kept classes and $dexFiles dex file(s) in ${archives.size} ${label}(s) against ${forbidden.size} forbidden packages.\n" +
+                "Checked $keptClasses kept classes, ${allowedAbiSet.size} ABI(s), and $dexFiles dex file(s) in ${archives.size} ${label}(s) against ${forbidden.size} forbidden packages.\n" +
                     findings.joinToString("\n")
             )
         }
@@ -685,33 +717,41 @@ androidComponents {
 }
 
 val forbiddenShippedPackages = listOf(
-    // network stacks
-    "okhttp3/", "retrofit2/", "com/squareup/okhttp/", "com/android/volley/", "io/ktor/client/", "org/apache/http/",
-    // telemetry, crash-reporting and ad SDKs
-    "com/google/firebase/", "com/google/android/gms/", "io/sentry/", "com/mixpanel/", "com/datadog/", "com/newrelic/",
-    "com/appsflyer/", "com/adjust/sdk/", "com/amplitude/", "com/segment/", "com/bugsnag/", "ch/acra/", "org/acra/",
-    "com/flurry/", "com/microsoft/appcenter/"
+    // network stacks (kept in sync with DependencyInvariants.httpStacks, audit SEC-5)
+    "okhttp3/", "retrofit2/", "com/squareup/okhttp/", "com/squareup/retrofit/", "com/android/volley/",
+    "io/ktor/client/", "org/apache/http/", "com/loopj/android/", "io/grpc/", "org/chromium/net/",
+    "com/google/api/client/",
+    // telemetry, crash-reporting and ad SDKs (kept in sync with DependencyInvariants.telemetryAndAds)
+    "com/google/firebase/", "com/google/android/gms/", "com/google/android/datatransport/",
+    "com/google/android/ump/", "com/google/android/libraries/ads/", "com/google/ads/",
+    "io/sentry/", "com/mixpanel/", "com/datadog/", "com/newrelic/", "com/appsflyer/", "com/adjust/sdk/",
+    "com/amplitude/", "com/segment/", "com/bugsnag/", "ch/acra/", "org/acra/", "com/flurry/",
+    "com/microsoft/appcenter/", "io/fabric/", "com/crashlytics/", "com/facebook/", "com/onesignal/",
+    "com/braze/", "com/instabug/", "com/clevertap/", "com/leanplum/", "com/kochava/", "com/singular/",
+    "io/branch/", "com/applovin/", "com/unity3d/ads/", "com/ironsource/", "com/vungle/", "com/mopub/"
 )
 
 val verifyReleaseApk = tasks.register<VerifyShippedContents>("verifyReleaseApk") {
     group = "verification"
-    description = "Fails if a release APK contains a network stack or telemetry SDK."
+    description = "Fails if a release APK contains a network stack, telemetry SDK, or unapproved ABI."
     apkDirectory.set(releaseApkDirectory)
     mappingFile.set(releaseMappingFile)
     artifactLabel.set("APK")
     forbiddenPackages.set(forbiddenShippedPackages)
-    ffmpegJniLibrary.set(fetchFfmpegBundle.flatMap { it.jniLibs.file("arm64-v8a/libffmpegJNI.so") })
+    ffmpegJniLibsDir.set(fetchFfmpegBundle.flatMap { it.jniLibs })
+    allowedAbis.set(shippedAbis)
     report.set(layout.buildDirectory.file("invariants/release-apk-check.txt"))
 }
 
 val verifyReleaseBundle = tasks.register<VerifyShippedContents>("verifyReleaseBundle") {
     group = "verification"
-    description = "Fails if the release App Bundle (.aab) contains a network stack or telemetry SDK."
+    description = "Fails if the release App Bundle (.aab) contains a network stack, telemetry SDK, or unapproved ABI."
     bundleFile.set(releaseBundleFile)
     mappingFile.set(releaseMappingFile)
     artifactLabel.set("AAB")
     forbiddenPackages.set(forbiddenShippedPackages)
-    ffmpegJniLibrary.set(fetchFfmpegBundle.flatMap { it.jniLibs.file("arm64-v8a/libffmpegJNI.so") })
+    ffmpegJniLibsDir.set(fetchFfmpegBundle.flatMap { it.jniLibs })
+    allowedAbis.set(shippedAbis)
     report.set(layout.buildDirectory.file("invariants/release-bundle-check.txt"))
 }
 

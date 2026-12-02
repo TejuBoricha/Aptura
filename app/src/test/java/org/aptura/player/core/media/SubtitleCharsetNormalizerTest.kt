@@ -1,6 +1,7 @@
 package org.aptura.player.core.media
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -271,5 +272,25 @@ class SubtitleCharsetNormalizerTest {
 
         val detected = SubtitleCharsetNormalizer.detectCharset(bytes)
         assertEquals("windows-1256", detected.name().lowercase())
+    }
+
+    @Test
+    fun normalizeToUtf8_streamsLargeUtf16LeSubtitleBeyondHeaderSampleWindow() {
+        val cacheDir = tempFolder.newFolder("stream_cache")
+        val sourceFile = tempFolder.newFile("large_utf16.srt")
+        val sb = StringBuilder()
+        // Exceed the 64 KB header sample window and 16 KB char streaming buffer to verify multi-chunk transcoding
+        for (i in 1..2200) {
+            sb.append("$i\n00:00:01,000 --> 00:00:02,000\nCafé résumé line $i — naïve\n\n")
+        }
+        val expectedText = sb.toString()
+        val utf16Bytes = byteArrayOf(0xFF.toByte(), 0xFE.toByte()) + expectedText.toByteArray(StandardCharsets.UTF_16LE)
+        sourceFile.writeBytes(utf16Bytes)
+
+        val normalized = SubtitleCharsetNormalizer.normalizeToUtf8(sourceFile, cacheDir)
+        val decoded = normalized.readText(StandardCharsets.UTF_8)
+
+        assertFalse("Normalized file must not start with UTF-8 BOM", decoded.startsWith("\uFEFF"))
+        assertEquals(expectedText, decoded)
     }
 }

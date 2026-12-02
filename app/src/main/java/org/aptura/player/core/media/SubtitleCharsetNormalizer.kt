@@ -1,8 +1,12 @@
 package org.aptura.player.core.media
 
+import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
+import java.io.InputStream
+import java.io.InputStreamReader
+import java.io.OutputStreamWriter
 import java.nio.charset.Charset
 import java.nio.charset.StandardCharsets
 import java.util.UUID
@@ -17,6 +21,8 @@ object SubtitleCharsetNormalizer {
 
     const val NORMALIZED_DIR_NAME = "subtitles_normalized"
     const val STALE_IMPORT_MS = 7L * 24L * 60L * 60L * 1000L
+    private const val HEADER_SAMPLE_BYTES = 64 * 1024
+    private const val STREAM_BUFFER_CHARS = 16 * 1024
 
     val COMMON_SUBTITLE_CHARSETS: List<String> = listOf(
         "UTF-8",
@@ -34,27 +40,40 @@ object SubtitleCharsetNormalizer {
 
     fun normalizeToUtf8(sourceFile: File, cacheDir: File, overrideCharset: Charset? = null): File {
         if (!sourceFile.exists() || sourceFile.length() == 0L) return sourceFile
+        if (sourceFile.length() < 2L) return sourceFile
 
-        val bytes = FileInputStream(sourceFile).use { it.readBytes() }
-        if (bytes.size < 2) return sourceFile
+        val headerBytes = readHeaderSample(sourceFile, HEADER_SAMPLE_BYTES)
+        if (headerBytes.size < 2) return sourceFile
 
-        val detectedCharset = overrideCharset ?: detectCharset(bytes)
+        val detectedCharset = overrideCharset ?: detectCharset(headerBytes)
         val isSubExtension = sourceFile.extension.equals("sub", ignoreCase = true)
 
         // If it's already clean UTF-8 without BOM, return source directly unless it's a .sub file needing MicroDVD conversion
-        if (detectedCharset == StandardCharsets.UTF_8 && !hasUtf8Bom(bytes) && !isSubExtension) {
+        if (detectedCharset == StandardCharsets.UTF_8 && !hasUtf8Bom(headerBytes) && !isSubExtension) {
             return sourceFile
         }
 
-        val text = decodeToCleanText(bytes, detectedCharset)
-        val isConvertedToSrt = isSubExtension || text.startsWith("1\n00:")
+        val headerPreview = decodeHeaderPreview(headerBytes, detectedCharset)
+        val needsMicroDvdConversion = isMicroDvd(headerPreview)
+        val isConvertedToSrt = isSubExtension || needsMicroDvdConversion
         val ext = if (isConvertedToSrt) "srt" else sourceFile.extension.ifBlank { "srt" }
         val root = File(cacheDir, NORMALIZED_DIR_NAME).apply { mkdirs() }
         pruneStaleImports(root)
         val importDir = File(root, "norm_${UUID.randomUUID()}").apply { mkdirs() }
         val normalizedFile = File(importDir, "${sourceFile.nameWithoutExtension}.$ext")
-        FileOutputStream(normalizedFile).use { fos ->
-            fos.write(text.toByteArray(StandardCharsets.UTF_8))
+
+        if (needsMicroDvdConversion) {
+            val allBytes = FileInputStream(sourceFile).use { it.readBytes() }
+            val text = decodeToCleanText(allBytes, detectedCharset)
+            FileOutputStream(normalizedFile).use { fos ->
+                fos.write(text.toByteArray(StandardCharsets.UTF_8))
+            }
+        } else {
+            // Stream chunked transcoding directly to disk to avoid peak heap spikes on large subtitles (audit SHT-23).
+            val bomSkip = bomLength(headerBytes)
+            FileInputStream(sourceFile).use { input ->
+                streamTranscodeToUtf8(input, detectedCharset, bomSkip, normalizedFile)
+            }
         }
 
         return normalizedFile
@@ -62,13 +81,15 @@ object SubtitleCharsetNormalizer {
 
     fun normalizeBytesToUtf8File(bytes: ByteArray, displayName: String, cacheDir: File, overrideCharset: Charset? = null): File? {
         if (bytes.isEmpty()) return null
-        val detectedCharset = overrideCharset ?: detectCharset(bytes)
+        val sample = if (bytes.size <= HEADER_SAMPLE_BYTES) bytes else bytes.copyOf(HEADER_SAMPLE_BYTES)
+        val detectedCharset = overrideCharset ?: detectCharset(sample)
         val isSubExtension = displayName.endsWith(".sub", ignoreCase = true)
-        if (detectedCharset == StandardCharsets.UTF_8 && !hasUtf8Bom(bytes) && !isSubExtension) {
+        if (detectedCharset == StandardCharsets.UTF_8 && !hasUtf8Bom(sample) && !isSubExtension) {
             return null // Already clean UTF-8 without BOM; caller can use original URI directly
         }
-        val text = decodeToCleanText(bytes, detectedCharset)
-        val isConvertedToSrt = isSubExtension || text.startsWith("1\n00:")
+        val headerPreview = decodeHeaderPreview(sample, detectedCharset)
+        val needsMicroDvdConversion = isMicroDvd(headerPreview)
+        val isConvertedToSrt = isSubExtension || needsMicroDvdConversion
         val safeBaseName = if (isConvertedToSrt) {
             displayName.substringBeforeLast('.') + ".srt"
         } else {
@@ -79,10 +100,83 @@ object SubtitleCharsetNormalizer {
         pruneStaleImports(root)
         val importDir = File(root, "norm_${UUID.randomUUID()}").apply { mkdirs() }
         val normalizedFile = File(importDir, safeName)
-        FileOutputStream(normalizedFile).use { fos ->
-            fos.write(text.toByteArray(StandardCharsets.UTF_8))
+        if (needsMicroDvdConversion) {
+            val text = decodeToCleanText(bytes, detectedCharset)
+            FileOutputStream(normalizedFile).use { fos ->
+                fos.write(text.toByteArray(StandardCharsets.UTF_8))
+            }
+        } else {
+            val bomSkip = bomLength(sample)
+            ByteArrayInputStream(bytes).use { input ->
+                streamTranscodeToUtf8(input, detectedCharset, bomSkip, normalizedFile)
+            }
         }
         return normalizedFile
+    }
+
+    private fun readHeaderSample(file: File, maxBytes: Int): ByteArray {
+        val target = minOf(file.length(), maxBytes.toLong()).toInt()
+        val buf = ByteArray(target)
+        var offset = 0
+        FileInputStream(file).use { input ->
+            while (offset < target) {
+                val read = input.read(buf, offset, target - offset)
+                if (read <= 0) break
+                offset += read
+            }
+        }
+        return if (offset == target) buf else buf.copyOf(offset)
+    }
+
+    private fun bomLength(bytes: ByteArray): Int = when {
+        hasUtf32Bom(bytes) -> 4
+        hasUtf8Bom(bytes) -> 3
+        hasUtf16Bom(bytes) -> 2
+        else -> 0
+    }
+
+    private fun decodeHeaderPreview(sample: ByteArray, charset: Charset): String {
+        val skip = bomLength(sample)
+        val effectiveCharset = if (skip == 3 && hasUtf8Bom(sample)) StandardCharsets.UTF_8 else charset
+        val raw = String(sample, skip, (sample.size - skip).coerceAtLeast(0), effectiveCharset)
+        return raw.removePrefix("\uFEFF")
+    }
+
+    private fun streamTranscodeToUtf8(
+        input: InputStream,
+        charset: Charset,
+        bomSkip: Int,
+        outputFile: File
+    ) {
+        var remainingToSkip = bomSkip.toLong()
+        while (remainingToSkip > 0L) {
+            val skipped = input.skip(remainingToSkip)
+            if (skipped <= 0L) {
+                if (input.read() == -1) break
+                remainingToSkip -= 1L
+            } else {
+                remainingToSkip -= skipped
+            }
+        }
+        val effectiveCharset = if (bomSkip == 3) StandardCharsets.UTF_8 else charset
+        InputStreamReader(input, effectiveCharset).use { reader ->
+            OutputStreamWriter(FileOutputStream(outputFile), StandardCharsets.UTF_8).use { writer ->
+                val buffer = CharArray(STREAM_BUFFER_CHARS)
+                var firstChunk = true
+                while (true) {
+                    val read = reader.read(buffer)
+                    if (read == -1) break
+                    if (firstChunk && read > 0 && buffer[0] == '\uFEFF') {
+                        if (read > 1) {
+                            writer.write(buffer, 1, read - 1)
+                        }
+                    } else if (read > 0) {
+                        writer.write(buffer, 0, read)
+                    }
+                    firstChunk = false
+                }
+            }
+        }
     }
 
     internal fun pruneStaleImports(root: File, nowMs: Long = System.currentTimeMillis()) {
