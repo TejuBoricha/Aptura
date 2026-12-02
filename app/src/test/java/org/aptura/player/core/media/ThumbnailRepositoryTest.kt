@@ -3,6 +3,7 @@ package org.aptura.player.core.media
 import android.content.Context
 import android.graphics.Bitmap
 import androidx.test.core.app.ApplicationProvider
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -289,5 +290,86 @@ class ThumbnailRepositoryTest {
                 "Concurrent thumbnail extractions must not exceed MAX_PARALLEL_EXTRACTIONS (3), was $peakWhileHeld",
                 peakWhileHeld <= ThumbnailRepository.MAX_PARALLEL_EXTRACTIONS
             )
+        }
+
+    @Test
+    fun testDownscaleToFit_scalesOversizedBitmapWithinThumbnailBounds() {
+        val oversized = Bitmap.createBitmap(1920, 1080, Bitmap.Config.ARGB_8888)
+        val scaled = ThumbnailRepository.downscaleToFit(oversized)
+        assertTrue("Scaled width must be <= 480, was ${scaled.width}", scaled.width <= 480)
+        assertTrue("Scaled height must be <= 270, was ${scaled.height}", scaled.height <= 270)
+        assertEquals(480, scaled.width)
+        assertEquals(270, scaled.height)
+
+        val small = Bitmap.createBitmap(160, 90, Bitmap.Config.ARGB_8888)
+        val untouched = ThumbnailRepository.downscaleToFit(small)
+        assertTrue("Small bitmaps must be returned unchanged", untouched === small)
+    }
+
+    @Test
+    fun testTouchForLru_promotesFrequentlyAccessedThumbnailOverOlderUnaccessedOne() {
+        val dir = ThumbnailRepository.getThumbnailDir(context)
+        val uriHot = "content://media/external/video/media/hot_lru"
+        val uriCold = "content://media/external/video/media/cold_lru"
+        val hotFile = ThumbnailRepository.getThumbnailFile(context, uriHot, 100L).apply {
+            writeBytes(ByteArray(1_500) { 0x01 })
+            setLastModified(1_000L)
+        }
+        val coldFile = ThumbnailRepository.getThumbnailFile(context, uriCold, 100L).apply {
+            writeBytes(ByteArray(1_500) { 0x02 })
+            setLastModified(2_000L)
+        }
+
+        // Reading hotFile via getCachedThumbnailFile refreshes its mtime (nowMs >> 1_000L + 1h)
+        assertNotNull(ThumbnailRepository.getCachedThumbnailFile(context, uriHot, 100L))
+        assertTrue("LRU touch must advance stale mtime", hotFile.lastModified() > coldFile.lastModified())
+
+        // Trimming to 1,600 bytes must evict coldFile (least recently used), keeping hotFile
+        ThumbnailRepository.trimDiskCacheToLimit(dir, maxBytes = 1_600L)
+        assertTrue("Recently hit thumbnail must survive LRU eviction", hotFile.exists())
+        assertFalse("Unaccessed older thumbnail must be evicted first", coldFile.exists())
+    }
+
+    @Test
+    fun testGetOrCreateThumbnail_deduplicatesConcurrentInFlightExtractions() =
+        kotlinx.coroutines.test.runTest {
+            val uri = "content://media/external/video/media/inflight_dedupe"
+            val modSec = 9999L
+            val extractorCalls = java.util.concurrent.atomic.AtomicInteger(0)
+            val dispatcher = kotlinx.coroutines.test.StandardTestDispatcher(testScheduler)
+
+            val first = async(dispatcher) {
+                ThumbnailRepository.getOrCreateThumbnail(
+                    context = context,
+                    uri = uri,
+                    dateModifiedSec = modSec,
+                    dispatcher = dispatcher,
+                    extractor = { _, _ ->
+                        extractorCalls.incrementAndGet()
+                        kotlinx.coroutines.delay(500L)
+                        Bitmap.createBitmap(32, 18, Bitmap.Config.ARGB_8888)
+                    }
+                )
+            }
+            val second = async(dispatcher) {
+                ThumbnailRepository.getOrCreateThumbnail(
+                    context = context,
+                    uri = uri,
+                    dateModifiedSec = modSec,
+                    dispatcher = dispatcher,
+                    extractor = { _, _ ->
+                        extractorCalls.incrementAndGet()
+                        kotlinx.coroutines.delay(500L)
+                        Bitmap.createBitmap(32, 18, Bitmap.Config.ARGB_8888)
+                    }
+                )
+            }
+
+            val file1 = first.await()
+            val file2 = second.await()
+            assertNotNull(file1)
+            assertNotNull(file2)
+            assertEquals(file1!!.absolutePath, file2!!.absolutePath)
+            assertEquals("Concurrent requests for the same thumbnail must share one extraction", 1, extractorCalls.get())
         }
 }

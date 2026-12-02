@@ -66,7 +66,8 @@ object ApturaMediaFileManager {
                 }
                 val count = context.contentResolver.update(uri, values, null, null)
                 if (count > 0) {
-                    return MediaRenameResult.Renamed(uri, cleanName)
+                    val actualName = currentDisplayName(context, uri)?.takeIf { it.isNotBlank() } ?: cleanName
+                    return MediaRenameResult.Renamed(uri, actualName)
                 }
             } catch (e: SecurityException) {
                 permissionIntent(context, uri, e)?.let { return MediaRenameResult.PermissionRequired(it) }
@@ -81,7 +82,10 @@ object ApturaMediaFileManager {
         if (uri.scheme == "content" && uri.authority != MediaStore.AUTHORITY) {
             try {
                 val renamedUri = DocumentsContract.renameDocument(context.contentResolver, uri, cleanName)
-                if (renamedUri != null) return MediaRenameResult.Renamed(renamedUri, cleanName)
+                if (renamedUri != null) {
+                    val actualName = currentDisplayName(context, renamedUri)?.takeIf { it.isNotBlank() } ?: cleanName
+                    return MediaRenameResult.Renamed(renamedUri, actualName)
+                }
             } catch (_: Throwable) {
                 // fall through
             }

@@ -11,6 +11,7 @@ import android.util.LruCache
 import android.util.Size
 import androidx.annotation.VisibleForTesting
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -21,6 +22,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.io.FileOutputStream
 import java.security.MessageDigest
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.coroutineContext
 
@@ -46,6 +48,7 @@ object ThumbnailRepository {
     private const val MAX_FAILED_KEYS = 512
     private const val URI_KEY_CACHE_SIZE = 4096
     private const val TRIM_INTERVAL_SAVES = 16
+    private const val LRU_TOUCH_INTERVAL_MS = 60L * 60L * 1000L // Throttle LRU mtime touches to once per hour
 
     const val MAX_PARALLEL_EXTRACTIONS = 3
     const val DEFAULT_EXTRACTION_TIMEOUT_MS = 5_000L
@@ -60,6 +63,8 @@ object ThumbnailRepository {
         MessageDigest.getInstance("SHA-256")
     }
     private val uriKeyCache = LruCache<String, String>(URI_KEY_CACHE_SIZE)
+    private val lastSavedModifiedByKey = LruCache<String, Long>(URI_KEY_CACHE_SIZE)
+    private val inFlightExtractions = ConcurrentHashMap<String, CompletableDeferred<File?>>()
     private val saveCount = AtomicInteger(0)
 
     /** Session-scoped negative cache so un-decodable files do not re-trigger MediaMetadataRetriever on every scroll. */
@@ -105,10 +110,46 @@ object ThumbnailRepository {
     fun getCachedThumbnailFile(context: Context, uri: String, dateModifiedSec: Long): File? {
         val file = getThumbnailFile(context, uri, dateModifiedSec)
         return if (file.exists() && file.length() > 0L) {
+            touchForLru(file)
             file
         } else {
             null
         }
+    }
+
+    /** Updates file mtime at most once per [LRU_TOUCH_INTERVAL_MS] so disk eviction is true LRU rather than FIFO (audit DAT-16). */
+    @VisibleForTesting
+    internal fun touchForLru(file: File, nowMs: Long = System.currentTimeMillis()) {
+        val lastMod = file.lastModified()
+        if (lastMod > 0L && nowMs - lastMod >= LRU_TOUCH_INTERVAL_MS) {
+            try {
+                file.setLastModified(nowMs)
+            } catch (_: Throwable) {}
+        }
+    }
+
+    /** Downscales oversized extracted frames (e.g. 4K API 26 or frameAtTime fallback) to fit within [maxWidth]x[maxHeight] (audit DAT-16). */
+    @VisibleForTesting
+    internal fun downscaleToFit(
+        bitmap: Bitmap,
+        maxWidth: Int = THUMB_WIDTH,
+        maxHeight: Int = THUMB_HEIGHT
+    ): Bitmap {
+        val width = bitmap.width
+        val height = bitmap.height
+        if (width <= 0 || height <= 0 || (width <= maxWidth && height <= maxHeight)) {
+            return bitmap
+        }
+        val scale = minOf(maxWidth.toFloat() / width.toFloat(), maxHeight.toFloat() / height.toFloat())
+        val targetWidth = (width * scale).toInt().coerceAtLeast(1)
+        val targetHeight = (height * scale).toInt().coerceAtLeast(1)
+        val scaled = Bitmap.createScaledBitmap(bitmap, targetWidth, targetHeight, true)
+        if (scaled !== bitmap) {
+            try {
+                bitmap.recycle()
+            } catch (_: Throwable) {}
+        }
+        return scaled
     }
 
     /**
@@ -116,8 +157,8 @@ object ThumbnailRepository {
      * Uses platform hardware acceleration ([android.content.ContentResolver.loadThumbnail]) on API 29+
      * with graceful fallback to [MediaMetadataRetriever].
      *
-     * Guarded by [defaultExtractionDispatcher] (`limitedParallelism(3)`), [timeoutMs] (`withTimeoutOrNull`),
-     * and [trimDiskCacheToLimit] LRU eviction (audit PERF-04).
+     * Guarded by [defaultExtractionDispatcher] (`limitedParallelism(3)`), in-flight deduplication,
+     * [timeoutMs] (`withTimeoutOrNull`), and [trimDiskCacheToLimit] LRU eviction (audit PERF-04, DAT-16).
      */
     suspend fun getOrCreateThumbnail(
         context: Context,
@@ -126,30 +167,55 @@ object ThumbnailRepository {
         dispatcher: CoroutineDispatcher = defaultExtractionDispatcher,
         timeoutMs: Long = DEFAULT_EXTRACTION_TIMEOUT_MS,
         extractor: suspend (Context, String) -> Bitmap? = { ctx, u -> extractThumbnailBitmap(ctx, u) }
-    ): File? = withContext(dispatcher) {
+    ): File? {
         val fileName = getThumbnailFileName(uri, dateModifiedSec)
         val targetFile = File(getThumbnailDir(context), fileName)
         if (targetFile.exists() && targetFile.length() > 0L) {
-            return@withContext targetFile
+            touchForLru(targetFile)
+            return targetFile
         }
         if (failedExtractionKeys.contains(fileName)) {
-            return@withContext null
+            return null
         }
 
-        val bitmap = withTimeoutOrNull(timeoutMs) {
-            extractor(context, uri)
+        val ownDeferred = CompletableDeferred<File?>()
+        val existingDeferred = inFlightExtractions.putIfAbsent(fileName, ownDeferred)
+        if (existingDeferred != null) {
+            return existingDeferred.await()
         }
-        if (bitmap == null) {
-            synchronized(failedExtractionKeys) {
-                if (failedExtractionKeys.size >= MAX_FAILED_KEYS) {
-                    failedExtractionKeys.iterator().let { if (it.hasNext()) { it.next(); it.remove() } }
+
+        return try {
+            val saved = withContext(dispatcher) {
+                if (targetFile.exists() && targetFile.length() > 0L) {
+                    touchForLru(targetFile)
+                    return@withContext targetFile
                 }
-                failedExtractionKeys.add(fileName)
-            }
-            return@withContext null
-        }
+                val bitmap = withTimeoutOrNull(timeoutMs) {
+                    extractor(context, uri)
+                }
+                if (bitmap == null) {
+                    synchronized(failedExtractionKeys) {
+                        if (failedExtractionKeys.size >= MAX_FAILED_KEYS) {
+                            failedExtractionKeys.iterator().let { if (it.hasNext()) { it.next(); it.remove() } }
+                        }
+                        failedExtractionKeys.add(fileName)
+                    }
+                    return@withContext null
+                }
 
-        saveBitmapToCache(context, targetFile, bitmap, uri, dateModifiedSec)
+                saveBitmapToCache(context, targetFile, bitmap, uri, dateModifiedSec)
+            }
+            ownDeferred.complete(saved)
+            saved
+        } catch (t: Throwable) {
+            ownDeferred.complete(null)
+            throw t
+        } finally {
+            inFlightExtractions.remove(fileName, ownDeferred)
+            if (!ownDeferred.isCompleted) {
+                ownDeferred.complete(null)
+            }
+        }
     }
 
     @VisibleForTesting
@@ -229,24 +295,28 @@ object ThumbnailRepository {
             parent.mkdirs()
         }
         val tempFile = File(parent, "${targetFile.name}.${System.currentTimeMillis()}.tmp")
+        val scaledBitmap = downscaleToFit(bitmap)
         try {
             FileOutputStream(tempFile).use { out ->
-                bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out)
+                scaledBitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out)
                 out.flush()
             }
             try {
-                bitmap.recycle()
+                scaledBitmap.recycle()
             } catch (_: Throwable) {}
 
             val renamed = tempFile.renameTo(targetFile)
             if (renamed || (tempFile.copyTo(targetFile, overwrite = true).also { tempFile.delete() }.exists())) {
-                purgeStaleThumbnails(context, uri, dateModifiedSec)
+                purgeStaleThumbnails(parent, uri, dateModifiedSec)
                 if (saveCount.incrementAndGet() % TRIM_INTERVAL_SAVES == 0) {
                     trimDiskCacheToLimit(parent, MAX_DISK_CACHE_BYTES, preserveFile = targetFile)
                 }
                 return targetFile
             }
         } catch (_: Throwable) {
+            try {
+                scaledBitmap.recycle()
+            } catch (_: Throwable) {}
             tempFile.delete()
         }
         return null
@@ -285,15 +355,16 @@ object ThumbnailRepository {
     }
 
     /**
-     * Purges older thumbnails for this URI when the file modification timestamp has changed.
+     * Purges the previously cached thumbnail for this URI directly by filename when its modification timestamp
+     * has changed, avoiding an O(N) `dir.listFiles()` directory scan on every thumbnail write (audit DAT-16).
      */
-    private fun purgeStaleThumbnails(context: Context, uri: String, currentModifiedSec: Long) {
+    private fun purgeStaleThumbnails(dir: File, uri: String, currentModifiedSec: Long) {
         try {
-            val dir = getThumbnailDir(context)
-            val prefix = "thumb_${getCacheKey(uri)}_"
-            val currentName = getThumbnailFileName(uri, currentModifiedSec)
-            dir.listFiles { _, name -> name.startsWith(prefix) && name != currentName }
-                ?.forEach { it.delete() }
+            val key = getCacheKey(uri)
+            val previousModified = lastSavedModifiedByKey.put(key, currentModifiedSec)
+            if (previousModified != null && previousModified != currentModifiedSec) {
+                File(dir, "thumb_${key}_${previousModified}.jpg").delete()
+            }
         } catch (_: Throwable) {}
     }
 
@@ -332,6 +403,7 @@ object ThumbnailRepository {
     fun clearCache(context: Context) {
         saveCount.set(0)
         failedExtractionKeys.clear()
+        lastSavedModifiedByKey.evictAll()
         ThumbnailBitmapCache.clear()
         val dirs = listOf(
             File(context.cacheDir, THUMBNAIL_DIR_NAME),
