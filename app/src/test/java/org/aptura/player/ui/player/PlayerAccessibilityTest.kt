@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
@@ -251,5 +252,40 @@ class PlayerAccessibilityTest {
         listOf("Playback speed (1.0x)", "Aspect ratio", "Screen orientation", "Picture in picture").forEach { label ->
             composeRule.onNodeWithText(label).assertTouchTarget(composeRule.density, minWidthDp = 0f)
         }
+    }
+
+    @Test
+    fun resolveCaptionTextSize_usesDipWithSystemFontScaleToPreventDoubleScaling() {
+        val (sysUnit, sysSize) = resolveCaptionTextSize(
+            subtitleFontSizeSp = 18,
+            useSystemStyle = true,
+            systemCaptionsEnabled = true,
+            systemFontScale = 1.5f
+        )
+        assertEquals(android.util.TypedValue.COMPLEX_UNIT_DIP, sysUnit)
+        assertEquals(27f, sysSize, 0.01f)
+
+        val (appUnit, appSize) = resolveCaptionTextSize(
+            subtitleFontSizeSp = 18,
+            useSystemStyle = false,
+            systemCaptionsEnabled = true,
+            systemFontScale = 1.5f
+        )
+        assertEquals(android.util.TypedValue.COMPLEX_UNIT_SP, appUnit)
+        assertEquals(18f, appSize, 0.01f)
+    }
+
+    @Test
+    fun gestureHudOverlays_declarePoliteLiveRegionForTalkBack() {
+        composeRule.setContent {
+            ApturaTheme {
+                DoubleTapSeekRippleOverlay(seekDeltaSeconds = 10, side = SeekTapSide.RIGHT)
+            }
+        }
+        val node = composeRule.onNodeWithTag("double_tap_seek_hud").fetchSemanticsNode()
+        assertEquals(
+            androidx.compose.ui.semantics.LiveRegionMode.Polite,
+            node.config[androidx.compose.ui.semantics.SemanticsProperties.LiveRegion]
+        )
     }
 }

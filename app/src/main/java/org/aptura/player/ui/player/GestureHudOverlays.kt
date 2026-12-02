@@ -38,6 +38,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.aptura.player.theme.ApturaColors
@@ -64,7 +67,7 @@ fun VerticalLevelGaugeHud(
         shape = RoundedCornerShape(24.dp),
         border = BorderStroke(1.dp, ApturaColors.SurfaceElevated3),
         shadowElevation = 8.dp,
-        modifier = modifier
+        modifier = modifier.semantics { liveRegion = LiveRegionMode.Polite }
     ) {
         Column(
             modifier = Modifier
@@ -132,6 +135,7 @@ fun DoubleTapSeekRippleOverlay(
             .width(132.dp)
             .height(68.dp)
             .testTag("double_tap_seek_hud")
+            .semantics { liveRegion = LiveRegionMode.Polite }
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
@@ -202,7 +206,9 @@ fun HorizontalSwipeSeekHud(
         shape = RoundedCornerShape(20.dp),
         border = BorderStroke(1.dp, ApturaColors.SurfaceElevated3),
         shadowElevation = 12.dp,
-        modifier = modifier.width(280.dp)
+        modifier = modifier
+            .width(280.dp)
+            .semantics { liveRegion = LiveRegionMode.Polite }
     ) {
         Column(
             modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp),
@@ -288,7 +294,7 @@ fun LockModeGuardHint(
         shape = RoundedCornerShape(24.dp),
         border = BorderStroke(1.dp, ApturaColors.AccentPrimary.copy(alpha = 0.6f)),
         shadowElevation = 8.dp,
-        modifier = modifier
+        modifier = modifier.semantics { liveRegion = LiveRegionMode.Polite }
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp),

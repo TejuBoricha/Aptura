@@ -348,22 +348,13 @@ private fun AppNavHost(
     var isExternalLaunch by rememberSaveable { mutableStateOf(initialLaunchUri != null) }
 
     // SAF Document File Picker Launcher (Limited Storage Mode, SCR-012)
+    // Single-file one-off picks use transient URI grants rather than consuming Android's persisted URI quota (audit DAT-10).
+    val filePickerContract = remember { ActivityResultContracts.OpenDocument() }
     val filePickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument()
+        contract = filePickerContract
     ) { uri ->
         if (uri != null) {
             val uriString = uri.toString()
-            try {
-                context.contentResolver.takePersistableUriPermission(
-                    uri,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION
-                )
-            } catch (e: Exception) {
-                ApturaDiagnostics.logEvent(
-                    code = EventCode.EV_006,
-                    payload = mapOf("action" to "takePersistableUriPermission_file", "error" to e.javaClass.simpleName)
-                )
-            }
             isExternalLaunch = false
             playerViewModel.loadAndPlay(uriString)
             navigateSingleTop(backStack, PlayerKey(uriString))
@@ -371,8 +362,9 @@ private fun AppNavHost(
     }
 
     // SAF Directory Tree Picker Launcher (Custom Storage Folders & SD Card, FR-LIB-005)
+    val folderPickerContract = remember { ActivityResultContracts.OpenDocumentTree() }
     val folderPickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocumentTree()
+        contract = folderPickerContract
     ) { treeUri ->
         if (treeUri != null) {
             var permissionGranted = false
@@ -873,8 +865,9 @@ private fun AppNavHost(
                     }
                 }
 
+                val restoreBackupContract = remember { ActivityResultContracts.OpenDocument() }
                 val restoreBackupLauncher = rememberLauncherForActivityResult(
-                    contract = ActivityResultContracts.OpenDocument()
+                    contract = restoreBackupContract
                 ) { uri ->
                     if (uri != null) {
                         coroutineScope.launch {

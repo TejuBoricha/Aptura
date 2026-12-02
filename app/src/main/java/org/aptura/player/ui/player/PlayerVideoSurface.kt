@@ -9,10 +9,17 @@ import android.view.LayoutInflater
 import android.view.TextureView
 import android.view.ViewGroup
 import android.view.accessibility.CaptioningManager
+import androidx.annotation.VisibleForTesting
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.Player
 import androidx.media3.ui.AspectRatioFrameLayout
@@ -40,6 +47,35 @@ fun PlayerVideoSurface(
     modifier: Modifier = Modifier
 ) {
     if (isAudioOnly) return
+
+    val context = LocalContext.current
+    var captionConfigRevision by remember { mutableIntStateOf(0) }
+    DisposableEffect(context, subtitleUseSystemStyle) {
+        val manager = if (subtitleUseSystemStyle) {
+            context.getSystemService(Context.CAPTIONING_SERVICE) as? CaptioningManager
+        } else null
+        if (manager == null) {
+            onDispose { }
+        } else {
+            val listener = object : CaptioningManager.CaptioningChangeListener() {
+                override fun onEnabledChanged(enabled: Boolean) {
+                    captionConfigRevision++
+                }
+
+                override fun onUserStyleChanged(userStyle: CaptioningManager.CaptionStyle) {
+                    captionConfigRevision++
+                }
+
+                override fun onFontScaleChanged(fontScale: Float) {
+                    captionConfigRevision++
+                }
+            }
+            manager.addCaptioningChangeListener(listener)
+            onDispose {
+                manager.removeCaptioningChangeListener(listener)
+            }
+        }
+    }
 
     val useColorFilterSurface = pictureAdjustment.isModified
     key(useColorFilterSurface) {
@@ -102,14 +138,18 @@ fun PlayerVideoSurface(
                 val systemUserStyle = if (isSystemCaptionsActive) captioningManager.userStyle else null
                 val systemStyleHash = systemUserStyle?.hashCode() ?: 0
 
-                val styleKey = "$subtitleUseSystemStyle|$isSystemCaptionsActive|$systemStyleHash|$systemFontScale|$subtitleTextColorHex|$subtitleBackgroundEnabled|$subtitleFontSizeSp|$isControlsVisible"
+                val styleKey = "$captionConfigRevision|$subtitleUseSystemStyle|$isSystemCaptionsActive|$systemStyleHash|$systemFontScale|$subtitleTextColorHex|$subtitleBackgroundEnabled|$subtitleFontSizeSp|$isControlsVisible"
                 if (playerView.tag != styleKey) {
                     playerView.tag = styleKey
                     val style: CaptionStyleCompat
-                    val effectiveSizeSp: Float
+                    val (textSizeUnit, effectiveSize) = resolveCaptionTextSize(
+                        subtitleFontSizeSp = subtitleFontSizeSp,
+                        useSystemStyle = subtitleUseSystemStyle,
+                        systemCaptionsEnabled = isSystemCaptionsActive && systemUserStyle != null,
+                        systemFontScale = systemFontScale
+                    )
                     if (subtitleUseSystemStyle && isSystemCaptionsActive && systemUserStyle != null) {
                         style = CaptionStyleCompat.createFromCaptionStyle(systemUserStyle)
-                        effectiveSizeSp = subtitleFontSizeSp.toFloat() * systemFontScale
                     } else {
                         val fgColor = try {
                             Color.parseColor(subtitleTextColorHex)
@@ -127,10 +167,9 @@ fun PlayerVideoSurface(
                             CaptionStyleCompat.EDGE_TYPE_OUTLINE
                         }
                         style = CaptionStyleCompat(fgColor, bgColor, Color.TRANSPARENT, edgeType, Color.BLACK, null)
-                        effectiveSizeSp = subtitleFontSizeSp.toFloat()
                     }
                     playerView.subtitleView?.apply {
-                        setFixedTextSize(TypedValue.COMPLEX_UNIT_SP, effectiveSizeSp)
+                        setFixedTextSize(textSizeUnit, effectiveSize)
                         setStyle(style)
                         setApplyEmbeddedStyles(subtitleUseSystemStyle)
                         setBottomPaddingFraction(if (isControlsVisible) 0.16f else 0.09f)
@@ -145,5 +184,25 @@ fun PlayerVideoSurface(
                 playerView.player = null
             }
         )
+    }
+}
+
+/**
+ * Resolves the `(TypedValue unit, size)` pair for [androidx.media3.ui.SubtitleView.setFixedTextSize].
+ * When Android's system CaptioningManager is active, `CaptioningManager.fontScale` already encodes the user's
+ * chosen caption scale factor, so we pass `COMPLEX_UNIT_DIP` instead of `COMPLEX_UNIT_SP` to avoid multiplying
+ * system `fontScale` twice (audit A11Y-8).
+ */
+@VisibleForTesting
+internal fun resolveCaptionTextSize(
+    subtitleFontSizeSp: Int,
+    useSystemStyle: Boolean,
+    systemCaptionsEnabled: Boolean,
+    systemFontScale: Float
+): Pair<Int, Float> {
+    return if (useSystemStyle && systemCaptionsEnabled) {
+        TypedValue.COMPLEX_UNIT_DIP to (subtitleFontSizeSp.toFloat() * systemFontScale.coerceAtLeast(0.25f))
+    } else {
+        TypedValue.COMPLEX_UNIT_SP to subtitleFontSizeSp.toFloat()
     }
 }
