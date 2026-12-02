@@ -29,6 +29,7 @@ class ApturaMediaFileManagerTest {
     class RenameProvider : ContentProvider() {
         var displayName = "Holiday.mp4"
         var requestedName: String? = null
+        var disambiguatedName: String? = null
         var renamedUri: Uri = Uri.parse("content://$AUTHORITY/document/Holiday-renamed.mp4")
 
         override fun onCreate() = true
@@ -58,7 +59,7 @@ class ApturaMediaFileManagerTest {
                 // DocumentsContract sends the new name under Document.COLUMN_DISPLAY_NAME and reads the new
                 // document URI back from the hidden "uri" extras key.
                 requestedName = extras?.getString(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
-                displayName = requestedName ?: displayName
+                displayName = disambiguatedName ?: requestedName ?: displayName
                 return Bundle().apply { putParcelable("uri", renamedUri) }
             }
             return super.call(method, arg, extras)
@@ -94,6 +95,24 @@ class ApturaMediaFileManagerTest {
     @Test
     fun aTrailingDotDoesNotProduceADoubleExtension() {
         assertRename("Summer.", "Summer.mp4")
+    }
+
+    @Test
+    fun renameReturnsProviderDisambiguatedDisplayName() {
+        val uri = Uri.parse("content://$AUTHORITY/document/Holiday.mp4")
+        provider.disambiguatedName = "Summer (1).mp4"
+        provider.renamedUri = Uri.parse("content://$AUTHORITY/document/Summer%20(1).mp4")
+
+        val result = ApturaMediaFileManager.renameMediaFile(
+            context = context,
+            uri = uri,
+            newNameWithExt = "Summer"
+        )
+
+        assertTrue(result is MediaRenameResult.Renamed)
+        val renamed = result as MediaRenameResult.Renamed
+        assertEquals(provider.renamedUri, renamed.uri)
+        assertEquals("Summer (1).mp4", renamed.displayName)
     }
 
     @Test

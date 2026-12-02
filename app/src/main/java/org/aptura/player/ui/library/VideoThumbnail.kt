@@ -35,9 +35,11 @@ import org.aptura.player.core.media.ThumbnailRepository
 import org.aptura.player.theme.ApturaColors
 import kotlin.coroutines.CoroutineContext
 
+// Fast disk-cache JPEG decodes run on their own bounded pool so 3 slow MediaMetadataRetriever
+// extractions (inside ThumbnailRepository.defaultExtractionDispatcher) never starve cached tiles (audit DAT-16).
 @OptIn(ExperimentalCoroutinesApi::class)
 private val DefaultThumbnailDecodeDispatcher: CoroutineDispatcher =
-    Dispatchers.IO.limitedParallelism(ThumbnailRepository.MAX_PARALLEL_EXTRACTIONS)
+    Dispatchers.IO.limitedParallelism(8)
 
 /** Where thumbnails are read and decoded. Replaced in tests whose graphics layer cannot decode off the main thread. */
 internal val LocalThumbnailDecodeContext = staticCompositionLocalOf<CoroutineContext> { DefaultThumbnailDecodeDispatcher }
