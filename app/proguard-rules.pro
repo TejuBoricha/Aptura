@@ -1,6 +1,6 @@
 # Aptura Video Player ProGuard & R8 rules (B-03)
 #
-# Philosophy: Media3, Room, WorkManager, Coil and kotlinx.serialization all ship their own
+# Philosophy: Media3, Room, WorkManager and kotlinx.serialization all ship their own
 # *consumer* keep rules inside their AARs, so the app file stays minimal. Blanket
 # `-keep class androidx.media3.** { *; }` rules were removed on purpose: they would stop R8
 # from shrinking ~all of Media3 and defeat the point of enabling minification (B-02).
@@ -9,9 +9,8 @@
 -keepattributes SourceFile,LineNumberTable
 -renamesourcefileattribute SourceFile
 
-# Optional / compile-time-only references inside the playback and imaging stacks.
+# Optional / compile-time-only references inside the playback and persistence stacks.
 -dontwarn androidx.media3.**
--dontwarn coil3.**
 -dontwarn androidx.room.paging.**
 
 # FFmpeg audio extension (LEG-02). Its five Java classes are vendored from AndroidX Media into this app

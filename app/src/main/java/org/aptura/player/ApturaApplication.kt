@@ -9,18 +9,12 @@ import androidx.core.content.ContextCompat
 import androidx.work.Configuration
 import org.aptura.player.data.scanner.MediaScanScheduler
 import org.aptura.player.data.transfer.MediaTransferScheduler
-import coil3.ImageLoader
-import coil3.PlatformContext
-import coil3.SingletonImageLoader
-import coil3.request.crossfade
-import coil3.video.VideoFrameDecoder
 
 /**
  * Aptura Application class.
- * Configures application-wide singletons and hardware-accelerated Coil VideoFrameDecoder
- * for video thumbnail rendering (ADR-001, spec/06).
+ * Configures application-wide singletons, local diagnostics, storage observers, and background scanning.
  */
-open class ApturaApplication : Application(), SingletonImageLoader.Factory, Configuration.Provider {
+open class ApturaApplication : Application(), Configuration.Provider {
 
     /** On-demand WorkManager initialisation: scans can be scheduled from `onCreate` regardless of provider ordering. */
     override val workManagerConfiguration: Configuration
@@ -72,14 +66,5 @@ open class ApturaApplication : Application(), SingletonImageLoader.Factory, Conf
 
     private companion object {
         const val MEDIASTORE_RESCAN_DEBOUNCE_MS = 4_000L
-    }
-
-    override fun newImageLoader(context: PlatformContext): ImageLoader {
-        return ImageLoader.Builder(context)
-            .components {
-                add(VideoFrameDecoder.Factory())
-            }
-            .crossfade(true)
-            .build()
     }
 }

@@ -29,7 +29,8 @@ import kotlin.coroutines.coroutineContext
 /**
  * Manages persistent, hardware-accelerated, disk-cached thumbnails for video media (audit P1-13, PERF-04).
  *
- * Coil's default [coil3.video.VideoFrameDecoder] does not disk-cache decoded frames for local file/content URIs,
+ * Persistent local thumbnail extraction and disk cache (audit ARCH-1: thumbnails decode directly via
+ * `ThumbnailRepository` + `ThumbnailBitmapCache` without Coil).
  * resulting in repeated [MediaMetadataRetriever] frame extractions on every LazyGrid scroll or memory eviction.
  *
  * This repository generates thumbnails once, compresses them to lightweight 16:9 JPEGs (~15-30 KB),
@@ -416,10 +417,5 @@ object ThumbnailRepository {
                 dir.listFiles()?.forEach { it.deleteRecursively() }
             }
         }
-        try {
-            val imageLoader = coil3.SingletonImageLoader.get(context)
-            imageLoader.memoryCache?.clear()
-            imageLoader.diskCache?.clear()
-        } catch (_: Throwable) {}
     }
 }

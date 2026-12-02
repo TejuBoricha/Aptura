@@ -22,26 +22,15 @@ annotations
   Licensed under the Apache License, Version 2.0.
   Maven groups: org.jetbrains
 
-Coil 3 (image and video thumbnail loading)
-  Copyright Coil Contributors
-  Licensed under the Apache License, Version 2.0.
-  Aptura uses Coil without any coil-network artifact.
-  Maven groups: io.coil-kt.coil3
-
 Guava (Google core libraries for Java), pulled in by Media3
   Copyright The Guava Authors
   Licensed under the Apache License, Version 2.0.
   Maven groups: com.google.guava
 
-Okio, pulled in by Coil
+Okio, pulled in by AndroidX DataStore
   Copyright Square, Inc.
   Licensed under the Apache License, Version 2.0.
   Maven groups: com.squareup.okio
-
-Accompanist
-  Copyright The Android Open Source Project
-  Licensed under the Apache License, Version 2.0.
-  Maven groups: com.google.accompanist
 
 JSpecify (nullness annotations)
   Copyright The JSpecify Authors
