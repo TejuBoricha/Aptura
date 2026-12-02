@@ -208,9 +208,13 @@ object PlayerManager {
         if (isPrivateModeActive || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return null
         return try {
             val bitmap = context.contentResolver.loadThumbnail(mediaUri.toUri(), Size(512, 288), null)
-            ByteArrayOutputStream().use { out ->
-                bitmap.compress(Bitmap.CompressFormat.JPEG, 85, out)
-                out.toByteArray()
+            try {
+                ByteArrayOutputStream().use { out ->
+                    bitmap.compress(Bitmap.CompressFormat.JPEG, 85, out)
+                    out.toByteArray()
+                }
+            } finally {
+                bitmap.recycle()
             }
         } catch (_: Throwable) {
             null
