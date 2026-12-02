@@ -1,13 +1,21 @@
 package org.aptura.player.data.scanner
 
+import android.content.ContentProvider
+import android.content.ContentValues
 import android.content.Context
+import android.database.Cursor
+import android.database.MatrixCursor
+import android.net.Uri
+import android.provider.DocumentsContract
 import androidx.test.core.app.ApplicationProvider
+import kotlinx.coroutines.test.runTest
 import org.aptura.player.data.database.MediaItemEntity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
@@ -119,4 +127,120 @@ class SafTreeScannerTest {
             kept.map { it.uri }
         )
     }
+
+    data class FakeDocEntry(
+        val docId: String,
+        val displayName: String,
+        val mimeType: String,
+        val size: Long,
+        val lastModifiedMs: Long
+    )
+
+    class FakeSafDocumentsProvider : ContentProvider() {
+        val displayNames = mutableMapOf<String, String>()
+        val childrenByParentId = mutableMapOf<String, List<FakeDocEntry>>()
+
+        override fun onCreate(): Boolean = true
+
+        override fun query(
+            uri: Uri,
+            projection: Array<out String>?,
+            selection: String?,
+            selectionArgs: Array<out String>?,
+            sortOrder: String?
+        ): Cursor? {
+            val segments = uri.pathSegments
+            val childrenIdx = segments.indexOf("children")
+            if (childrenIdx > 0) {
+                val parentId = segments[childrenIdx - 1]
+                val cursor = MatrixCursor(
+                    arrayOf(
+                        DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                        DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                        DocumentsContract.Document.COLUMN_MIME_TYPE,
+                        DocumentsContract.Document.COLUMN_SIZE,
+                        DocumentsContract.Document.COLUMN_LAST_MODIFIED
+                    )
+                )
+                childrenByParentId[parentId].orEmpty().forEach { entry ->
+                    cursor.addRow(arrayOf<Any>(entry.docId, entry.displayName, entry.mimeType, entry.size, entry.lastModifiedMs))
+                }
+                return cursor
+            }
+            val docId = runCatching { DocumentsContract.getDocumentId(uri) }.getOrNull() ?: return null
+            val name = displayNames[docId] ?: return null
+            return MatrixCursor(arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME)).apply {
+                addRow(arrayOf(name))
+            }
+        }
+
+        override fun getType(uri: Uri): String? = null
+        override fun insert(uri: Uri, values: ContentValues?): Uri? = null
+        override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?): Int = 0
+        override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?): Int = 0
+    }
+
+    @Test
+    fun scanTree_traversesSubfolders_respectsNoMedia_breaksCycles_filtersTinyAndNonVideo_andReusesUnchangedMetadata() =
+        runTest {
+            val authority = "org.aptura.test.saf.scanner"
+            val provider = Robolectric.setupContentProvider(FakeSafDocumentsProvider::class.java, authority)
+            val rootDocId = "primary:Movies"
+            val treeUri = DocumentsContract.buildTreeDocumentUri(authority, rootDocId)
+            val unchangedDocId = "primary:Movies/ep1.mkv"
+            val unchangedUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, unchangedDocId).toString()
+
+            provider.displayNames[rootDocId] = "Movies"
+            provider.childrenByParentId[rootDocId] = listOf(
+                FakeDocEntry(unchangedDocId, "ep1.mkv", "video/x-matroska", 50_000_000L, 1_700_000_000_000L),
+                FakeDocEntry("primary:Movies/tiny.mp4", "tiny.mp4", "video/mp4", 512L, 1_700_000_000_000L),
+                FakeDocEntry("primary:Movies/readme.txt", "readme.txt", "text/plain", 4_096L, 1_700_000_000_000L),
+                FakeDocEntry("primary:Movies/Season1", "Season1", DocumentsContract.Document.MIME_TYPE_DIR, 0L, 0L),
+                FakeDocEntry("primary:Movies/Hidden", "Hidden", DocumentsContract.Document.MIME_TYPE_DIR, 0L, 0L)
+            )
+            provider.childrenByParentId["primary:Movies/Season1"] = listOf(
+                FakeDocEntry("primary:Movies/Season1/s01e01.mp4", "s01e01.mp4", "application/octet-stream", 25_000_000L, 1_700_000_100_000L),
+                // Directory cycle back to root must not loop infinitely (audit DAT-20)
+                FakeDocEntry(rootDocId, "CycleToRoot", DocumentsContract.Document.MIME_TYPE_DIR, 0L, 0L)
+            )
+            provider.childrenByParentId["primary:Movies/Hidden"] = listOf(
+                FakeDocEntry("primary:Movies/Hidden/.nomedia", ".nomedia", "application/octet-stream", 0L, 0L),
+                FakeDocEntry("primary:Movies/Hidden/secret.mp4", "secret.mp4", "video/mp4", 80_000_000L, 1_700_000_200_000L),
+                FakeDocEntry("primary:Movies/Hidden/Nested", "Nested", DocumentsContract.Document.MIME_TYPE_DIR, 0L, 0L)
+            )
+            provider.childrenByParentId["primary:Movies/Hidden/Nested"] = listOf(
+                FakeDocEntry("primary:Movies/Hidden/Nested/nested_secret.mp4", "nested_secret.mp4", "video/mp4", 90_000_000L, 1_700_000_300_000L)
+            )
+
+            val existingUnchanged = MediaItemEntity(
+                mediaStoreId = -777L,
+                uri = unchangedUri,
+                title = "ep1",
+                displayName = "ep1.mkv",
+                durationMs = 2_400_000L,
+                sizeBytes = 50_000_000L,
+                mimeType = "video/x-matroska",
+                width = 1920,
+                height = 1080,
+                dateAddedSec = 1_600_000_000L,
+                dateModifiedSec = 1_700_000_000L,
+                folderPath = "Movies"
+            )
+
+            val scanner = SafTreeScanner(context, ioDispatcher = kotlinx.coroutines.test.StandardTestDispatcher(testScheduler))
+            val discovered = scanner.scanTree(treeUri, existingByUri = mapOf(unchangedUri to existingUnchanged))
+
+            assertEquals("Only valid non-nomedia videos > 1KB must be indexed", 2, discovered.size)
+
+            val ep1 = discovered.first { it.displayName == "ep1.mkv" }
+            assertEquals(-777L, ep1.mediaStoreId)
+            assertEquals(2_400_000L, ep1.durationMs)
+            assertEquals(1920, ep1.width)
+            assertEquals(1080, ep1.height)
+            assertEquals("Movies", ep1.folderPath)
+
+            val s01e01 = discovered.first { it.displayName == "s01e01.mp4" }
+            assertEquals("Movies/Season1", s01e01.folderPath)
+            assertTrue("New SAF item must receive negative synthetic ID", s01e01.mediaStoreId < 0L)
+        }
 }

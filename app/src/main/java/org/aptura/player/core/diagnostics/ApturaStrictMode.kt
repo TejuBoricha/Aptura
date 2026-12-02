@@ -44,6 +44,11 @@ internal object ApturaStrictMode {
                 .detectLeakedClosableObjects()
                 .detectActivityLeaks()
                 .detectFileUriExposure()
+                .apply {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        detectUnsafeIntentLaunch()
+                    }
+                }
                 .penaltyLog()
                 .build()
         )

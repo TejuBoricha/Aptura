@@ -9,7 +9,7 @@ Aptura does not request the internet permission (android.permission.INTERNET), s
 
 ⚡ PLAYBACK ON YOUR PHONE'S OWN DECODERS
 Built on the Android Media3 player:
-• Uses your phone's hardware decoders, so what plays depends on your device. A file it cannot play is explained, with a way to open it in another app.
+• Uses your phone's hardware decoders plus bundled LGPL-2.1 FFmpeg audio decoders (ALAC, AC-3, G.711) when the device lacks them. A file it cannot play is explained, with a way to open it in another app.
 • Playback speed from 0.25x to 2.0x, and hold to boost to 2x.
 • A-B repeat and frame-by-frame stepping.
 • Picture-in-Picture (PiP) support.
