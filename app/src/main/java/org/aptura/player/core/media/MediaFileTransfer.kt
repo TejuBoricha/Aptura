@@ -358,11 +358,15 @@ object MediaFileTransfer {
     internal fun relativePathFor(folderPath: String): String {
         val clean = folderPath.trim()
         val relative = when {
-            clean.startsWith("/storage/emulated/0/") -> clean.removePrefix("/storage/emulated/0/")
-            clean.startsWith("/storage/emulated/0") -> ""
             clean.startsWith("/storage/") -> {
                 val segments = clean.split('/').filter { it.isNotBlank() }
-                if (segments.size >= 3) segments.drop(2).joinToString("/") else ""
+                if (segments.size >= 3 && segments[1] == "emulated" && segments[2].all { it.isDigit() }) {
+                    segments.drop(3).joinToString("/")
+                } else if (segments.size >= 3) {
+                    segments.drop(2).joinToString("/")
+                } else {
+                    ""
+                }
             }
             clean.startsWith("/") -> clean.trimStart('/')
             else -> clean

@@ -18,7 +18,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.util.Locale
 
 /**
  * Verifies PERF-03:
@@ -122,7 +121,7 @@ class DatabaseScaleTest {
                 durationMs = 60_000L + i,
                 sizeBytes = 10_000_000L + i,
                 mimeType = "video/mp4",
-                folderPath = "/Movies/Batch${i % 20}"
+                folderPath = "/storage/emulated/0/Movies/Batch${i % 20}"
             )
         }
 
@@ -193,21 +192,20 @@ class DatabaseScaleTest {
 
         // 3. Hash-set SAF dedupe across 20,000 existing + 5,000 SAF items (2,500 duplicates, 2,500 unique)
         val seenUris = entities.mapTo(HashSet(entities.size)) { it.uri }
-        val seenSizeAndName = HashSet<Pair<Long, String>>(entities.size)
+        val seenLocationKeys = HashSet<MediaScanWorker.SafDedupeKey>(entities.size)
         for (item in entities) {
-            if (item.sizeBytes > 0L) {
-                seenSizeAndName.add(item.sizeBytes to item.displayName.lowercase(Locale.ROOT))
-            }
+            MediaScanWorker.safDedupeKeyFor(item)?.let { seenLocationKeys.add(it) }
         }
         val safItems = (1..5_000).map { i ->
             if (i <= 1_250) {
                 // Exact URI duplicate
                 entities[i - 1]
             } else if (i <= 2_500) {
-                // Overlapping SAF file matching by size + case-insensitive displayName
+                // Overlapping SAF file on the same physical storage volume and folder
+                val batch = i % 20
                 MediaItemEntity(
                     mediaStoreId = -(i.toLong()),
-                    uri = "content://com.android.externalstorage.documents/tree/primary/video_$i.mp4",
+                    uri = "content://com.android.externalstorage.documents/tree/primary%3AMovies/document/primary%3AMovies%2FBatch$batch%2Fvideo_$i.mp4",
                     title = "Video $i",
                     displayName = "VIDEO_$i.MP4",
                     durationMs = 60_000L + i,
@@ -218,7 +216,7 @@ class DatabaseScaleTest {
                 // Unique SAF file
                 MediaItemEntity(
                     mediaStoreId = -(i.toLong()),
-                    uri = "content://com.android.externalstorage.documents/tree/primary/saf_unique_$i.mp4",
+                    uri = "content://com.android.externalstorage.documents/tree/primary%3AMovies/document/primary%3AMovies%2Fsaf_unique_$i.mp4",
                     title = "SAF Unique $i",
                     displayName = "saf_unique_$i.mp4",
                     durationMs = 45_000L,
@@ -230,7 +228,7 @@ class DatabaseScaleTest {
         val deduplicated = MediaScanWorker.deduplicateSafItems(
             safItems = safItems,
             seenUris = seenUris,
-            seenSizeAndName = seenSizeAndName
+            seenLocationKeys = seenLocationKeys
         )
         assertEquals(2_500, deduplicated.size)
     }

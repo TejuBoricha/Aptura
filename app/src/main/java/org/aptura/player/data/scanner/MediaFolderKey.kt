@@ -25,6 +25,7 @@ object MediaFolderKey {
      */
     @Suppress("SdCardPath")
     private val primaryAliases = listOf("/storage/self/primary", "/storage/emulated/legacy", "/mnt/sdcard", "/sdcard")
+    private val emulatedUserRootRegex = Regex("^/storage/emulated/\\d+(?=/|$)")
 
     fun of(volumeName: String?, relativePath: String?, filePath: String?, bucketName: String?): String =
         fromRelativePath(volumeName, relativePath)
@@ -41,12 +42,19 @@ object MediaFolderKey {
         return if (relative.isEmpty()) root else "$root/$relative"
     }
 
+    /** Normalizes any `/storage/emulated/<userId>` (including Work Profile user IDs like 10) to [PRIMARY_ROOT]. */
+    internal fun normalizePrimaryEmulatedPath(path: String): String {
+        val match = emulatedUserRootRegex.find(path)
+        return if (match != null) PRIMARY_ROOT + path.removePrefix(match.value) else path
+    }
+
     /** The folder part of a file's absolute path (before Android 10, where `RELATIVE_PATH` does not exist). */
     internal fun fromFilePath(filePath: String?): String? {
         if (filePath.isNullOrBlank() || !filePath.startsWith("/")) return null
         val folder = filePath.substringBeforeLast('/', missingDelimiterValue = "")
         if (folder.isBlank()) return null
         val alias = primaryAliases.firstOrNull { folder == it || folder.startsWith("$it/") }
-        return if (alias != null) PRIMARY_ROOT + folder.removePrefix(alias) else folder
+        if (alias != null) return PRIMARY_ROOT + folder.removePrefix(alias)
+        return normalizePrimaryEmulatedPath(folder)
     }
 }

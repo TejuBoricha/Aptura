@@ -39,6 +39,7 @@ class MediaFolderKeyTest {
             MediaFolderKey.of("external_primary", "DCIM/Camera", null, "Camera"),
             MediaFolderKey.of(null, "/DCIM/Camera/", null, "Camera"),
             MediaFolderKey.of(null, null, "/storage/emulated/0/DCIM/Camera/VID_1.mp4", "Camera"),
+            MediaFolderKey.of(null, null, "/storage/emulated/10/DCIM/Camera/VID_1.mp4", "Camera"),
             MediaFolderKey.of(null, null, "/sdcard/DCIM/Camera/VID_1.mp4", "Camera"),
             MediaFolderKey.of(null, null, "/storage/self/primary/DCIM/Camera/VID_1.mp4", "Camera")
         )

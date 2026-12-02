@@ -187,4 +187,63 @@ class ScanMergeDuringChangesTest {
             assertEquals("User Title $i", row.customTitle)
         }
     }
+
+    @Test
+    fun aSafVideoRenamedDuringTheScan_isNotMarkedMissingOrReverted() = runBlocking {
+        val oldUri = "content://com.android.externalstorage.documents/tree/primary%3AMovies/document/primary%3AMovies%2Fold.mkv"
+        val newUri = "content://com.android.externalstorage.documents/tree/primary%3AMovies/document/primary%3AMovies%2Fnew.mkv"
+        val safMovie = MediaItemEntity(
+            mediaStoreId = -4242L,
+            uri = oldUri,
+            title = "old",
+            displayName = "old.mkv",
+            durationMs = 90_000L,
+            sizeBytes = 12_000_000L,
+            mimeType = "video/x-matroska",
+            folderPath = "Movies",
+            playbackPositionMs = 30_000L
+        )
+        val snapshot = startScan(safMovie)
+
+        // User renames the SAF file while the scan is running; Room updates uri/title/displayName in place.
+        db.mediaItemDao().renameAndRemapUri(
+            oldUri = oldUri,
+            newUri = newUri,
+            newDisplayName = "new.mkv",
+            newTitle = "new"
+        )
+
+        // Case 1: Scan finishes with the pre-rename URI it observed before the rename.
+        finishScan(snapshot, safMovie)
+
+        val afterPreRenameScan = db.mediaItemDao().getVideoByUri(newUri)
+        assertNotNull("renamed row must remain under new URI", afterPreRenameScan)
+        assertNull("stale old URI must not reappear", db.mediaItemDao().getVideoByUri(oldUri))
+        assertFalse("concurrently renamed SAF video must not be flagged missing", afterPreRenameScan!!.isMissing)
+        assertEquals("new.mkv", afterPreRenameScan.displayName)
+        assertEquals(30_000L, afterPreRenameScan.playbackPositionMs)
+
+        // Case 2: Scan observes the post-rename URI after a concurrent rename.
+        val snapshot2 = db.mediaItemDao().getAllVideosRaw()
+        val newerUri = "content://com.android.externalstorage.documents/tree/primary%3AMovies/document/primary%3AMovies%2Ffinal.mkv"
+        db.mediaItemDao().renameAndRemapUri(
+            oldUri = newUri,
+            newUri = newerUri,
+            newDisplayName = "final.mkv",
+            newTitle = "final"
+        )
+        finishScan(
+            snapshot2,
+            safMovie.copy(
+                mediaStoreId = -9999L,
+                uri = newerUri,
+                title = "final",
+                displayName = "final.mkv"
+            )
+        )
+        val afterPostRenameScan = db.mediaItemDao().getVideoByUri(newerUri)
+        assertNotNull("post-rename row must remain present", afterPostRenameScan)
+        assertFalse("post-rename row must not be flagged missing", afterPostRenameScan!!.isMissing)
+        assertEquals(30_000L, afterPostRenameScan.playbackPositionMs)
+    }
 }

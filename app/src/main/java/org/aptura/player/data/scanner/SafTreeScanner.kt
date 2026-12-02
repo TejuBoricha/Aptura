@@ -5,8 +5,10 @@ import android.content.Context
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.provider.DocumentsContract
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import org.aptura.player.data.database.MediaItemEntity
 import java.util.ArrayDeque
@@ -83,10 +85,13 @@ class SafTreeScanner(
         directoryQueue.add(rootDocId to rootFolderName)
 
         while (directoryQueue.isNotEmpty()) {
+            coroutineContext.ensureActive()
             val (parentDocId, currentFolderPath) = directoryQueue.removeFirst()
 
             val childrenUri = try {
                 DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, parentDocId)
+            } catch (cancel: CancellationException) {
+                throw cancel
             } catch (_: Throwable) {
                 continue
             }
@@ -104,6 +109,7 @@ class SafTreeScanner(
                     val modCol = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_LAST_MODIFIED)
 
                     while (cursor.moveToNext()) {
+                        coroutineContext.ensureActive()
                         val docId = if (idCol >= 0) cursor.getString(idCol) else continue
                         val displayName = if (nameCol >= 0 && !cursor.isNull(nameCol)) cursor.getString(nameCol) else ""
                         val mimeType = if (mimeCol >= 0 && !cursor.isNull(mimeCol)) cursor.getString(mimeCol) else ""
@@ -118,6 +124,8 @@ class SafTreeScanner(
                         childEntries.add(SafEntry(docId, displayName, mimeType, size, lastMod))
                     }
                 }
+            } catch (cancel: CancellationException) {
+                throw cancel
             } catch (_: Throwable) {
                 continue
             }
@@ -129,6 +137,7 @@ class SafTreeScanner(
 
             // Phase 2: Process child documents
             for (entry in childEntries) {
+                coroutineContext.ensureActive()
                 if (entry.mimeType == DocumentsContract.Document.MIME_TYPE_DIR) {
                     if (visitedDocIds.add(entry.docId)) {
                         val subFolderPath = "$currentFolderPath/${entry.displayName}"
@@ -166,6 +175,8 @@ class SafTreeScanner(
                                     retriever.release()
                                 }
                             }
+                        } catch (cancel: CancellationException) {
+                            throw cancel
                         } catch (_: Throwable) {
                             // Non-fatal metadata read error; item will still be indexed with size and name
                         }
