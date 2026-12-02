@@ -154,4 +154,32 @@ class ApturaDiagnosticsPersistenceTest {
         val handler = Thread.getDefaultUncaughtExceptionHandler() as CrashHandler
         assertSame("the original handler stays the only delegate", delegate, handler.delegate)
     }
+
+    @Test
+    fun initialize_defersDiskRestoreAndStartupEventToBackgroundExecutor() {
+        startProcess()
+        ApturaDiagnostics.logEvent(EventCode.EV_011, payload = mapOf("source" to "prior_run"))
+
+        val queued = ArrayDeque<Runnable>()
+        ApturaDiagnostics.ringBuffer.clear()
+        ApturaDiagnostics.initialize(
+            context,
+            diagnosticStore = DiagnosticStore(dir()),
+            executor = { queued.addLast(it) },
+            installCrashHandler = false,
+            previousExit = null
+        )
+
+        // Caller thread did not block on disk restore (audit SEC-4)
+        assertEquals(0, ApturaDiagnostics.ringBuffer.size)
+        assertEquals(1, queued.size)
+
+        // Draining the background executor restores prior events and records/persists EV_001
+        while (queued.isNotEmpty()) {
+            queued.removeFirst().run()
+        }
+        val events = ApturaDiagnostics.ringBuffer.getAllEvents()
+        assertTrue(events.any { it.code == EventCode.EV_011 && it.payload["source"] == "prior_run" })
+        assertTrue(events.any { it.code == EventCode.EV_001 })
+    }
 }
