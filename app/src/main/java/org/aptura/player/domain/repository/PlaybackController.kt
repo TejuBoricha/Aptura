@@ -105,5 +105,8 @@ interface PlaybackController {
     /** Audio-only mode: disables video decoding/rendering while audio keeps playing. */
     suspend fun setVideoEnabled(enabled: Boolean) {}
 
+    /** Enables or disables periodic 4 Hz stats refreshes while the stats overlay is visible (audit PERF-4). */
+    fun setStatsObservationActive(active: Boolean) {}
+
     suspend fun release()
 }

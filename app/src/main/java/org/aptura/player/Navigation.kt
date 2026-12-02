@@ -1095,10 +1095,12 @@ private fun AppNavHost(
                         }
 
                         val positionState = playerViewModel.positionState.collectAsStateWithLifecycle()
+                        val playbackStatsState = playerViewModel.playbackStats.collectAsStateWithLifecycle()
 
                         PlayerScreen(
                             uiState = uiState,
                             positionProvider = { positionState.value },
+                            statsProvider = { playbackStatsState.value },
                             player = playbackController.player,
                             isPipMode = isPipMode,
                             pipSupported = pipSupported,

@@ -88,4 +88,75 @@ class PlayerRecompositionTest {
         assertEquals(initialCompositions, hostCompositionCount)
         composeTestRule.onNodeWithText("0:11").assertIsDisplayed()
     }
+
+    @Test
+    fun playbackStatsTicks_doNotRecomposePlayerScreenHost_whileUpdatingStatsOverlay() {
+        val uiStateFlow = MutableStateFlow(
+            PlayerUiState(
+                videoTitle = "Sample",
+                durationMs = 120_000L,
+                isPlaying = true,
+                isControlsVisible = true,
+                isStatsOverlayVisible = true
+            )
+        )
+        val statsFlow = MutableStateFlow(
+            org.aptura.player.domain.model.PlaybackStatsInfo(
+                decoderPath = "Auto (Hardware)",
+                videoResolution = "1920x1080",
+                droppedFrames = 1,
+                dropPercentage = 0.1f
+            )
+        )
+        var hostCompositionCount = 0
+
+        composeTestRule.setContent {
+            ApturaTheme {
+                val uiState by uiStateFlow.collectAsState()
+                val statsState = statsFlow.collectAsState()
+                SideEffect {
+                    hostCompositionCount++
+                }
+                PlayerScreen(
+                    uiState = uiState,
+                    player = null,
+                    onBackClick = {},
+                    onPlayPauseClick = {},
+                    onScrubStart = {},
+                    onScrubMove = {},
+                    onScrubEnd = {},
+                    onControlsVisibilityToggle = {},
+                    onLockToggle = {},
+                    onSpeedSelected = {},
+                    onResizeModeToggle = {},
+                    onSpeedSheetVisible = {},
+                    onAudioSheetVisible = {},
+                    onSubtitleSheetVisible = {},
+                    onAudioTrackSelected = {},
+                    onSubtitleTrackSelected = {},
+                    onVolumePercentChanged = {},
+                    onBrightnessPercentChanged = {},
+                    onRetryPlayback = {},
+                    statsProvider = { statsState.value }
+                )
+            }
+        }
+
+        composeTestRule.waitForIdle()
+        val initialCompositions = hostCompositionCount
+        composeTestRule.onNodeWithText("1 (0.1%)").assertExists()
+
+        // Simulate 10 dropped-frame stats ticks
+        for (i in 2..11) {
+            statsFlow.value = statsFlow.value.copy(
+                droppedFrames = i,
+                dropPercentage = i / 10f
+            )
+            composeTestRule.waitForIdle()
+        }
+
+        // Host composable must not recompose on playback stats ticks (audit PERF-4)
+        assertEquals(initialCompositions, hostCompositionCount)
+        composeTestRule.onNodeWithText("11 (1.1%)").assertExists()
+    }
 }

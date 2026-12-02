@@ -201,6 +201,18 @@ class Media3PlaybackController(
 
     private var positionTickerJob: Job? = null
 
+    /** Only refresh stats at 4 Hz in the position ticker while the Stats overlay is actually visible (audit PERF-4). */
+    @Volatile
+    private var statsObservationActive = false
+
+    override fun setStatsObservationActive(active: Boolean) {
+        val changed = statsObservationActive != active
+        statsObservationActive = active
+        if (active && changed) {
+            scope.launch(mainDispatcher) { updatePlaybackStats() }
+        }
+    }
+
     // ---- Queue (mirror of the player's playlist; index N here == media item N in the player) ----------------
     private val queueItems = mutableListOf<DomainMediaItem>()
     private val externalSubtitleLabels = mutableSetOf<String>()
@@ -224,7 +236,9 @@ class Media3PlaybackController(
                     while (isActive && player.isPlaying) {
                         delay(250L)
                         updatePlaybackState(calledFromTicker = true)
-                        updatePlaybackStats()
+                        if (statsObservationActive) {
+                            updatePlaybackStats()
+                        }
                     }
                 }
             }

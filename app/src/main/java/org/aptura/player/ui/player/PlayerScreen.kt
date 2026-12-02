@@ -340,6 +340,7 @@ fun PlayerScreen(
     positionProvider: () -> PlayerPositionState = {
         PlayerPositionState(uiState.currentPositionMs, uiState.bufferedPositionMs)
     },
+    statsProvider: () -> org.aptura.player.domain.model.PlaybackStatsInfo = { uiState.playbackStats },
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -1968,8 +1969,8 @@ fun PlayerScreen(
             val dockedMaxWidth = (screenWidth - STATS_DOCK_CLUSTER_MARGIN - transport.clusterWidth - STATS_CLUSTER_GAP - STATS_END_MARGIN)
                 .coerceAtLeast(STATS_MIN_DOCKED_WIDTH)
             val bottomClearance = if (isLandscape) STATS_BOTTOM_CLEARANCE else maxHeight / 2 + transport.play / 2 + STATS_CLUSTER_GAP
-            StatsOverlay(
-                stats = uiState.playbackStats,
+            PlayerStatsOverlayHost(
+                statsProvider = statsProvider,
                 onCloseClick = onToggleStatsOverlay,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
@@ -2428,10 +2429,10 @@ fun PlayerScreen(
 
         // 11. Compatibility Explainer Sheet (SCR-010h, FR-PLAY-003)
         if (uiState.isWhyCompatibilitySheetVisible && !isPipMode) {
-            CompatibilityExplainerSheet(
+            PlayerCompatibilityExplainerHost(
                 failedCodecName = uiState.failedCodecName,
                 failureReason = uiState.failureReason,
-                activeDecoderPath = uiState.playbackStats.decoderPath,
+                statsProvider = statsProvider,
                 currentStrategy = uiState.decoderStrategy,
                 onStrategySelected = onDecoderStrategyChanged,
                 onDismissRequest = { onDismissWhyCompatibilitySheet() }
@@ -2600,4 +2601,36 @@ private fun TopBarSpeedChip(speed: Float, onClick: () -> Unit) {
             )
         }
     }
+}
+
+@Composable
+private fun PlayerStatsOverlayHost(
+    statsProvider: () -> org.aptura.player.domain.model.PlaybackStatsInfo,
+    onCloseClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    StatsOverlay(
+        stats = statsProvider(),
+        onCloseClick = onCloseClick,
+        modifier = modifier
+    )
+}
+
+@Composable
+private fun PlayerCompatibilityExplainerHost(
+    failedCodecName: String?,
+    failureReason: String?,
+    statsProvider: () -> org.aptura.player.domain.model.PlaybackStatsInfo,
+    currentStrategy: Int,
+    onStrategySelected: (Int) -> Unit,
+    onDismissRequest: () -> Unit
+) {
+    CompatibilityExplainerSheet(
+        failedCodecName = failedCodecName,
+        failureReason = failureReason,
+        activeDecoderPath = statsProvider().decoderPath,
+        currentStrategy = currentStrategy,
+        onStrategySelected = onStrategySelected,
+        onDismissRequest = onDismissRequest
+    )
 }
