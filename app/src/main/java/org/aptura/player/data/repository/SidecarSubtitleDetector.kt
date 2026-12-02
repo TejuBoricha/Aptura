@@ -50,6 +50,17 @@ object SidecarSubtitleDetector {
 
     private val LANGUAGE_NAMES = LANGUAGE_MAP.values.map { it.lowercase() }.toSet()
     private val LANGUAGE_TAG = Regex("^[a-z]{2,3}(-[a-z0-9]{2,8}){0,2}$")
+    private val RECENT_DOWNLOAD_STOPWORDS = setOf(
+        "the", "and", "for", "with", "from", "this", "that", "you", "are", "was", "all",
+        "out", "not", "but", "can", "one", "two", "new", "now", "sub", "subs", "subtitle",
+        "subtitles", "srt", "vtt", "ass", "ssa", "zip", "eng", "1080p", "720p", "2160p",
+        "480p", "x264", "x265", "h264", "h265", "hevc", "web", "webrip", "bluray", "bdrip", "hdr"
+    )
+
+    internal fun extractRecentDownloadKeywords(searchQuery: String): List<String> =
+        searchQuery.lowercase(Locale.ROOT)
+            .split(Regex("[\\s._\\-]+"))
+            .filter { it.length > 2 && it !in RECENT_DOWNLOAD_STOPWORDS }
 
     /**
      * Removes the file extension only when it really is a video extension. The previous implementation chopped
@@ -190,20 +201,20 @@ object SidecarSubtitleDetector {
                 File(parentDir, "Subtitles")
             ).filter { it.isDirectory }
             candidateDirs.addAll(subDirs)
-        }
+        } else {
+            // Only fall back to shared public folders when the video's own parent folder could not be resolved (audit SHT-21).
+            val commonDirs = listOfNotNull(
+                Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES),
+                Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+                context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
+            ).filter { it.isDirectory }
 
-        // Check common shared directories if parent is unknown or to search downloads
-        val commonDirs = listOfNotNull(
-            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES),
-            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
-            context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
-        ).filter { it.isDirectory }
-
-        for (cd in commonDirs) {
-            if (candidateDirs.none { try { it.canonicalPath == cd.canonicalPath } catch (_: Throwable) { it.path == cd.path } }) {
-                candidateDirs.add(cd)
-                val subDirs = listOf(File(cd, "subs"), File(cd, "subtitles")).filter { it.isDirectory }
-                candidateDirs.addAll(subDirs)
+            for (cd in commonDirs) {
+                if (candidateDirs.none { try { it.canonicalPath == cd.canonicalPath } catch (_: Throwable) { it.path == cd.path } }) {
+                    candidateDirs.add(cd)
+                    val subDirs = listOf(File(cd, "subs"), File(cd, "subtitles")).filter { it.isDirectory }
+                    candidateDirs.addAll(subDirs)
+                }
             }
         }
 
@@ -304,9 +315,8 @@ object SidecarSubtitleDetector {
             context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
         )
 
-        val queryKeywords = searchQuery.lowercase()
-            .split(Regex("\\s+"))
-            .filter { it.length > 2 }
+        val queryKeywords = extractRecentDownloadKeywords(searchQuery)
+        if (queryKeywords.isEmpty()) return emptyList()
 
         val thresholdTime = System.currentTimeMillis() - (30 * 60 * 1000L) // 30 minutes
         val matches = mutableListOf<DetectedSidecarSubtitle>()

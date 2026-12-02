@@ -209,4 +209,32 @@ class SidecarSubtitleDetectorTest {
         assertEquals("Show.S01E01", SidecarSubtitleDetector.stripVideoExtension("Show.S01E01"))
         assertEquals("clip", SidecarSubtitleDetector.stripVideoExtension("clip.MP4"))
     }
+
+    @Test
+    fun extractRecentDownloadKeywords_filtersStopwordsAndReleaseTags() {
+        assertEquals(
+            listOf("matrix", "reloaded"),
+            SidecarSubtitleDetector.extractRecentDownloadKeywords("The Matrix Reloaded 1080p x265 BluRay")
+        )
+        assertTrue(SidecarSubtitleDetector.extractRecentDownloadKeywords("the and for 1080p srt").isEmpty())
+    }
+
+    @Test
+    fun detectSidecars_whenParentFolderIsKnown_doesNotScanSharedDownloadsFolder() {
+        val mediaDir = tempFolder.newFolder("isolated_movie_dir")
+        val videoFile = File(mediaDir, "IsolatedFilm.mp4").apply { createNewFile() }
+        val appDownloads = context.getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS)!!
+        appDownloads.mkdirs()
+        val strayDownloadSub = File(appDownloads, "IsolatedFilm.srt")
+        try {
+            writeValidSrt(strayDownloadSub)
+            val results = SidecarSubtitleDetector.detectSidecars(context, Uri.fromFile(videoFile))
+            assertTrue(
+                "Known parent folder should not pull unrelated sidecars from shared Downloads",
+                results.isEmpty()
+            )
+        } finally {
+            strayDownloadSub.delete()
+        }
+    }
 }

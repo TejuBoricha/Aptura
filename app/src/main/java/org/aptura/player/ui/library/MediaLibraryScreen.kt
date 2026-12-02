@@ -97,6 +97,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -169,12 +170,14 @@ import androidx.work.WorkInfo
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.UUID
 import org.aptura.player.core.media.ThumbnailRepository
 import org.aptura.player.core.media.MediaTransferProgress
+import org.aptura.player.data.settings.ApturaSettingsRepository
 import org.aptura.player.data.transfer.MediaTransferFailure
 import org.aptura.player.data.transfer.MediaTransferJob
 import org.aptura.player.data.transfer.MediaTransferJournal
@@ -532,7 +535,16 @@ private fun MediaLibraryContentView(
 
     fun clearTransferJournal(jobId: String) {
         coroutineScope.launch(Dispatchers.IO) {
+            val destination = MediaTransferJournal.read(context)?.takeIf { it.id == jobId }?.destination
             MediaTransferJournal.clearIf(context, jobId)
+            if (destination != null) {
+                val persisted = runCatching {
+                    ApturaSettingsRepository(context).settingsFlow.first().persistedSafFolders
+                }.getOrNull()
+                if (persisted != null) {
+                    releaseTemporaryTransferGrant(context, destination, persisted)
+                }
+            }
         }
         if (transferJob?.id == jobId) {
             transferJob = null
@@ -2237,5 +2249,26 @@ private fun MediaLibraryLoadingView(modifier: Modifier = Modifier) {
                 Spacer(Modifier.height(22.dp))
             }
         }
+    }
+}
+
+/**
+ * Releases a temporary persistable SAF READ|WRITE grant acquired for a one-off copy/move destination once the
+ * transfer finishes, unless that tree URI is one of the user's persisted library folders (audit DAT-10).
+ */
+internal fun releaseTemporaryTransferGrant(
+    context: Context,
+    destinationUri: String,
+    persistedSafFolders: Set<String>
+) {
+    if (!destinationUri.startsWith("content://")) return
+    if (destinationUri in persistedSafFolders) return
+    try {
+        context.contentResolver.releasePersistableUriPermission(
+            destinationUri.toUri(),
+            Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+        )
+    } catch (_: SecurityException) {
+    } catch (_: IllegalArgumentException) {
     }
 }
