@@ -70,5 +70,21 @@ class WorkflowActionPinsTest(unittest.TestCase):
         self.assertEqual([], find_unpinned_actions(sample, "good.yml"))
 
 
+def find_missing_codeql_tasks(codeql_text: str) -> list[str]:
+    """Ensure CodeQL traces both Java (vendored FFmpeg JNI classes) and Kotlin compilation (SEC-6)."""
+    required = ("compileDebugJavaWithJavac", "compileDebugKotlin", "--no-build-cache")
+    return [token for token in required if token not in codeql_text]
+
+
+class CodeqlWorkflowCoverageTest(unittest.TestCase):
+    def test_codeql_workflow_compiles_both_java_and_kotlin_without_build_cache(self) -> None:
+        codeql_file = WORKFLOWS_DIR / "codeql.yml"
+        self.assertEqual([], find_missing_codeql_tasks(codeql_file.read_text(encoding="utf-8")))
+
+    def test_missing_java_compilation_is_caught(self) -> None:
+        kotlin_only = "run: ./gradlew compileDebugKotlin --no-daemon --no-build-cache\n"
+        self.assertEqual(["compileDebugJavaWithJavac"], find_missing_codeql_tasks(kotlin_only))
+
+
 if __name__ == "__main__":
     unittest.main()

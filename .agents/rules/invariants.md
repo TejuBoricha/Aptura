@@ -10,7 +10,7 @@ These invariants are frozen and binding across all development phases. Any pull 
 ## 1. Network & Privacy Invariants
 1. **ZERO `android.permission.INTERNET`:**
    - The `AndroidManifest.xml` must NEVER declare or request the `INTERNET` permission (`DEC-012`).
-   - Aptura R1 is strictly offline-only. No third-party HTTP client library (OkHttp, Retrofit, Ktor client, Volley, Apache HttpClient, gRPC) may be in the release dependency graph or in the shipped code. Coil is used WITHOUT any `coil-network-*` artifact for this reason (Coil 2 bundled OkHttp, and R8 did not strip it).
+   - Aptura R1 is strictly offline-only. No third-party HTTP client library (OkHttp, Retrofit, Ktor client, Volley, Apache HttpClient, gRPC) may be in the release dependency graph or in the shipped code. (Historical note: Coil 2 bundled OkHttp and R8 did not strip it; Coil was later removed altogether because thumbnails decode locally via `ThumbnailRepository`.)
    - Media3/ExoPlayer's own `HttpURLConnection`-based data source is part of the platform playback engine; it cannot open a connection without `INTERNET`, which is why invariant 1.1 matters.
 2. **ZERO Third-Party Telemetry & Analytics SDKs:**
    - No Firebase Analytics, Crashlytics, Mixpanel, Datadog, Sentry, or third-party ad networks (`ADR-007`).
