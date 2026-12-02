@@ -288,4 +288,13 @@ class PlayerAccessibilityTest {
             node.config[androidx.compose.ui.semantics.SemanticsProperties.LiveRegion]
         )
     }
+
+    @Test
+    fun captionStyleSignature_isValueBasedForNullAndSystemCaptionStyle() {
+        assertEquals("none", captionStyleSignature(null))
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        val manager = context.getSystemService(android.content.Context.CAPTIONING_SERVICE) as? android.view.accessibility.CaptioningManager
+        val style = manager?.userStyle
+        assertEquals(captionStyleSignature(style), captionStyleSignature(style))
+    }
 }

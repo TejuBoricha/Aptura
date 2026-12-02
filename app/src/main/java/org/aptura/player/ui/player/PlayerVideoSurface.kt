@@ -136,9 +136,9 @@ fun PlayerVideoSurface(
                 val isSystemCaptionsActive = captioningManager?.isEnabled == true
                 val systemFontScale = if (isSystemCaptionsActive) captioningManager.fontScale else 1f
                 val systemUserStyle = if (isSystemCaptionsActive) captioningManager.userStyle else null
-                val systemStyleHash = systemUserStyle?.hashCode() ?: 0
+                val systemStyleSignature = captionStyleSignature(systemUserStyle)
 
-                val styleKey = "$captionConfigRevision|$subtitleUseSystemStyle|$isSystemCaptionsActive|$systemStyleHash|$systemFontScale|$subtitleTextColorHex|$subtitleBackgroundEnabled|$subtitleFontSizeSp|$isControlsVisible"
+                val styleKey = "$captionConfigRevision|$subtitleUseSystemStyle|$isSystemCaptionsActive|$systemStyleSignature|$systemFontScale|$subtitleTextColorHex|$subtitleBackgroundEnabled|$subtitleFontSizeSp|$isControlsVisible"
                 if (playerView.tag != styleKey) {
                     playerView.tag = styleKey
                     val style: CaptionStyleCompat
@@ -205,4 +205,20 @@ internal fun resolveCaptionTextSize(
     } else {
         TypedValue.COMPLEX_UNIT_SP to subtitleFontSizeSp.toFloat()
     }
+}
+
+/**
+ * Value-based signature for [CaptioningManager.CaptionStyle] because Android's CaptionStyle does not override
+ * `hashCode()`, so identity hashing caused unnecessary SubtitleView re-styling (audit SHT-28).
+ */
+@VisibleForTesting
+internal fun captionStyleSignature(style: CaptioningManager.CaptionStyle?): String {
+    if (style == null) return "none"
+    val fg = if (style.hasForegroundColor()) style.foregroundColor else 0
+    val bg = if (style.hasBackgroundColor()) style.backgroundColor else 0
+    val win = if (style.hasWindowColor()) style.windowColor else 0
+    val edgeType = if (style.hasEdgeType()) style.edgeType else 0
+    val edgeColor = if (style.hasEdgeColor()) style.edgeColor else 0
+    val typefaceStyle = style.typeface?.style ?: -1
+    return "$fg:$bg:$win:$edgeType:$edgeColor:$typefaceStyle"
 }
