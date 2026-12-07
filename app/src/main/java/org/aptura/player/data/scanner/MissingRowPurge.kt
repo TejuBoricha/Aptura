@@ -17,7 +17,9 @@ internal fun MediaItemEntity.hasUserData(): Boolean =
     playbackPositionMs > 0L ||
         isCompleted ||
         lastPlayedTimestamp > 0L ||
+        resizeModeOverridden ||
         resizeMode != DEFAULT_RESIZE_MODE ||
+        speedOverridden ||
         playbackSpeed != DEFAULT_PLAYBACK_SPEED ||
         decoderOverridden ||
         decoderStrategy != 0 ||

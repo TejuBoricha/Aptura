@@ -264,8 +264,12 @@ class MediaRepositoryImpl(
         decoderStrategy: Int?,
         audioDelayMs: Long,
         subtitleDelayMs: Long,
-        audioDelayOverridden: Boolean
+        audioDelayOverridden: Boolean,
+        resizeModeOverridden: Boolean,
+        speedOverridden: Boolean
     ): Unit = withContext(ioDispatcher) {
+        val effectiveResizeMode = if (resizeModeOverridden) resizeMode else "FIT"
+        val effectiveSpeed = if (speedOverridden) playbackSpeed else 1.0f
         val effectiveAudioDelay = if (audioDelayOverridden) audioDelayMs else 0L
         val existing = mediaItemDao.getVideoByUri(uri)
         if (existing == null) {
@@ -281,8 +285,10 @@ class MediaRepositoryImpl(
                     dateAddedSec = System.currentTimeMillis() / 1000L,
                     mimeType = "video/*",
                     folderPath = EXTERNAL_FOLDER_PATH,
-                    resizeMode = resizeMode,
-                    playbackSpeed = playbackSpeed,
+                    resizeMode = effectiveResizeMode,
+                    resizeModeOverridden = resizeModeOverridden,
+                    playbackSpeed = effectiveSpeed,
+                    speedOverridden = speedOverridden,
                     decoderStrategy = decoderStrategy ?: 0,
                     decoderOverridden = decoderStrategy != null,
                     audioDelayMs = effectiveAudioDelay,
@@ -293,8 +299,10 @@ class MediaRepositoryImpl(
         } else {
             mediaItemDao.updatePlaybackPreferences(
                 uri = uri,
-                resizeMode = resizeMode,
-                playbackSpeed = playbackSpeed,
+                resizeMode = effectiveResizeMode,
+                resizeModeOverridden = resizeModeOverridden,
+                playbackSpeed = effectiveSpeed,
+                speedOverridden = speedOverridden,
                 decoderStrategy = decoderStrategy ?: 0,
                 decoderOverridden = decoderStrategy != null,
                 audioDelayMs = effectiveAudioDelay,

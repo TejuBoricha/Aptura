@@ -138,7 +138,11 @@ interface MediaRepository {
         audioDelayMs: Long,
         subtitleDelayMs: Long,
         /** True when [audioDelayMs] is this video's own choice rather than following Settings. */
-        audioDelayOverridden: Boolean = audioDelayMs != 0L
+        audioDelayOverridden: Boolean = audioDelayMs != 0L,
+        /** True when [resizeMode] is this video's own choice rather than following Settings (audit PLY-18). */
+        resizeModeOverridden: Boolean = resizeMode != "FIT",
+        /** True when [playbackSpeed] is this video's own choice rather than following Settings (audit PLY-18). */
+        speedOverridden: Boolean = playbackSpeed != 1.0f
     )
 
     /**

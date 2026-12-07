@@ -68,7 +68,7 @@ class ApturaDatabaseRealSqlTest {
         dao.insertOrUpdate(scanned())
         val uri = "content://media/external/video/media/100"
         dao.updatePlaybackPosition(uri, 41_314L, true, 1234L)
-        dao.updatePlaybackPreferences(uri, "FILL", 1.5f, 2, true, 150L, true, -200L)
+        dao.updatePlaybackPreferences(uri, "FILL", true, 1.5f, true, 2, true, 150L, true, -200L)
         dao.updateCustomTitle(uri, "My Renamed Movie")
         dao.hideByUri(uri)
         val before = dao.getVideoByUri(uri)!!
@@ -84,7 +84,9 @@ class ApturaDatabaseRealSqlTest {
         assertTrue(after.isCompleted)
         assertEquals(1234L, after.lastPlayedTimestamp)
         assertEquals("FILL", after.resizeMode)
+        assertTrue("the user's aspect ratio override must survive a rescan", after.resizeModeOverridden)
         assertEquals(1.5f, after.playbackSpeed)
+        assertTrue("the user's playback speed override must survive a rescan", after.speedOverridden)
         assertEquals(2, after.decoderStrategy)
         assertTrue("the user's decoder choice must survive a rescan", after.decoderOverridden)
         assertEquals(150L, after.audioDelayMs)

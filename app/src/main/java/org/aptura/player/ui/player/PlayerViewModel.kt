@@ -288,7 +288,6 @@ class PlayerViewModel(
         viewModelScope.launch(dispatcher + errorHandler) {
             flow.collect { settings ->
                 val prevDefaultSpeed = defaultPlaybackSpeed
-                val prevDefaultResize = defaultResizeMode
                 defaultPlaybackSpeed = settings.defaultPlaybackSpeed
                 defaultResizeMode = AspectRatioMode.entries.getOrElse(settings.defaultResizeMode) { AspectRatioMode.FIT }
                 autoAdvanceCountdownSeconds = settings.autoAdvanceCountdownSeconds
@@ -296,8 +295,8 @@ class PlayerViewModel(
                     it.copy(
                         seekStepMs = settings.seekDeltaSeconds * 1000L,
                         autoAdvanceTotalSeconds = if (settings.autoAdvanceCountdownSeconds > 0) settings.autoAdvanceCountdownSeconds else 0,
-                        resizeMode = if (it.resizeMode == prevDefaultResize) defaultResizeMode else it.resizeMode,
-                        playbackSpeed = if (it.playbackSpeed == prevDefaultSpeed) defaultPlaybackSpeed else it.playbackSpeed,
+                        resizeMode = if (!it.resizeModeOverridden) defaultResizeMode else it.resizeMode,
+                        playbackSpeed = if (!it.speedOverridden) defaultPlaybackSpeed else it.playbackSpeed,
                         subtitleFontSizeSp = settings.subtitleFontSizeSp,
                         subtitleTextColorHex = settings.subtitleTextColorHex,
                         subtitleBackgroundEnabled = settings.subtitleBackgroundEnabled,
@@ -312,7 +311,7 @@ class PlayerViewModel(
                         matchVideoOrientation = settings.matchVideoOrientation
                     )
                 }
-                if (_uiState.value.playbackSpeed == defaultPlaybackSpeed && prevDefaultSpeed != defaultPlaybackSpeed) {
+                if (!_uiState.value.speedOverridden && prevDefaultSpeed != defaultPlaybackSpeed) {
                     playbackController.setPlaybackSpeed(defaultPlaybackSpeed)
                 }
                 playbackController.setPauseAtEndOfItems(settings.autoAdvanceCountdownSeconds != 0)
@@ -579,7 +578,8 @@ class PlayerViewModel(
         // A debounced edit from the video we just left must not land on this one.
         audioSyncJob?.cancel()
         subtitleSyncJob?.cancel()
-        val restoredResizeMode = if (item.resizeMode == "FIT") {
+        val isResizeOverridden = item.resizeModeOverridden || item.resizeMode != "FIT"
+        val restoredResizeMode = if (!isResizeOverridden) {
             defaultResizeMode
         } else {
             try {
@@ -588,10 +588,11 @@ class PlayerViewModel(
                 defaultResizeMode
             }
         }
-        val restoredSpeed = when {
-            item.playbackSpeed <= 0f -> defaultPlaybackSpeed
-            item.playbackSpeed == 1.0f -> defaultPlaybackSpeed
-            else -> item.playbackSpeed
+        val isSpeedOverridden = item.speedOverridden || (item.playbackSpeed > 0f && kotlin.math.abs(item.playbackSpeed - 1.0f) > 0.001f)
+        val restoredSpeed = if (!isSpeedOverridden || item.playbackSpeed <= 0f) {
+            defaultPlaybackSpeed
+        } else {
+            item.playbackSpeed
         }
         val ownDecoder = item.decoderStrategy
         val effectiveDecoder = ownDecoder ?: defaultDecoderStrategy
@@ -603,7 +604,9 @@ class PlayerViewModel(
         _uiState.update {
             it.copy(
                 resizeMode = restoredResizeMode,
+                resizeModeOverridden = isResizeOverridden,
                 playbackSpeed = restoredSpeed,
+                speedOverridden = isSpeedOverridden,
                 decoderStrategy = effectiveDecoder,
                 decoderOverridden = ownDecoder != null,
                 audioDelayMs = effectiveAudioDelay,
@@ -1181,7 +1184,21 @@ class PlayerViewModel(
         viewModelScope.launch(dispatcher + errorHandler) {
             playbackController.setPlaybackSpeed(clamped)
             _uiState.update {
-                it.copy(playbackSpeed = clamped)
+                it.copy(playbackSpeed = clamped, speedOverridden = true)
+            }
+            persistPlaybackPreferences()
+            scheduleAutoHide()
+        }
+    }
+
+    /** Clears this video's playback speed override and reverts to the global Settings default (audit PLY-18). */
+    fun resetSpeedToDefault() {
+        preHoldPlaybackSpeed = null
+        val targetSpeed = defaultPlaybackSpeed
+        viewModelScope.launch(dispatcher + errorHandler) {
+            playbackController.setPlaybackSpeed(targetSpeed)
+            _uiState.update {
+                it.copy(playbackSpeed = targetSpeed, speedOverridden = false)
             }
             persistPlaybackPreferences()
             scheduleAutoHide()
@@ -1214,7 +1231,7 @@ class PlayerViewModel(
 
     fun toggleResizeMode() {
         _uiState.update {
-            it.copy(resizeMode = it.resizeMode.next())
+            it.copy(resizeMode = it.resizeMode.next(), resizeModeOverridden = true)
         }
         persistPlaybackPreferences()
         scheduleAutoHide()
@@ -1222,7 +1239,17 @@ class PlayerViewModel(
 
     fun setResizeMode(mode: AspectRatioMode) {
         _uiState.update {
-            it.copy(resizeMode = mode)
+            it.copy(resizeMode = mode, resizeModeOverridden = true)
+        }
+        persistPlaybackPreferences()
+        scheduleAutoHide()
+    }
+
+    /** Clears this video's aspect ratio override and reverts to the global Settings default (audit PLY-18). */
+    fun resetResizeModeToDefault() {
+        val targetMode = defaultResizeMode
+        _uiState.update {
+            it.copy(resizeMode = targetMode, resizeModeOverridden = false)
         }
         persistPlaybackPreferences()
         scheduleAutoHide()
@@ -1592,7 +1619,9 @@ class PlayerViewModel(
                 _uiState.update {
                     it.copy(
                         resizeMode = defaultResizeMode,
+                        resizeModeOverridden = false,
                         playbackSpeed = defaultPlaybackSpeed,
+                        speedOverridden = false,
                         decoderStrategy = defaultDecoderStrategy,
                         decoderOverridden = false,
                         audioDelayMs = defaultAudioDelayMs,
@@ -1608,20 +1637,27 @@ class PlayerViewModel(
         val uri = _uiState.value.videoUri
         if (uri.isBlank()) return
         val state = _uiState.value
-        viewModelScope.launch(dispatcher + errorHandler) { savePlaybackPreferences(uri, state) }
+        val persistedSpeed = preHoldPlaybackSpeed ?: state.playbackSpeed
+        viewModelScope.launch(dispatcher + errorHandler) { savePlaybackPreferences(uri, state, persistedSpeed) }
     }
 
-    private suspend fun savePlaybackPreferences(uri: String, state: PlayerUiState) {
+    private suspend fun savePlaybackPreferences(
+        uri: String,
+        state: PlayerUiState,
+        persistedSpeed: Float = preHoldPlaybackSpeed ?: state.playbackSpeed
+    ) {
         mediaRepository.savePlaybackPreferences(
             uri = uri,
-            resizeMode = state.resizeMode.name,
-            playbackSpeed = state.playbackSpeed,
+            resizeMode = if (state.resizeModeOverridden) state.resizeMode.name else "FIT",
+            playbackSpeed = if (state.speedOverridden) persistedSpeed else 1.0f,
             // Only a decoder the user chose is saved. The automatic software fallback and the Settings default
             // are not this video's choice, and must not be frozen into it.
             decoderStrategy = if (state.decoderOverridden) state.decoderStrategy else null,
             audioDelayMs = if (state.audioDelayOverridden) state.audioDelayMs else 0L,
             subtitleDelayMs = state.subtitleDelayMs,
-            audioDelayOverridden = state.audioDelayOverridden
+            audioDelayOverridden = state.audioDelayOverridden,
+            resizeModeOverridden = state.resizeModeOverridden,
+            speedOverridden = state.speedOverridden
         )
     }
 

@@ -1,14 +1,19 @@
 package org.aptura.player.ui.player
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
 import org.aptura.player.theme.ApturaTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -29,8 +34,10 @@ class PlayerSpeedRailTest {
 
     private fun showSheet(
         speed: Float = 1.0f,
+        speedOverridden: Boolean = false,
         sheet: PlayerSheet = PlayerSheet.Advanced,
-        onSpeed: (Float) -> Unit = {}
+        onSpeed: (Float) -> Unit = {},
+        onResetSpeedToDefault: () -> Unit = {}
     ) {
         composeRule.setContent {
             ApturaTheme {
@@ -41,11 +48,13 @@ class PlayerSpeedRailTest {
                         isPlaying = true,
                         isControlsVisible = true,
                         activeSheet = sheet,
-                        playbackSpeed = speed
+                        playbackSpeed = speed,
+                        speedOverridden = speedOverridden
                     ),
                     player = null,
                     onBackClick = {}, onPlayPauseClick = {}, onSeekRelative = {}, onScrubStart = {}, onScrubMove = {},
                     onScrubEnd = {}, onControlsVisibilityToggle = {}, onLockToggle = {}, onSpeedSelected = onSpeed,
+                    onResetSpeedToDefault = onResetSpeedToDefault,
                     onResizeModeToggle = {}, onSpeedSheetVisible = {}, onAudioSheetVisible = {}, onSubtitleSheetVisible = {},
                     onAudioTrackSelected = {}, onSubtitleTrackSelected = {}, onVolumePercentChanged = {},
                     onBrightnessPercentChanged = {}, onRetryPlayback = {}
@@ -103,5 +112,26 @@ class PlayerSpeedRailTest {
 
         composeRule.onNodeWithText("3.0x").performClick()
         assertEquals(3.0f, chosen)
+    }
+
+    @Test
+    fun tappingMaxRailDetent_whenAt25x_stepsBackTo20x_andUseDefaultResetsOverride() {
+        var chosen: Float? = null
+        var resetCalled = false
+        showSheet(
+            speed = 2.5f,
+            speedOverridden = true,
+            sheet = PlayerSheet.Speed,
+            onSpeed = { chosen = it },
+            onResetSpeedToDefault = { resetCalled = true }
+        )
+
+        composeRule.onNodeWithTag("speed_rail").performTouchInput {
+            click(Offset(width * 0.98f, height / 2f))
+        }
+        assertEquals(2.0f, chosen)
+
+        composeRule.onNodeWithText("Use default").assertIsDisplayed().performClick()
+        assertTrue(resetCalled)
     }
 }

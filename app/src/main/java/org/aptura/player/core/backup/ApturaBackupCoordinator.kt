@@ -88,7 +88,10 @@ object ApturaBackupCoordinator {
         mediaItems.forEach { item ->
             // Only export items with user state
             if (item.playbackPositionMs > 0 || item.isCompleted || item.customTitle != null ||
-                item.playbackSpeed != 1.0f || item.resizeMode != "FIT" || item.audioDelayOverridden ||
+                item.speedOverridden || item.playbackSpeed != 1.0f ||
+                item.resizeModeOverridden || item.resizeMode != "FIT" ||
+                item.decoderOverridden || item.decoderStrategy != 0 ||
+                item.audioDelayOverridden || item.audioDelayMs != 0L ||
                 item.subtitleDelayMs != 0L || item.isHidden
             ) {
                 val itemObj = JSONObject().apply {
@@ -99,7 +102,11 @@ object ApturaBackupCoordinator {
                     put("isCompleted", item.isCompleted)
                     put("lastPlayedTimestamp", item.lastPlayedTimestamp)
                     put("resizeMode", item.resizeMode)
+                    put("resizeModeOverridden", item.resizeModeOverridden)
                     put("playbackSpeed", item.playbackSpeed.toDouble())
+                    put("speedOverridden", item.speedOverridden)
+                    put("decoderStrategy", item.decoderStrategy)
+                    put("decoderOverridden", item.decoderOverridden)
                     put("audioDelayMs", item.audioDelayMs)
                     put("audioDelayOverridden", item.audioDelayOverridden)
                     put("subtitleDelayMs", item.subtitleDelayMs)
@@ -237,12 +244,31 @@ object ApturaBackupCoordinator {
                 val uri = itemObj.getString("uri")
                 val existing = mediaDao.getVideoByUri(uri)
                 if (existing != null) {
+                    val restoredResize = itemObj.optString("resizeMode", existing.resizeMode)
+                    val restoredSpeed = itemObj.optDouble("playbackSpeed", existing.playbackSpeed.toDouble()).toFloat()
+                    val restoredDecoder = itemObj.optInt("decoderStrategy", existing.decoderStrategy)
                     val updated = existing.copy(
                         playbackPositionMs = itemObj.optLong("playbackPositionMs", existing.playbackPositionMs),
                         isCompleted = itemObj.optBoolean("isCompleted", existing.isCompleted),
                         lastPlayedTimestamp = itemObj.optLong("lastPlayedTimestamp", existing.lastPlayedTimestamp),
-                        resizeMode = itemObj.optString("resizeMode", existing.resizeMode),
-                        playbackSpeed = itemObj.optDouble("playbackSpeed", existing.playbackSpeed.toDouble()).toFloat(),
+                        resizeMode = restoredResize,
+                        resizeModeOverridden = if (itemObj.has("resizeModeOverridden")) {
+                            itemObj.optBoolean("resizeModeOverridden")
+                        } else {
+                            restoredResize != "FIT" || existing.resizeModeOverridden
+                        },
+                        playbackSpeed = restoredSpeed,
+                        speedOverridden = if (itemObj.has("speedOverridden")) {
+                            itemObj.optBoolean("speedOverridden")
+                        } else {
+                            kotlin.math.abs(restoredSpeed - 1.0f) > 0.001f || existing.speedOverridden
+                        },
+                        decoderStrategy = restoredDecoder,
+                        decoderOverridden = if (itemObj.has("decoderOverridden")) {
+                            itemObj.optBoolean("decoderOverridden")
+                        } else {
+                            restoredDecoder != 0 || existing.decoderOverridden
+                        },
                         audioDelayMs = itemObj.optLong("audioDelayMs", existing.audioDelayMs),
                         audioDelayOverridden = itemObj.optBoolean("audioDelayOverridden", existing.audioDelayOverridden),
                         subtitleDelayMs = itemObj.optLong("subtitleDelayMs", existing.subtitleDelayMs),
@@ -252,6 +278,9 @@ object ApturaBackupCoordinator {
                     mediaDao.insertOrUpdate(updated)
                     videosRestored++
                 } else {
+                    val restoredResize = itemObj.optString("resizeMode", "FIT")
+                    val restoredSpeed = itemObj.optDouble("playbackSpeed", 1.0).toFloat()
+                    val restoredDecoder = itemObj.optInt("decoderStrategy", 0)
                     val newEntity = MediaItemEntity(
                         mediaStoreId = 0L,
                         uri = uri,
@@ -267,8 +296,12 @@ object ApturaBackupCoordinator {
                         playbackPositionMs = itemObj.optLong("playbackPositionMs", 0L),
                         isCompleted = itemObj.optBoolean("isCompleted", false),
                         lastPlayedTimestamp = itemObj.optLong("lastPlayedTimestamp", 0L),
-                        resizeMode = itemObj.optString("resizeMode", "FIT"),
-                        playbackSpeed = itemObj.optDouble("playbackSpeed", 1.0).toFloat(),
+                        resizeMode = restoredResize,
+                        resizeModeOverridden = itemObj.optBoolean("resizeModeOverridden", restoredResize != "FIT"),
+                        playbackSpeed = restoredSpeed,
+                        speedOverridden = itemObj.optBoolean("speedOverridden", kotlin.math.abs(restoredSpeed - 1.0f) > 0.001f),
+                        decoderStrategy = restoredDecoder,
+                        decoderOverridden = itemObj.optBoolean("decoderOverridden", restoredDecoder != 0),
                         audioDelayMs = itemObj.optLong("audioDelayMs", 0L),
                         audioDelayOverridden = itemObj.optBoolean("audioDelayOverridden", false),
                         subtitleDelayMs = itemObj.optLong("subtitleDelayMs", 0L),

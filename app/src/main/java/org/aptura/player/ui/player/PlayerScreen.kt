@@ -138,6 +138,7 @@ import org.aptura.player.core.media.ScrubPreviewCoordinator
 import org.aptura.player.core.media.SubtitleFileValidator
 import org.aptura.player.core.media.SubtitleValidationResult
 import org.aptura.player.core.playback.PlaybackSpeedOptions
+import org.aptura.player.ui.components.ApturaTextButton
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -247,10 +248,12 @@ fun PlayerScreen(
     onControlsVisibilityToggle: () -> Unit,
     onLockToggle: () -> Unit,
     onSpeedSelected: (Float) -> Unit,
+    onResetSpeedToDefault: () -> Unit = {},
     onStartHoldSpeed: () -> Unit = { onSpeedSelected(2.0f) },
     onEndHoldSpeed: () -> Unit = {},
     onResizeModeToggle: () -> Unit,
     onResizeModeSelected: (AspectRatioMode) -> Unit = { onResizeModeToggle() },
+    onResetResizeModeToDefault: () -> Unit = {},
     onSpeedSheetVisible: (Boolean) -> Unit,
     onAudioSheetVisible: (Boolean) -> Unit,
     onSubtitleSheetVisible: (Boolean) -> Unit,
@@ -2254,6 +2257,24 @@ fun PlayerScreen(
                         currentSpeed = uiState.playbackSpeed,
                         onSpeedSelected = onSpeedSelected
                     )
+                    if (uiState.speedOverridden) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Set for this video",
+                                style = ApturaTypography.bodySmall,
+                                color = ApturaColors.TextLowEmphasis
+                            )
+                            ApturaTextButton(
+                                text = "Use default",
+                                onClick = onResetSpeedToDefault
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -2375,6 +2396,7 @@ fun PlayerScreen(
                                 uiState = uiState,
                                 onAudioOnlyChanged = onAudioOnlyChanged,
                                 onSpeedSelected = onSpeedSelected,
+                                onResetSpeedToDefault = onResetSpeedToDefault,
                                 onStartSleepTimer = onStartSleepTimer,
                                 onCancelSleepTimer = onCancelSleepTimer,
                                 onExtendSleepTimer = onExtendSleepTimer,
@@ -2402,6 +2424,7 @@ fun PlayerScreen(
                                 brightness = brightnessLevel,
                                 onBrightnessChanged = { level -> windowBrightness.setTo(level)?.let { brightnessLevel = it } },
                                 onResizeModeSelected = onResizeModeSelected,
+                                onResetResizeModeToDefault = onResetResizeModeToDefault,
                                 onRotationChanged = onRotationChanged,
                                 onMirrorToggle = onMirrorToggle,
                                 onNightModeToggle = onNightModeToggle,

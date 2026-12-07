@@ -110,7 +110,7 @@ class PlayerViewModelTest {
                 positionMs = 0L,
                 durationMs = item.durationMs,
                 isPlaying = true,
-                playbackSpeed = 1.0f
+                playbackSpeed = lastSpeed ?: 1.0f
             )
         }
 
@@ -207,6 +207,10 @@ class PlayerViewModelTest {
         override suspend fun setPlaybackSpeed(speed: Float) {
             lastSpeed = speed
             _trackSelection.value = _trackSelection.value.copy(playbackSpeed = speed)
+            val current = _playbackState.value
+            if (current is DomainPlaybackState.Ready) {
+                _playbackState.value = current.copy(playbackSpeed = speed)
+            }
         }
 
         override suspend fun setPlayMode(mode: PlayMode) {
@@ -425,7 +429,9 @@ class PlayerViewModelTest {
 
         var lastSavedPreferencesUri: String? = null
         var lastSavedResizeMode: String? = null
+        var lastSavedResizeModeOverridden: Boolean? = null
         var lastSavedSpeed: Float? = null
+        var lastSavedSpeedOverridden: Boolean? = null
         var lastSavedDecoderStrategy: Int? = null
         var lastSavedAudioDelayOverridden: Boolean? = null
         var savedPreferencesCount = 0
@@ -437,18 +443,24 @@ class PlayerViewModelTest {
             decoderStrategy: Int?,
             audioDelayMs: Long,
             subtitleDelayMs: Long,
-            audioDelayOverridden: Boolean
+            audioDelayOverridden: Boolean,
+            resizeModeOverridden: Boolean,
+            speedOverridden: Boolean
         ) {
             lastSavedPreferencesUri = uri
             lastSavedResizeMode = resizeMode
+            lastSavedResizeModeOverridden = resizeModeOverridden
             lastSavedSpeed = playbackSpeed
+            lastSavedSpeedOverridden = speedOverridden
             lastSavedDecoderStrategy = decoderStrategy
             lastSavedAudioDelayOverridden = audioDelayOverridden
             savedPreferencesCount++
             items[uri]?.let {
                 items[uri] = it.copy(
                     resizeMode = resizeMode,
+                    resizeModeOverridden = resizeModeOverridden,
                     playbackSpeed = playbackSpeed,
+                    speedOverridden = speedOverridden,
                     decoderStrategy = decoderStrategy,
                     audioDelayMs = audioDelayMs,
                     audioDelayOverridden = audioDelayOverridden,
@@ -463,7 +475,9 @@ class PlayerViewModelTest {
             items[uri]?.let {
                 items[uri] = it.copy(
                     resizeMode = "FIT",
+                    resizeModeOverridden = false,
                     playbackSpeed = 1.0f,
+                    speedOverridden = false,
                     decoderStrategy = null,
                     audioDelayMs = 0L,
                     audioDelayOverridden = false,
@@ -4106,6 +4120,86 @@ class PlayerViewModelTest {
         viewModel.endHoldSpeedBoost()
         runCurrent()
         assertEquals(1.25f, viewModel.uiState.value.playbackSpeed, 0.001f)
+
+        viewModel.clearForTesting()
+    }
+
+    @Test
+    fun perVideoOnePointZeroSpeed_andFitResizeMode_surviveNonDefaultGlobalSettings_andResetToDefault() = runTest(testDispatcher) {
+        val controller = FakePlaybackController()
+        val repo = FakeMediaRepository()
+        val musicVideo = sampleVideo.copy(uri = "content://media/music_1x", title = "Music Video")
+        val lectureVideo = sampleVideo.copy(uri = "content://media/lecture", title = "Lecture")
+        repo.items[musicVideo.uri] = musicVideo
+        repo.items[lectureVideo.uri] = lectureVideo
+
+        val settingsFlow = MutableStateFlow(
+            org.aptura.player.data.settings.ApturaSettings(
+                defaultPlaybackSpeed = 1.5f,
+                defaultResizeMode = AspectRatioMode.ZOOM.ordinal
+            )
+        )
+        val viewModel = PlayerViewModel(
+            playbackController = controller,
+            mediaRepository = repo,
+            playbackSettingsFlow = settingsFlow,
+            dispatcher = testDispatcher
+        )
+        runCurrent()
+
+        // 1. Fresh video with no overrides adopts global Settings defaults (1.5x, ZOOM)
+        viewModel.playQueue(listOf(musicVideo, lectureVideo), startIndex = 0)
+        runCurrent()
+        assertEquals(1.5f, viewModel.uiState.value.playbackSpeed, 0.001f)
+        assertFalse(viewModel.uiState.value.speedOverridden)
+        assertEquals(AspectRatioMode.ZOOM, viewModel.uiState.value.resizeMode)
+        assertFalse(viewModel.uiState.value.resizeModeOverridden)
+
+        // 2. Explicitly choosing 1.0x speed and FIT aspect ratio marks both overridden (audit PLY-18)
+        viewModel.setPlaybackSpeed(1.0f)
+        viewModel.setResizeMode(AspectRatioMode.FIT)
+        runCurrent()
+        assertEquals(1.0f, viewModel.uiState.value.playbackSpeed, 0.001f)
+        assertTrue(viewModel.uiState.value.speedOverridden)
+        assertEquals(AspectRatioMode.FIT, viewModel.uiState.value.resizeMode)
+        assertTrue(viewModel.uiState.value.resizeModeOverridden)
+        assertEquals(true, repo.items[musicVideo.uri]?.speedOverridden)
+        assertEquals(true, repo.items[musicVideo.uri]?.resizeModeOverridden)
+
+        // 3. Skipping to lectureVideo uses global defaults (1.5x, ZOOM), then returning to musicVideo restores 1.0x and FIT
+        viewModel.skipToNext()
+        runCurrent()
+        assertEquals(1.5f, viewModel.uiState.value.playbackSpeed, 0.001f)
+        assertFalse(viewModel.uiState.value.speedOverridden)
+        assertEquals(AspectRatioMode.ZOOM, viewModel.uiState.value.resizeMode)
+        assertFalse(viewModel.uiState.value.resizeModeOverridden)
+
+        viewModel.skipToPrevious()
+        runCurrent()
+        assertEquals(1.0f, viewModel.uiState.value.playbackSpeed, 0.001f)
+        assertTrue(viewModel.uiState.value.speedOverridden)
+        assertEquals(AspectRatioMode.FIT, viewModel.uiState.value.resizeMode)
+        assertTrue(viewModel.uiState.value.resizeModeOverridden)
+
+        // 4. Changing global Settings defaults while musicVideo is overridden does NOT clobber its 1.0x / FIT choices
+        settingsFlow.value = settingsFlow.value.copy(
+            defaultPlaybackSpeed = 1.75f,
+            defaultResizeMode = AspectRatioMode.FILL.ordinal
+        )
+        runCurrent()
+        assertEquals(1.0f, viewModel.uiState.value.playbackSpeed, 0.001f)
+        assertEquals(AspectRatioMode.FIT, viewModel.uiState.value.resizeMode)
+
+        // 5. "Use default" clears each override individually and adopts the current global Settings defaults
+        viewModel.resetSpeedToDefault()
+        viewModel.resetResizeModeToDefault()
+        runCurrent()
+        assertEquals(1.75f, viewModel.uiState.value.playbackSpeed, 0.001f)
+        assertFalse(viewModel.uiState.value.speedOverridden)
+        assertEquals(AspectRatioMode.FILL, viewModel.uiState.value.resizeMode)
+        assertFalse(viewModel.uiState.value.resizeModeOverridden)
+        assertEquals(false, repo.items[musicVideo.uri]?.speedOverridden)
+        assertEquals(false, repo.items[musicVideo.uri]?.resizeModeOverridden)
 
         viewModel.clearForTesting()
     }

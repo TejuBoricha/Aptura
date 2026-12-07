@@ -86,10 +86,14 @@ data class PlayerUiState(
     val isBuffering: Boolean = false,
     val isEnded: Boolean = false,
     val playbackSpeed: Float = 1.0f,
+    /** True when [playbackSpeed] is this video's own choice rather than the Settings default (audit PLY-18). */
+    val speedOverridden: Boolean = false,
     val playMode: PlayMode = PlayMode.NORMAL,
     val isControlsVisible: Boolean = true,
     val isLocked: Boolean = false,
     val resizeMode: AspectRatioMode = AspectRatioMode.FIT,
+    /** True when [resizeMode] is this video's own choice rather than the Settings default (audit PLY-18). */
+    val resizeModeOverridden: Boolean = false,
     val audioTracks: List<TrackInfo> = emptyList(),
     val subtitleTracks: List<TrackInfo> = emptyList(),
     val selectedAudioTrackIndex: Int? = null,

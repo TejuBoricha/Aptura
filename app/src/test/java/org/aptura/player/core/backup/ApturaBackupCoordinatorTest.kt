@@ -193,6 +193,47 @@ class ApturaBackupCoordinatorTest {
         assertFalse(restoredSettings.matchVideoOrientation)
     }
 
+    @Test
+    fun exportAndRestore_preservesExplicitOnePointZeroSpeedAndFitResizeOverrides() = runBlocking {
+        val settings = ApturaSettings(defaultPlaybackSpeed = 1.5f, defaultResizeMode = 2)
+        val media = listOf(
+            MediaItemEntity(
+                mediaStoreId = 10L,
+                uri = "content://media/test/explicit_defaults",
+                displayName = "MusicVideo.mp4",
+                title = "Music Video",
+                durationMs = 180000L,
+                sizeBytes = 5000L,
+                mimeType = "video/mp4",
+                resizeMode = "FIT",
+                resizeModeOverridden = true,
+                playbackSpeed = 1.0f,
+                speedOverridden = true,
+                decoderStrategy = 0,
+                decoderOverridden = true
+            )
+        )
+
+        val out = ByteArrayOutputStream()
+        ApturaBackupCoordinator.exportToStream(out, settings, media, emptyList())
+
+        val summary = ApturaBackupCoordinator.restoreFromStream(
+            ByteArrayInputStream(out.toByteArray()),
+            settingsRepo,
+            db
+        )
+        assertEquals(1, summary.videosRestored)
+
+        val restored = db.mediaItemDao().getVideoByUri("content://media/test/explicit_defaults")
+        assertNotNull(restored)
+        assertEquals("FIT", restored!!.resizeMode)
+        assertTrue(restored.resizeModeOverridden)
+        assertEquals(1.0f, restored.playbackSpeed, 0.001f)
+        assertTrue(restored.speedOverridden)
+        assertEquals(0, restored.decoderStrategy)
+        assertTrue(restored.decoderOverridden)
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun restoreFromStream_rejectsInvalidFormat() = runBlocking {
         val invalidJson = JSONObject().apply {

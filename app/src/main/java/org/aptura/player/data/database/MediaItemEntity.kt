@@ -41,7 +41,11 @@ data class MediaItemEntity(
     val lastPlayedTimestamp: Long = 0L,
     val isMissing: Boolean = false,
     val resizeMode: String = "FIT",
+    /** True once the user chose an aspect ratio for this video. False = follow the default in Settings. */
+    val resizeModeOverridden: Boolean = false,
     val playbackSpeed: Float = 1.0f,
+    /** True once the user chose a playback speed for this video. False = follow the default in Settings. */
+    val speedOverridden: Boolean = false,
     /** The decoder the USER picked for this video; only meaningful when [decoderOverridden] is true. */
     val decoderStrategy: Int = 0,
     /** True once the user chose a decoder for this video. False = follow the default in Settings. */
@@ -66,7 +70,9 @@ data class MediaItemEntity(
         isCompleted = existing.isCompleted,
         lastPlayedTimestamp = existing.lastPlayedTimestamp,
         resizeMode = existing.resizeMode,
+        resizeModeOverridden = existing.resizeModeOverridden,
         playbackSpeed = existing.playbackSpeed,
+        speedOverridden = existing.speedOverridden,
         decoderStrategy = existing.decoderStrategy,
         decoderOverridden = existing.decoderOverridden,
         audioDelayMs = existing.audioDelayMs,
@@ -93,8 +99,10 @@ fun MediaItemEntity.toDomainMediaItem(): DomainMediaItem {
         playbackPositionMs = playbackPositionMs,
         isCompleted = isCompleted,
         isMissing = isMissing,
-        resizeMode = resizeMode,
-        playbackSpeed = playbackSpeed,
+        resizeMode = if (resizeModeOverridden) resizeMode else "FIT",
+        resizeModeOverridden = resizeModeOverridden,
+        playbackSpeed = if (speedOverridden) playbackSpeed else 1.0f,
+        speedOverridden = speedOverridden,
         decoderStrategy = if (decoderOverridden) decoderStrategy else null,
         audioDelayMs = if (audioDelayOverridden) audioDelayMs else 0L,
         audioDelayOverridden = audioDelayOverridden,

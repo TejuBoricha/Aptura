@@ -1,9 +1,18 @@
 package org.aptura.player
 
 import android.content.Intent
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Bundle
+import android.view.WindowManager
+import androidx.media3.common.C
+import androidx.media3.common.TrackSelectionParameters
+import androidx.media3.exoplayer.ExoPlayer
 import androidx.test.core.app.ApplicationProvider
+import kotlinx.coroutines.runBlocking
+import org.aptura.player.data.playback.PlayerManager
+import org.aptura.player.data.settings.ApturaSettingsRepository
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -11,6 +20,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.io.File
 
@@ -71,6 +81,112 @@ class MainActivityIntentStateTest {
                 data = Uri.parse("file://$path")
             }
             assertNull("Expected $path to be rejected", MainActivity.acceptedViewUri(intent, privateDirs))
+        }
+    }
+
+    @Test
+    fun handleBackgroundAudioOnStop_pausesWhenBackgroundAudioDisabled_andSkipsRotationAndPip() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val controller = Robolectric.buildActivity(MainActivity::class.java).create()
+        val activity = controller.get()
+        val player = ExoPlayer.Builder(context).build()
+        try {
+            player.playWhenReady = true
+
+            // Rotation or PiP never pauses or disables video
+            assertFalse(
+                activity.handleBackgroundAudioOnStop(
+                    player = player,
+                    backgroundAudioEnabled = false,
+                    isChangingConfigurations = true,
+                    isInPictureInPictureMode = false
+                )
+            )
+            assertTrue(player.playWhenReady)
+
+            assertFalse(
+                activity.handleBackgroundAudioOnStop(
+                    player = player,
+                    backgroundAudioEnabled = false,
+                    isChangingConfigurations = false,
+                    isInPictureInPictureMode = true
+                )
+            )
+            assertTrue(player.playWhenReady)
+
+            // Background audio ON while playing requests disabling video decoding in background
+            assertTrue(
+                activity.handleBackgroundAudioOnStop(
+                    player = player,
+                    backgroundAudioEnabled = true,
+                    isChangingConfigurations = false,
+                    isInPictureInPictureMode = false
+                )
+            )
+            assertTrue(player.playWhenReady)
+
+            // When video track is already disabled (Audio-only mode), do not toggle videoDisabledForBackground
+            player.trackSelectionParameters = TrackSelectionParameters.Builder(context)
+                .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true)
+                .build()
+            assertFalse(
+                activity.handleBackgroundAudioOnStop(
+                    player = player,
+                    backgroundAudioEnabled = true,
+                    isChangingConfigurations = false,
+                    isInPictureInPictureMode = false
+                )
+            )
+
+            // Background audio OFF pauses playback when leaving the app
+            assertFalse(
+                activity.handleBackgroundAudioOnStop(
+                    player = player,
+                    backgroundAudioEnabled = false,
+                    isChangingConfigurations = false,
+                    isInPictureInPictureMode = false
+                )
+            )
+            assertFalse(player.playWhenReady)
+        } finally {
+            player.release()
+            controller.destroy()
+        }
+    }
+
+    @Test
+    fun lifecycleStartStopPipAndPrivateMode_updateWindowFlagsAndBackgroundVideoState() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val settingsRepo = ApturaSettingsRepository(context)
+        runBlocking { settingsRepo.updatePrivateMode(true) }
+
+        val controller = Robolectric.buildActivity(MainActivity::class.java).create()
+        val activity = controller.get()
+        try {
+            PlayerManager.videoDisabledForBackground = true
+            controller.start().resume()
+            shadowOf(android.os.Looper.getMainLooper()).idle()
+
+            assertFalse(
+                "onStart must clear videoDisabledForBackground and re-enable video",
+                PlayerManager.videoDisabledForBackground
+            )
+            val secureFlags = activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE
+            assertEquals(WindowManager.LayoutParams.FLAG_SECURE, secureFlags)
+
+            activity.onPictureInPictureModeChanged(true, Configuration(activity.resources.configuration))
+            activity.onPictureInPictureModeChanged(false, Configuration(activity.resources.configuration))
+            activity.enterPictureInPicture(showToastOnDisabled = false)
+
+            runBlocking { settingsRepo.updatePrivateMode(false) }
+            shadowOf(android.os.Looper.getMainLooper()).idle()
+            val clearedFlags = activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE
+            assertEquals(0, clearedFlags)
+
+            controller.pause().stop()
+        } finally {
+            controller.destroy()
+            PlayerManager.release()
         }
     }
 }

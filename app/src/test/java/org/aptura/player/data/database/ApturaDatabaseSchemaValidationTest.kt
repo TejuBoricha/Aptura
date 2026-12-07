@@ -141,6 +141,50 @@ class ApturaDatabaseSchemaValidationTest {
     }
 
     @Test
+    fun migrate8To9_validatesSchemaAndPreservesSpeedAndResizeModeOverrides() {
+        helper.createDatabase(TEST_DB, 8).apply {
+            execSQL(
+                """INSERT INTO media_items (mediaStoreId, uri, title, displayName, durationMs, sizeBytes, mimeType,
+                    width, height, frameRate, dateAddedSec, dateModifiedSec, folderPath, playbackPositionMs,
+                    isCompleted, lastPlayedTimestamp, isMissing, resizeMode, playbackSpeed, decoderStrategy,
+                    audioDelayMs, subtitleDelayMs, customTitle, isHidden, decoderOverridden, audioDelayOverridden)
+                   VALUES (23, 'content://media/23', 'Default Prefs Movie', 'Default Prefs.mp4', 90000, 4096, 'video/mp4',
+                    1280, 720, 30.0, 200, 200, 'DCIM', 0, 0, 0, 0, 'FIT', 1.0, 0, 0, 0, NULL, 0, 0, 0)"""
+            )
+            execSQL(
+                """INSERT INTO media_items (mediaStoreId, uri, title, displayName, durationMs, sizeBytes, mimeType,
+                    width, height, frameRate, dateAddedSec, dateModifiedSec, folderPath, playbackPositionMs,
+                    isCompleted, lastPlayedTimestamp, isMissing, resizeMode, playbackSpeed, decoderStrategy,
+                    audioDelayMs, subtitleDelayMs, customTitle, isHidden, decoderOverridden, audioDelayOverridden)
+                   VALUES (24, 'content://media/24', 'Custom Prefs Movie', 'Custom Prefs.mp4', 90000, 4096, 'video/mp4',
+                    1280, 720, 30.0, 200, 200, 'DCIM', 0, 0, 0, 0, 'ZOOM', 1.75, 0, 0, 0, NULL, 0, 0, 0)"""
+            )
+            close()
+        }
+
+        val migratedDb = helper.runMigrationsAndValidate(TEST_DB, 9, true, ApturaDatabase.MIGRATION_8_9)
+        migratedDb.query(
+            "SELECT mediaStoreId, resizeMode, resizeModeOverridden, playbackSpeed, speedOverridden FROM media_items ORDER BY mediaStoreId"
+        ).use { cursor ->
+            assertEquals(2, cursor.count)
+            assertTrue(cursor.moveToFirst())
+            assertEquals(23L, cursor.getLong(0))
+            assertEquals("FIT", cursor.getString(1))
+            assertEquals(0, cursor.getInt(2))
+            assertEquals(1.0f, cursor.getFloat(3), 0.001f)
+            assertEquals(0, cursor.getInt(4))
+
+            assertTrue(cursor.moveToNext())
+            assertEquals(24L, cursor.getLong(0))
+            assertEquals("ZOOM", cursor.getString(1))
+            assertEquals(1, cursor.getInt(2))
+            assertEquals(1.75f, cursor.getFloat(3), 0.001f)
+            assertEquals(1, cursor.getInt(4))
+        }
+        migratedDb.close()
+    }
+
+    @Test
     fun migrate5ToLatest_runsFullChainAndPreservesEntitiesAndBookmarks() {
         helper.createDatabase(TEST_DB, 5).apply {
             execSQL(
@@ -179,7 +223,10 @@ class ApturaDatabaseSchemaValidationTest {
             assertNotNull(item)
             assertEquals("My Cut", item!!.customTitle)
             assertEquals(42000L, item.playbackPositionMs)
+            assertEquals("ZOOM", item.resizeMode)
+            assertTrue(item.resizeModeOverridden)
             assertEquals(1.5f, item.playbackSpeed)
+            assertTrue(item.speedOverridden)
             assertEquals(1, item.decoderStrategy)
             assertTrue(item.decoderOverridden)
             assertEquals(20L, item.audioDelayMs)
@@ -260,7 +307,9 @@ class ApturaDatabaseSchemaValidationTest {
             assertEquals(15000L, item.playbackPositionMs)
             assertFalse(item.isMissing)
             assertEquals("FIT", item.resizeMode)
+            assertFalse(item.resizeModeOverridden)
             assertEquals(1.0f, item.playbackSpeed)
+            assertFalse(item.speedOverridden)
             assertEquals(0, item.decoderStrategy)
             assertFalse(item.decoderOverridden)
             assertEquals(0L, item.audioDelayMs)
