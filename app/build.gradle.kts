@@ -804,8 +804,11 @@ kover {
       }
     }
     verify {
-      rule {
+      rule("Minimum line coverage") {
         minBound(70)
+      }
+      rule("Minimum branch coverage") {
+        minBound(55, coverageUnits = kotlinx.kover.gradle.plugin.dsl.CoverageUnit.BRANCH)
       }
     }
   }

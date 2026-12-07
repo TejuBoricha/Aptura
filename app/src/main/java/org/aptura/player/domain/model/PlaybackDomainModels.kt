@@ -59,7 +59,11 @@ data class DomainMediaItem(
     val isCompleted: Boolean = false,
     val isMissing: Boolean = false,
     val resizeMode: String = "FIT",
+    /** True when [resizeMode] is this video's own choice rather than the Settings default. */
+    val resizeModeOverridden: Boolean = false,
     val playbackSpeed: Float = 1.0f,
+    /** True when [playbackSpeed] is this video's own choice rather than the Settings default. */
+    val speedOverridden: Boolean = false,
     /** The decoder the user chose for THIS video, or null to follow the default from Settings. */
     val decoderStrategy: Int? = null,
     val audioDelayMs: Long = 0L,

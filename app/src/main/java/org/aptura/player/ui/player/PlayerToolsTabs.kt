@@ -59,6 +59,7 @@ internal fun PlaybackToolsTab(
     uiState: PlayerUiState,
     onAudioOnlyChanged: (Boolean) -> Unit,
     onSpeedSelected: (Float) -> Unit,
+    onResetSpeedToDefault: () -> Unit = {},
     onStartSleepTimer: (Int) -> Unit,
     onCancelSleepTimer: () -> Unit,
     onExtendSleepTimer: (Int) -> Unit,
@@ -81,7 +82,22 @@ internal fun PlaybackToolsTab(
     val context = LocalContext.current
     Column(verticalArrangement = Arrangement.spacedBy(22.dp)) {
         SheetSection("Playback") {
-            SheetRowText("Speed", null)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                SheetRowText(
+                    title = "Speed",
+                    subtitle = if (uiState.speedOverridden) "Set for this video" else "Using the default"
+                )
+                if (uiState.speedOverridden) {
+                    ApturaTextButton(
+                        text = "Use default",
+                        onClick = onResetSpeedToDefault
+                    )
+                }
+            }
             SpeedRail(
                 speeds = PlaybackSpeedOptions.all,
                 selectedSpeed = uiState.playbackSpeed,
@@ -350,6 +366,7 @@ internal fun PictureTab(
     brightness: Float? = null,
     onBrightnessChanged: (Float) -> Unit = {},
     onResizeModeSelected: (AspectRatioMode) -> Unit,
+    onResetResizeModeToDefault: () -> Unit = {},
     onRotationChanged: (Int) -> Unit = {},
     onMirrorToggle: (Boolean) -> Unit = {},
     onNightModeToggle: (Boolean) -> Unit,
@@ -361,7 +378,21 @@ internal fun PictureTab(
 ) {
     val picture = uiState.pictureAdjustment
     Column(verticalArrangement = Arrangement.spacedBy(22.dp)) {
-        SheetSection("Aspect ratio") {
+        SheetSection(
+            "Aspect ratio",
+            trailing = if (uiState.resizeModeOverridden) {
+                { ApturaTextButton(text = "Use default", onClick = onResetResizeModeToDefault) }
+            } else {
+                {
+                    Text(
+                        text = "Using the default",
+                        style = ApturaTypography.bodySmall,
+                        color = ApturaColors.TextLowEmphasis,
+                        modifier = Modifier.padding(end = 4.dp)
+                    )
+                }
+            }
+        ) {
             SegmentedPicker(
                 options = AspectRatioMode.entries.map { it.label },
                 selectedIndex = uiState.resizeMode.ordinal,

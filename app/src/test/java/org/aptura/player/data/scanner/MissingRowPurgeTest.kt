@@ -36,7 +36,9 @@ class MissingRowPurgeTest {
             "playbackPositionMs" to base.copy(playbackPositionMs = 5_000L),
             "isCompleted" to base.copy(isCompleted = true),
             "lastPlayedTimestamp" to base.copy(lastPlayedTimestamp = 1_700_000_000L),
+            "resizeModeOverridden" to base.copy(resizeModeOverridden = true),
             "resizeMode" to base.copy(resizeMode = "FILL"),
+            "speedOverridden" to base.copy(speedOverridden = true),
             "playbackSpeed" to base.copy(playbackSpeed = 1.5f),
             "decoderOverridden" to base.copy(decoderOverridden = true),
             "decoderStrategy" to base.copy(decoderStrategy = 2),
@@ -77,8 +79,9 @@ class MissingRowPurgeTest {
             "frameRate", "dateAddedSec", "dateModifiedSec", "folderPath", "isMissing"
         )
         val userOwned = setOf(
-            "playbackPositionMs", "isCompleted", "lastPlayedTimestamp", "resizeMode", "playbackSpeed", "decoderStrategy",
-            "decoderOverridden", "audioDelayMs", "audioDelayOverridden", "subtitleDelayMs", "customTitle", "isHidden"
+            "playbackPositionMs", "isCompleted", "lastPlayedTimestamp", "resizeMode", "resizeModeOverridden",
+            "playbackSpeed", "speedOverridden", "decoderStrategy", "decoderOverridden", "audioDelayMs",
+            "audioDelayOverridden", "subtitleDelayMs", "customTitle", "isHidden"
         )
         val declared = MediaItemEntity::class.java.declaredFields
             .filter { !it.isSynthetic && !Modifier.isStatic(it.modifiers) }

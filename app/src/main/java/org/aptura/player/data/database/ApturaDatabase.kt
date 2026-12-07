@@ -9,7 +9,7 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 /** Current schema version. Bump it together with a new migration in [ApturaDatabase.ALL_MIGRATIONS]. */
-const val APTURA_DB_VERSION = 8
+const val APTURA_DB_VERSION = 9
 
 /**
  * Local Room SQLite database for Aptura Video Player.
@@ -74,8 +74,26 @@ abstract class ApturaDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_8_9 = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                // Separate explicit per-video FIT / 1.0x overrides from unset rows that follow Settings defaults (audit PLY-18).
+                db.execSQL("ALTER TABLE media_items ADD COLUMN resizeModeOverridden INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("UPDATE media_items SET resizeModeOverridden = 1 WHERE resizeMode != 'FIT'")
+                db.execSQL("ALTER TABLE media_items ADD COLUMN speedOverridden INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("UPDATE media_items SET speedOverridden = 1 WHERE ABS(playbackSpeed - 1.0) > 0.001")
+            }
+        }
+
         /** Every migration, in order. A schema bump without a matching entry here fails the migration-chain test. */
-        val ALL_MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
+        val ALL_MIGRATIONS: Array<Migration> = arrayOf(
+            MIGRATION_2_3,
+            MIGRATION_3_4,
+            MIGRATION_4_5,
+            MIGRATION_5_6,
+            MIGRATION_6_7,
+            MIGRATION_7_8,
+            MIGRATION_8_9
+        )
 
         @Volatile
         private var INSTANCE: ApturaDatabase? = null

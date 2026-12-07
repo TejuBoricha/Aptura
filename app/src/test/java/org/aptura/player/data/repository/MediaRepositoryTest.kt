@@ -172,7 +172,9 @@ class MediaRepositoryTest {
         override suspend fun updatePlaybackPreferences(
             uri: String,
             resizeMode: String,
+            resizeModeOverridden: Boolean,
             playbackSpeed: Float,
+            speedOverridden: Boolean,
             decoderStrategy: Int,
             decoderOverridden: Boolean,
             audioDelayMs: Long,
@@ -183,7 +185,9 @@ class MediaRepositoryTest {
                 if (it.uri == uri) {
                     it.copy(
                         resizeMode = resizeMode,
+                        resizeModeOverridden = resizeModeOverridden,
                         playbackSpeed = playbackSpeed,
+                        speedOverridden = speedOverridden,
                         decoderStrategy = decoderStrategy,
                         decoderOverridden = decoderOverridden,
                         audioDelayMs = audioDelayMs,
@@ -199,7 +203,9 @@ class MediaRepositoryTest {
                 if (it.uri == uri) {
                     it.copy(
                         resizeMode = "FIT",
+                        resizeModeOverridden = false,
                         playbackSpeed = 1.0f,
+                        speedOverridden = false,
                         decoderStrategy = 0,
                         decoderOverridden = false,
                         audioDelayMs = 0L,

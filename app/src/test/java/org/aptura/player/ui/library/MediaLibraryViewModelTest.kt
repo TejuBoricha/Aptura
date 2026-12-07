@@ -126,7 +126,9 @@ class MediaLibraryViewModelTest {
             decoderStrategy: Int?,
             audioDelayMs: Long,
             subtitleDelayMs: Long,
-            audioDelayOverridden: Boolean
+            audioDelayOverridden: Boolean,
+            resizeModeOverridden: Boolean,
+            speedOverridden: Boolean
         ) {}
 
         override suspend fun resetPlaybackPreferences(uri: String) {}

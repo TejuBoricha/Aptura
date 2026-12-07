@@ -105,6 +105,7 @@ internal fun SpeedRail(
             needle.animateTo(SpeedRailMath.fractionForIndex(externalIndex, speeds.size), needleSpring)
         }
     }
+    val currentSelectedSpeed by rememberUpdatedState(selectedSpeed)
     val displayIndex = if (dragFraction != null) {
         SpeedRailMath.indexForFraction(dragFraction!!, speeds.size)
     } else {
@@ -135,7 +136,7 @@ internal fun SpeedRail(
         val span = (width - edgePx * 2f).coerceAtLeast(1f)
         val fraction = ((x - edgePx) / span).coerceIn(0f, 1f)
         val index = SpeedRailMath.indexForFraction(fraction, speeds.size)
-        if (index != currentLocalIndex) {
+        if (index != currentLocalIndex || kotlin.math.abs(speeds[index] - currentSelectedSpeed) > 0.005f) {
             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
             localIndex = index
             currentOnSelect(speeds[index])
