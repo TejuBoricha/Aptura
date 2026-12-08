@@ -3,10 +3,8 @@ package org.aptura.player
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.ActivityInfo
-import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -27,12 +25,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.windowInsetsPadding
-import org.aptura.player.ui.components.StableStatusBars
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
@@ -58,27 +52,17 @@ import org.aptura.player.data.database.ApturaDatabase
 import org.aptura.player.data.playback.PlayerManager
 import org.aptura.player.data.repository.MediaRepositoryImpl
 import org.aptura.player.core.media.ThumbnailRepository
-import org.aptura.player.core.media.ApturaMediaFileManager
-import org.aptura.player.core.media.MediaRenameResult
 import org.aptura.player.data.scanner.MediaScanScheduler
 import org.aptura.player.data.settings.ApturaSettings
 import org.aptura.player.data.settings.ApturaSettingsRepository
-import org.aptura.player.domain.model.DomainMediaItem
 import org.aptura.player.domain.repository.LibraryStatistics
-import org.aptura.player.ui.library.DeleteFromDeviceDialog
-import org.aptura.player.ui.library.HideFromLibraryDialog
-import org.aptura.player.ui.library.RemoveMissingVideoDialog
-import org.aptura.player.ui.library.MediaDetailsContent
 import org.aptura.player.ui.library.LibrarySortOrder
 import org.aptura.player.ui.library.LibraryViewPrefs
+import org.aptura.player.ui.library.MediaDetailsRoute
 import org.aptura.player.ui.library.MediaLibraryScreen
 import org.aptura.player.ui.library.MediaLibraryUiState
 import org.aptura.player.ui.library.MediaLibraryViewModel
-import org.aptura.player.ui.library.RenameVideoDialog
 import org.aptura.player.ui.library.buildPlayQueueRequest
-import org.aptura.player.ui.library.canMoveToSystemTrash
-import org.aptura.player.ui.library.rememberMediaDeleteFlow
-import org.aptura.player.ui.library.rememberMediaTrashFlow
 import org.aptura.player.ui.onboarding.OnboardingScreen
 import org.aptura.player.ui.player.PlayerScreen
 import org.aptura.player.ui.player.PlayerViewModel
@@ -297,8 +281,9 @@ private fun AppNavHost(
     val hostActivity = context as? Activity
 
     // Permission Request Launcher (SCR-001)
+    val permissionContract = remember { ActivityResultContracts.RequestMultiplePermissions() }
     val permissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestMultiplePermissions()
+        contract = permissionContract
     ) { _ ->
         // The system's own answer decides, not the reply the dialog sent back: on the phone where the library stayed
         // empty after access was granted, the reply was what had not arrived.
@@ -603,235 +588,19 @@ private fun AppNavHost(
             }
 
             entry<MediaDetailsKey> { detailsKey ->
-                val coroutineScope = rememberCoroutineScope()
-                var currentVideoUri by rememberSaveable(detailsKey.videoUri) { mutableStateOf(detailsKey.videoUri) }
-                val uiState by libraryViewModel.uiState.collectAsStateWithLifecycle()
-                val domainItems = (uiState as? MediaLibraryUiState.Success)?.videos?.map { it.rawItem } ?: emptyList()
-                val item = domainItems.find { it.uri == currentVideoUri }
-                    ?: remember(currentVideoUri) {
-                        val seg = currentVideoUri.substringAfterLast('/')
-                        DomainMediaItem(
-                            uri = currentVideoUri,
-                            title = if (seg.isNotBlank() && !seg.all { it.isDigit() }) seg else "External Video",
-                            durationMs = 0L,
-                            sizeBytes = 0L,
-                            mimeType = "video/*"
-                        )
-                    }
-
-                var itemToRename by remember { mutableStateOf<DomainMediaItem?>(null) }
-                var itemToDelete by remember { mutableStateOf<DomainMediaItem?>(null) }
-                var itemToHide by remember { mutableStateOf<DomainMediaItem?>(null) }
-                var itemToRemoveMissing by remember { mutableStateOf<DomainMediaItem?>(null) }
-                var pendingRenameUri by rememberSaveable { mutableStateOf<String?>(null) }
-                var pendingRenameTitle by rememberSaveable { mutableStateOf<String?>(null) }
-                val renameLauncher = rememberLauncherForActivityResult(
-                    contract = ActivityResultContracts.StartIntentSenderForResult()
-                ) { result ->
-                    val uri = pendingRenameUri
-                    val title = pendingRenameTitle
-                    if (result.resultCode == Activity.RESULT_OK && uri != null && title != null) {
-                        coroutineScope.launch {
-                            val outcome = withContext(Dispatchers.IO) {
-                                ApturaMediaFileManager.renameMediaFile(
-                                    context = context,
-                                    uri = Uri.parse(uri),
-                                    newNameWithExt = title
-                                )
-                            }
-                            when (outcome) {
-                                is MediaRenameResult.Renamed -> {
-                                    currentVideoUri = outcome.uri.toString()
-                                    libraryViewModel.renameVideo(
-                                        uri = uri,
-                                        newName = title,
-                                        newUri = outcome.uri.toString(),
-                                        newDisplayName = outcome.displayName
-                                    )
-                                    Toast.makeText(context, "Renamed to \"$title\"", Toast.LENGTH_SHORT).show()
-                                }
-
-                                is MediaRenameResult.PermissionRequired,
-                                MediaRenameResult.Failed -> {
-                                    Toast.makeText(context, "Android did not allow the rename.", Toast.LENGTH_LONG).show()
-                                }
-                            }
-                        }
-                    } else if (result.resultCode != Activity.RESULT_OK) {
-                        Toast.makeText(context, "Rename cancelled. The file name was not changed.", Toast.LENGTH_SHORT).show()
-                    }
-                    pendingRenameUri = null
-                    pendingRenameTitle = null
-                }
-                val deleteFlow = rememberMediaDeleteFlow(onDeleted = { uri ->
-                    coroutineScope.launch(Dispatchers.IO) {
-                        ThumbnailRepository.deleteThumbnail(context, uri)
-                    }
-                    libraryViewModel.onVideoDeleted(uri)
-                    popBackStack(backStack)
-                })
-                val trashFlow = rememberMediaTrashFlow { uris ->
-                    uris.forEach { uri ->
-                        coroutineScope.launch(Dispatchers.IO) {
-                            ThumbnailRepository.deleteThumbnail(context, uri)
-                        }
-                        libraryViewModel.onVideoDeleted(uri)
-                    }
-                    popBackStack(backStack)
-                }
-
-                MediaDetailsContent(
-                    item = item,
+                MediaDetailsRoute(
+                    initialVideoUri = detailsKey.videoUri,
+                    libraryViewModel = libraryViewModel,
                     onClose = { popBackStack(backStack) },
-                    onPlayClick = {
+                    onPlayVideo = { item, domainItems, audioOnly ->
                         isExternalLaunch = false
                         val request = buildPlayQueueRequest(item, domainItems)
-                        playerViewModel.playQueue(request.items, request.startIndex)
+                        playerViewModel.playQueue(request.items, request.startIndex, audioOnly = audioOnly)
                         navigateSingleTop(backStack, PlayerKey(item.uri))
                     },
-                    onPlayAudioOnlyClick = {
-                        isExternalLaunch = false
-                        val request = buildPlayQueueRequest(item, domainItems)
-                        playerViewModel.playQueue(request.items, request.startIndex, audioOnly = true)
-                        navigateSingleTop(backStack, PlayerKey(item.uri))
-                    },
-                    onOpenWithClick = {
-                        val viewIntent = Intent(Intent.ACTION_VIEW).apply {
-                            setDataAndType(item.uri.toUri(), item.mimeType ?: "video/*")
-                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                        }
-                        context.safeStartActivity(viewIntent, "Open Video With...", "No app available to open this video")
-                    },
-                    onShareClick = {
-                        val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                            type = item.mimeType ?: "video/*"
-                            putExtra(Intent.EXTRA_STREAM, item.uri.toUri())
-                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                        }
-                        context.safeStartActivity(shareIntent, "Share Video", "No app available to share this video")
-                    },
-                    onResetProgressClick = {
-                        libraryViewModel.resetVideoProgress(item.uri)
-                    },
-                    onUndoResetProgressClick = { pos, completed ->
-                        libraryViewModel.restoreVideoProgress(item.uri, pos, completed)
-                    },
-                    onRenameClick = {
-                        itemToRename = item
-                    },
-                    onHideClick = {
-                        itemToHide = item
-                    },
-                    onDeleteClick = {
-                        itemToDelete = item
-                    },
-                    onRemoveMissingClick = {
-                        itemToRemoveMissing = item
-                    },
-                    onPlayNextClick = {
-                        playerViewModel.playNext(item)
-                        android.widget.Toast.makeText(context, "Will play next: ${item.title}", android.widget.Toast.LENGTH_SHORT).show()
-                    },
-                    onAddToQueueClick = {
-                        playerViewModel.addToQueue(item)
-                        android.widget.Toast.makeText(context, "Added to queue: ${item.title}", android.widget.Toast.LENGTH_SHORT).show()
-                    },
-                    onToggleFavoriteClick = {
-                        libraryViewModel.setVideoFavorite(item.uri, !item.isFavorite)
-                    },
-                    showCloseButton = true,
-                    modifier = Modifier
-                        // A page slides over the one beneath it (NavigationTransitions.kt), so it has to paint its own
-                        // background: this one had none and showed the library through it.
-                        .fillMaxSize()
-                        .background(ApturaColors.SurfaceBase)
-                        // Stable while the player hides and restores the bars (see the library Scaffold).
-                        .windowInsetsPadding(StableStatusBars)
-                        .padding(top = 8.dp)
+                    onPlayNext = playerViewModel::playNext,
+                    onAddToQueue = playerViewModel::addToQueue
                 )
-
-                itemToRename?.let { target ->
-                    RenameVideoDialog(
-                        itemTitle = target.title,
-                        onConfirm = { newName ->
-                            coroutineScope.launch {
-                                val outcome = withContext(Dispatchers.IO) {
-                                    ApturaMediaFileManager.renameMediaFile(
-                                        context = context,
-                                        uri = target.uri.toUri(),
-                                        newNameWithExt = newName
-                                    )
-                                }
-                                when (outcome) {
-                                    is MediaRenameResult.Renamed -> {
-                                        currentVideoUri = outcome.uri.toString()
-                                        libraryViewModel.renameVideo(
-                                            uri = target.uri,
-                                            newName = newName,
-                                            newUri = outcome.uri.toString(),
-                                            newDisplayName = outcome.displayName
-                                        )
-                                        Toast.makeText(context, "Renamed to \"$newName\"", Toast.LENGTH_SHORT).show()
-                                    }
-
-                                    is MediaRenameResult.PermissionRequired -> {
-                                        pendingRenameUri = target.uri
-                                        pendingRenameTitle = newName
-                                        renameLauncher.launch(
-                                            IntentSenderRequest.Builder(outcome.intentSender).build()
-                                        )
-                                    }
-
-                                    MediaRenameResult.Failed -> {
-                                        Toast.makeText(context, "Could not rename this video file.", Toast.LENGTH_LONG).show()
-                                    }
-                                }
-                            }
-                            itemToRename = null
-                        },
-                        onDismiss = { itemToRename = null }
-                    )
-                }
-
-                itemToHide?.let { target ->
-                    HideFromLibraryDialog(
-                        itemTitle = target.title,
-                        onConfirm = {
-                            libraryViewModel.hideVideo(target.uri)
-                            itemToHide = null
-                            popBackStack(backStack)
-                        },
-                        onDismiss = { itemToHide = null }
-                    )
-                }
-
-                itemToRemoveMissing?.let { target ->
-                    RemoveMissingVideoDialog(
-                        itemTitle = target.title,
-                        onConfirm = {
-                            libraryViewModel.removeMissingVideo(target.uri)
-                            itemToRemoveMissing = null
-                            popBackStack(backStack)
-                        },
-                        onDismiss = { itemToRemoveMissing = null }
-                    )
-                }
-
-                itemToDelete?.let { target ->
-                    DeleteFromDeviceDialog(
-                        itemTitle = target.title,
-                        onConfirm = {
-                            // Real deletion (system consent when required); the screen closes only on success.
-                            deleteFlow.delete(target.uri)
-                            itemToDelete = null
-                        },
-                        allowTrash = canMoveToSystemTrash(listOf(target.uri)),
-                        onTrashClick = {
-                            if (trashFlow.trash(listOf(target.uri))) itemToDelete = null
-                        },
-                        onDismiss = { itemToDelete = null }
-                    )
-                }
             }
 
             entry<Settings> {
@@ -839,8 +608,9 @@ private fun AppNavHost(
                     mediaRepository.observeLibraryStatistics()
                 }.collectAsStateWithLifecycle(initialValue = LibraryStatistics())
 
+                val exportBackupContract = remember { ActivityResultContracts.CreateDocument("application/json") }
                 val exportBackupLauncher = rememberLauncherForActivityResult(
-                    contract = ActivityResultContracts.CreateDocument("application/json")
+                    contract = exportBackupContract
                 ) { uri ->
                     if (uri != null) {
                         coroutineScope.launch {
