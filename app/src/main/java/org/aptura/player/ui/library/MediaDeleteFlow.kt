@@ -278,8 +278,9 @@ fun rememberMediaTrashFlow(onTrashed: (List<String>) -> Unit): MediaTrashFlow {
     val context = LocalContext.current
     val currentOnTrashed by rememberUpdatedState(onTrashed)
     var trashUris by rememberSaveable { mutableStateOf<List<String>>(emptyList()) }
+    val contract = remember { ActivityResultContracts.StartIntentSenderForResult() }
     val launcher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.StartIntentSenderForResult()
+        contract = contract
     ) { result ->
         if (result.resultCode == Activity.RESULT_OK) {
             Toast.makeText(

@@ -1996,505 +1996,95 @@ fun PlayerScreen(
 
         // 6. Playback Error State Banner (SCR-010x)
         if (uiState.errorMessage != null && !isPipMode) {
-            Surface(
-                color = ApturaColors.SurfaceElevated2,
-                shape = RoundedCornerShape(20.dp),
-                border = BorderStroke(1.dp, ApturaColors.BorderSubtle),
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .windowInsetsPadding(WindowInsets.safeDrawing)
-                    .padding(16.dp)
-                    .widthIn(max = 440.dp)
-            ) {
-                // Scrolls: on a landscape phone the card is taller than the screen, and the last actions used to be
-                // cut off with no way to reach them.
-                Column(
-                    modifier = Modifier
-                        .verticalScroll(rememberScrollState())
-                        .padding(20.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(48.dp)
-                            .background(ApturaColors.StatusError.copy(alpha = 0.12f), CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Warning,
-                            contentDescription = null,
-                            tint = ApturaColors.StatusError,
-                            modifier = Modifier.size(26.dp)
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Text(
-                        text = "Can't play this video",
-                        style = ApturaTypography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = ApturaColors.TextHighEmphasis
-                    )
-                    uiState.errorTaxonomyCode?.let { code ->
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Surface(
-                            color = ApturaColors.SurfaceElevated1,
-                            shape = RoundedCornerShape(6.dp),
-                            border = BorderStroke(1.dp, ApturaColors.StatusWarning.copy(alpha = 0.4f)),
-                            modifier = Modifier.padding(bottom = 2.dp)
-                        ) {
-                            Text(
-                                text = ErrorTaxonomy.formatTaxonomyLabel(code),
-                                style = ApturaTypography.labelSmall.copy(
-                                    fontWeight = FontWeight.SemiBold
-                                ),
-                                color = ApturaColors.StatusWarning,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                            )
-                        }
-                    }
-                    val isSoftwareAlreadyAttempted = uiState.isCompatibilityMode || uiState.decoderStrategy == 2
-                    val failureExplanation = if (isSoftwareAlreadyAttempted && uiState.errorTaxonomyCode == "UNSUPPORTED_PROFILE") {
-                        "Neither hardware nor platform software decoders could play this video profile on this device. Open with an external player."
-                    } else {
-                        uiState.errorMessage.orEmpty()
-                    }
-
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Text(
-                        text = failureExplanation,
-                        style = ApturaTypography.bodyMedium,
-                        color = ApturaColors.TextMediumEmphasis,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                    )
-                    Spacer(modifier = Modifier.height(20.dp))
-
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        if (uiState.canSwitchToSoftware && !isSoftwareAlreadyAttempted) {
-                            Button(
-                                onClick = {
-                                    onDecoderStrategyChanged(2)
-                                    onRetryPlayback()
-                                },
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = ApturaColors.AccentPrimary,
-                                    contentColor = ApturaColors.TextOnAccent
-                                ),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Icon(Icons.Filled.Tune, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text("Try software decoding", fontWeight = FontWeight.SemiBold)
-                            }
-                        }
-
-                        if (isSoftwareAlreadyAttempted && uiState.videoUri.isNotBlank()) {
-                            Button(
-                                onClick = {
-                                    val uri = uiState.videoUri.toUri()
-                                    if (uri.scheme.equals("file", ignoreCase = true)) {
-                                        Toast.makeText(context, "Direct file paths cannot be opened by external apps", Toast.LENGTH_SHORT).show()
-                                    } else {
-                                        val intent = Intent(Intent.ACTION_VIEW).apply {
-                                            setDataAndType(uri, "video/*")
-                                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                        }
-                                        context.safeStartActivity(intent, chooserTitle = "Open Video With", errorMessage = "No external video player found")
-                                    }
-                                },
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = ApturaColors.AccentPrimary,
-                                    contentColor = ApturaColors.TextOnAccent
-                                ),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text("Open in another app", fontWeight = FontWeight.SemiBold)
-                            }
-                        }
-
-                        if (uiState.isRecoverableError) {
-                            OutlinedButton(
-                                onClick = onRetryPlayback,
-                                colors = ButtonDefaults.outlinedButtonColors(
-                                    contentColor = ApturaColors.TextHighEmphasis
-                                ),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Icon(Icons.Filled.Replay, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text("Retry", fontWeight = FontWeight.SemiBold)
-                            }
-                        }
-
-                        if (!isSoftwareAlreadyAttempted && uiState.videoUri.isNotBlank()) {
-                            OutlinedButton(
-                                onClick = {
-                                    val uri = uiState.videoUri.toUri()
-                                    if (uri.scheme.equals("file", ignoreCase = true)) {
-                                        Toast.makeText(context, "Direct file paths cannot be opened by external apps", Toast.LENGTH_SHORT).show()
-                                    } else {
-                                        val intent = Intent(Intent.ACTION_VIEW).apply {
-                                            setDataAndType(uri, "video/*")
-                                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                        }
-                                        context.safeStartActivity(intent, chooserTitle = "Open Video With", errorMessage = "No external video player found")
-                                    }
-                                },
-                                colors = ButtonDefaults.outlinedButtonColors(
-                                    contentColor = ApturaColors.TextHighEmphasis
-                                ),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text("Open in another app")
-                            }
-                        }
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            OutlinedButton(
-                                onClick = {
-                                    val diagText = ApturaDiagnostics.generateDiagnosticMarkdown(
-                                        context = context,
-                                        settingsSnapshot = mapOf(
-                                            "decoderStrategy" to uiState.decoderStrategy.toString(),
-                                            "isCompatibilityMode" to uiState.isCompatibilityMode.toString(),
-                                            "errorCode" to (uiState.errorCode ?: "none"),
-                                            "videoUriScheme" to (uiState.videoUri.toUri().scheme ?: "none")
-                                        )
-                                    )
-                                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
-                                    val clip = android.content.ClipData.newPlainText("Aptura Diagnostics", diagText)
-                                    clipboard?.setPrimaryClip(clip)
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    Toast.makeText(context, "Diagnostics copied to clipboard", Toast.LENGTH_SHORT).show()
-                                },
-                                colors = ButtonDefaults.outlinedButtonColors(
-                                    contentColor = ApturaColors.TextMediumEmphasis
-                                ),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Icon(Icons.Filled.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("Diagnostics", style = ApturaTypography.labelMedium)
-                            }
-
-                            OutlinedButton(
-                                onClick = onBackClick,
-                                colors = ButtonDefaults.outlinedButtonColors(
-                                    contentColor = ApturaColors.TextMediumEmphasis
-                                ),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Text("Go back", style = ApturaTypography.labelMedium)
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        // 7. Up Next Auto-Advance Countdown Overlay (SCR-010g)
-        if (uiState.isEnded && uiState.autoAdvanceCountdownSeconds != null && !isPipMode) {
-            UpNextOverlay(
-                countdownSeconds = uiState.autoAdvanceCountdownSeconds,
-                nextTitle = uiState.nextItemTitle ?: "Next Video",
-                nextDurationMs = uiState.nextItemDurationMs,
-                onPlayNow = onPlayNextImmediately,
-                onReplay = onReplayCurrentItem,
-                onCancel = onCancelAutoAdvance,
-                totalSeconds = uiState.autoAdvanceTotalSeconds,
-                nextItem = uiState.queueItems.firstOrNull { it.uri == uiState.nextItemUri }
-            )
-        }
-
-        // 7b. Playback Queue Sheet (SCR-010f, FR-CTRL-001, FR-CTRL-017)
-        if (uiState.isQueueSheetVisible && !isPipMode) {
-            PlaybackQueueSheet(
-                queueItems = uiState.queueItems,
-                currentIndex = uiState.currentQueueIndex,
-                playMode = uiState.playMode,
-                onDismiss = { onQueueSheetVisible(false) },
-                onJumpToItem = onJumpToQueueItem,
-                onMoveItem = onMoveQueueItem,
-                onRemoveItem = onRemoveQueueItem,
-                onClearQueue = onClearQueue,
-                onTogglePlayMode = onPlayModeToggle,
-                onUndoClearQueue = onUndoClearQueue
-            )
-        }
-
-        // 7c. Speed Selection Sheet (SCR-010b)
-        if (uiState.isSpeedSheetVisible && !isPipMode) {
-            ModalBottomSheet(
-                onDismissRequest = { onSpeedSheetVisible(false) },
-                sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-                containerColor = ApturaColors.SurfaceElevated2
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .windowInsetsPadding(WindowInsets.navigationBars)
-                        .padding(horizontal = 24.dp)
-                        .padding(bottom = 24.dp)
-                ) {
-                    PlayerSheetHeader(
-                        icon = Icons.Filled.Speed,
-                        title = "Playback speed",
-                        subtitle = if (uiState.playbackSpeed == 1f) "Normal" else "${uiState.playbackSpeed}x",
-                        subtitleIsActive = uiState.playbackSpeed != 1f,
-                        onClose = { onSpeedSheetVisible(false) },
-                        modifier = Modifier.padding(bottom = 12.dp)
-                    )
-                    // The same single ramp as Settings and the advanced sheet. The old two-row list of cards made a
-                    // small choice look like a settings table and pushed the sheet taller than the phone.
-                    SpeedRail(
-                        speeds = PlaybackSpeedOptions.all,
-                        selectedSpeed = uiState.playbackSpeed,
-                        onSelect = onSpeedSelected,
-                        label = "Playback speed"
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    FineSpeedAdjustmentRow(
-                        currentSpeed = uiState.playbackSpeed,
-                        onSpeedSelected = onSpeedSelected
-                    )
-                    if (uiState.speedOverridden) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "Set for this video",
-                                style = ApturaTypography.bodySmall,
-                                color = ApturaColors.TextLowEmphasis
-                            )
-                            ApturaTextButton(
-                                text = "Use default",
-                                onClick = onResetSpeedToDefault
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        // 8. Audio & Sound Enhancements Sheet (SCR-010d, FR-AUD-001..004)
-        if (uiState.isAudioSheetVisible && !isPipMode) {
-            AudioEnhancementSheet(
-                audioTracks = uiState.audioTracks,
-                selectedAudioTrackIndex = uiState.selectedAudioTrackIndex,
-                audioDelayMs = uiState.audioDelayMs,
-                delayStepMs = uiState.delayStepMs,
-                audioEnhancement = uiState.audioEnhancement,
-                audioDelayOverridden = uiState.audioDelayOverridden,
-                onDismissRequest = { onAudioSheetVisible(false) },
-                onAudioTrackSelected = onAudioTrackSelected,
-                onAudioDelayChanged = onAudioDelayChanged,
-                onApplyAudioDelayToAll = onApplyAudioDelayToAll,
-                onResetAudioDelayToDefault = onResetAudioDelayToDefault,
-                onEqualizerEnabledChanged = onEqualizerEnabledChanged,
-                onEqualizerPresetSelected = onEqualizerPresetSelected,
-                onEqualizerBandChanged = onEqualizerBandChanged,
-                onBassBoostChanged = onBassBoostChanged,
-                onVirtualizerChanged = onVirtualizerChanged,
-                onLoudnessBoostChanged = onLoudnessBoostChanged
-            )
-        }
-
-        // 9. Subtitle Track & Sync Sheet (SCR-010c)
-        if (uiState.isSubtitleSheetVisible && !isPipMode) {
-            SubtitleSheet(
+            PlayerErrorOverlay(
                 uiState = uiState,
-                onDismissRequest = { onSubtitleSheetVisible(false) },
-                onSubtitleTrackSelected = onSubtitleTrackSelected,
-                onSubtitleDelayChanged = onSubtitleDelayChanged,
-                onImportSubtitleClick = {
-                    subtitlePickerLauncher.launch(arrayOf("*/*"))
-                },
-                onRemoveExternalSubtitle = onRemoveExternalSubtitle,
-                onSubtitleFontSizeChanged = onSubtitleFontSizeChanged,
-                onSubtitleTextColorChanged = onSubtitleTextColorChanged,
-                onSubtitleBackgroundChanged = onSubtitleBackgroundChanged,
-                onSubtitleBackgroundOpacityChanged = onSubtitleBackgroundOpacityChanged,
-                onSubtitleBottomOffsetChanged = onSubtitleBottomOffsetChanged,
-                onSubtitleUseSystemStyleChanged = onSubtitleUseSystemStyleChanged,
-                onSubtitleEncodingChanged = onSubtitleEncodingChanged,
-                onSearchWebClick = onSearchWebClick,
-                onAttachRecentSubtitle = onAttachRecentSubtitle,
-                onDismissRecentSubtitle = onDismissRecentSubtitle
+                onDecoderStrategyChanged = onDecoderStrategyChanged,
+                onRetryPlayback = onRetryPlayback,
+                onBackClick = onBackClick
             )
         }
 
-        // 9b. Subtitle Web Search Assistant Dialog
-        if (uiState.isWebSearchDialogVisible && !isPipMode) {
-            WebSearchDialog(
-                initialQuery = uiState.cleanSearchQuery.ifBlank { uiState.videoTitle },
-                onDismissRequest = onDismissWebSearchDialog,
-                onLaunchSearch = onLaunchWebSearch
-            )
-        }
-
-
-        // 10. Playback & Display Settings Sheet (SCR-010e)
-        if (uiState.isAdvancedSheetVisible && !isPipMode) {
-            var selectedTab by rememberSaveable { mutableIntStateOf(0) }
-            val playbackTabScrollState = rememberScrollState()
-            val pictureTabScrollState = rememberScrollState()
-            val chaptersTabScrollState = rememberScrollState()
-            val activeTabScrollState = when (selectedTab) {
-                0 -> playbackTabScrollState
-                1 -> pictureTabScrollState
-                else -> chaptersTabScrollState
-            }
-
-            ModalBottomSheet(
-                onDismissRequest = { onAdvancedSheetVisible(false) },
-                sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-                containerColor = ApturaColors.SurfaceElevated2
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .bottomSheetScrollInterceptor()
-                        .windowInsetsPadding(WindowInsets.navigationBars)
-                        .imePadding()
-                        .verticalScroll(activeTabScrollState)
-                        .padding(bottom = 24.dp)
-                        .padding(horizontal = 24.dp)
-                ) {
-                    PlayerSheetHeader(
-                        icon = Icons.Filled.Tune,
-                        title = "Playback tools",
-                        subtitle = "Speed, timer, loop, picture and more",
-                        onClose = { onAdvancedSheetVisible(false) },
-                        modifier = Modifier.padding(bottom = 14.dp)
-                    )
-
-                    val tabs = if (uiState.chapters.isNotEmpty()) {
-                        listOf(
-                            "Playback" to Icons.Filled.Tune,
-                            "Picture" to Icons.Filled.AspectRatio,
-                            "Chapters" to Icons.AutoMirrored.Filled.List
-                        )
-                    } else {
-                        listOf(
-                            "Playback" to Icons.Filled.Tune,
-                            "Picture" to Icons.Filled.AspectRatio
-                        )
-                    }
-
-                    PlayerSheetTabs(
-                        tabs = tabs,
-                        selectedIndex = selectedTab.coerceIn(0, tabs.size - 1),
-                        onSelect = { selectedTab = it }
-                    )
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    when (selectedTab) {
-                        0 -> {
-                            PlaybackToolsTab(
-                                uiState = uiState,
-                                onAudioOnlyChanged = onAudioOnlyChanged,
-                                onSkipSilenceChanged = onSkipSilenceChanged,
-                                onSpeedSelected = onSpeedSelected,
-                                onResetSpeedToDefault = onResetSpeedToDefault,
-                                onStartSleepTimer = onStartSleepTimer,
-                                onCancelSleepTimer = onCancelSleepTimer,
-                                onExtendSleepTimer = onExtendSleepTimer,
-                                onSleepAtEndOfVideo = onSleepAtEndOfVideo,
-                                onSetAbPointA = onSetAbPointA,
-                                onSetAbPointB = onSetAbPointB,
-                                onClearAbRepeat = onClearAbRepeat,
-                                onStepFrame = onStepFrame,
-                                onCaptureFrame = onCaptureFrame ?: defaultOnCaptureFrame,
-                                onAddBookmark = onAddBookmark,
-                                onSeekTo = { position ->
-                                    onScrubStart(position)
-                                    onScrubEnd()
-                                },
-                                onDeleteBookmark = onDeleteBookmark,
-                                onUpdateBookmarkNote = onUpdateBookmarkNote,
-                                onToggleStatsOverlay = onToggleStatsOverlay,
-                                onResetVideoPreferences = onResetVideoPreferences,
-                                positionProvider = positionProvider
-                            )
-                        }
-                        1 -> {
-                            PictureTab(
-                                uiState = uiState,
-                                brightness = brightnessLevel,
-                                onBrightnessChanged = { level -> windowBrightness.setTo(level)?.let { brightnessLevel = it } },
-                                onResizeModeSelected = onResizeModeSelected,
-                                onResetResizeModeToDefault = onResetResizeModeToDefault,
-                                onRotationChanged = onRotationChanged,
-                                onMirrorToggle = onMirrorToggle,
-                                onNightModeToggle = onNightModeToggle,
-                                onNightModeWarmthChanged = onNightModeWarmthChanged,
-                                onContrastChanged = onContrastChanged,
-                                onSaturationChanged = onSaturationChanged,
-                                onResetPictureAdjustment = onResetPictureAdjustment,
-                                onDecoderStrategyChanged = onDecoderStrategyChanged
-                            )
-                        }
-                        else -> {
-                            ChaptersTab(
-                                chapters = uiState.chapters,
-                                currentPositionProvider = { positionProvider().currentPositionMs },
-                                onSeekTo = { position ->
-                                    onScrubStart(position)
-                                    onScrubEnd()
-                                }
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        // 11. Compatibility Explainer Sheet (SCR-010h, FR-PLAY-003)
-        if (uiState.isWhyCompatibilitySheetVisible && !isPipMode) {
-            PlayerCompatibilityExplainerHost(
-                failedCodecName = uiState.failedCodecName,
-                failureReason = uiState.failureReason,
-                statsProvider = statsProvider,
-                currentStrategy = uiState.decoderStrategy,
-                onStrategySelected = onDecoderStrategyChanged,
-                onDismissRequest = { onDismissWhyCompatibilitySheet() }
-            )
-        }
-
-        // 12. Chapters Sheet (FEAT-10, FR-CTRL-011)
-        if (uiState.isChaptersSheetVisible && !isPipMode) {
-            ModalBottomSheet(
-                onDismissRequest = { onChaptersSheetVisible(false) },
-                sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-                containerColor = ApturaColors.SurfaceElevated1,
-                contentColor = ApturaColors.TextHighEmphasis,
-                dragHandle = null
-            ) {
-                ChaptersSheet(
-                    chapters = uiState.chapters,
-                    currentPositionProvider = { positionProvider().currentPositionMs },
-                    onChapterSelected = { chapter ->
-                        onScrubStart(chapter.startTimeMs)
-                        onScrubEnd()
-                        onChaptersSheetVisible(false)
-                    },
-                    onDismiss = { onChaptersSheetVisible(false) }
-                )
-            }
-        }
+        // 7..12. Modal Sheets & Up Next Overlay Host (SCR-010b..SCR-010h)
+        PlayerModalSheetsHost(
+            uiState = uiState,
+            isPipMode = isPipMode,
+            brightnessLevel = brightnessLevel,
+            onBrightnessLevelChange = { level -> windowBrightness.setTo(level)?.let { brightnessLevel = it } },
+            positionProvider = positionProvider,
+            statsProvider = statsProvider,
+            onPlayNextImmediately = onPlayNextImmediately,
+            onReplayCurrentItem = onReplayCurrentItem,
+            onCancelAutoAdvance = onCancelAutoAdvance,
+            onQueueSheetVisible = onQueueSheetVisible,
+            onJumpToQueueItem = onJumpToQueueItem,
+            onMoveQueueItem = onMoveQueueItem,
+            onRemoveQueueItem = onRemoveQueueItem,
+            onClearQueue = onClearQueue,
+            onPlayModeToggle = onPlayModeToggle,
+            onUndoClearQueue = onUndoClearQueue,
+            onSpeedSheetVisible = onSpeedSheetVisible,
+            onSpeedSelected = onSpeedSelected,
+            onResetSpeedToDefault = onResetSpeedToDefault,
+            onAudioSheetVisible = onAudioSheetVisible,
+            onAudioTrackSelected = onAudioTrackSelected,
+            onAudioDelayChanged = onAudioDelayChanged,
+            onApplyAudioDelayToAll = onApplyAudioDelayToAll,
+            onResetAudioDelayToDefault = onResetAudioDelayToDefault,
+            onEqualizerEnabledChanged = onEqualizerEnabledChanged,
+            onEqualizerPresetSelected = onEqualizerPresetSelected,
+            onEqualizerBandChanged = onEqualizerBandChanged,
+            onBassBoostChanged = onBassBoostChanged,
+            onVirtualizerChanged = onVirtualizerChanged,
+            onLoudnessBoostChanged = onLoudnessBoostChanged,
+            onSubtitleSheetVisible = onSubtitleSheetVisible,
+            onSubtitleTrackSelected = onSubtitleTrackSelected,
+            onSubtitleDelayChanged = onSubtitleDelayChanged,
+            onLaunchSubtitlePicker = { subtitlePickerLauncher.launch(arrayOf("*/*")) },
+            onRemoveExternalSubtitle = onRemoveExternalSubtitle,
+            onSubtitleFontSizeChanged = onSubtitleFontSizeChanged,
+            onSubtitleTextColorChanged = onSubtitleTextColorChanged,
+            onSubtitleBackgroundChanged = onSubtitleBackgroundChanged,
+            onSubtitleBackgroundOpacityChanged = onSubtitleBackgroundOpacityChanged,
+            onSubtitleBottomOffsetChanged = onSubtitleBottomOffsetChanged,
+            onSubtitleUseSystemStyleChanged = onSubtitleUseSystemStyleChanged,
+            onSubtitleEncodingChanged = onSubtitleEncodingChanged,
+            onSearchWebClick = onSearchWebClick,
+            onAttachRecentSubtitle = onAttachRecentSubtitle,
+            onDismissRecentSubtitle = onDismissRecentSubtitle,
+            onDismissWebSearchDialog = onDismissWebSearchDialog,
+            onLaunchWebSearch = onLaunchWebSearch,
+            onAdvancedSheetVisible = onAdvancedSheetVisible,
+            onAudioOnlyChanged = onAudioOnlyChanged,
+            onSkipSilenceChanged = onSkipSilenceChanged,
+            onStartSleepTimer = onStartSleepTimer,
+            onCancelSleepTimer = onCancelSleepTimer,
+            onExtendSleepTimer = onExtendSleepTimer,
+            onSleepAtEndOfVideo = onSleepAtEndOfVideo,
+            onSetAbPointA = onSetAbPointA,
+            onSetAbPointB = onSetAbPointB,
+            onClearAbRepeat = onClearAbRepeat,
+            onStepFrame = onStepFrame,
+            onCaptureFrame = onCaptureFrame ?: defaultOnCaptureFrame,
+            onAddBookmark = onAddBookmark,
+            onScrubStart = onScrubStart,
+            onScrubEnd = onScrubEnd,
+            onDeleteBookmark = onDeleteBookmark,
+            onUpdateBookmarkNote = onUpdateBookmarkNote,
+            onToggleStatsOverlay = onToggleStatsOverlay,
+            onResetVideoPreferences = onResetVideoPreferences,
+            onResizeModeSelected = onResizeModeSelected,
+            onResetResizeModeToDefault = onResetResizeModeToDefault,
+            onRotationChanged = onRotationChanged,
+            onMirrorToggle = onMirrorToggle,
+            onNightModeToggle = onNightModeToggle,
+            onNightModeWarmthChanged = onNightModeWarmthChanged,
+            onContrastChanged = onContrastChanged,
+            onSaturationChanged = onSaturationChanged,
+            onResetPictureAdjustment = onResetPictureAdjustment,
+            onDecoderStrategyChanged = onDecoderStrategyChanged,
+            onDismissWhyCompatibilitySheet = onDismissWhyCompatibilitySheet,
+            onChaptersSheetVisible = onChaptersSheetVisible
+        )
     }
     }
 }
@@ -2648,24 +2238,5 @@ private fun PlayerStatsOverlayHost(
         stats = statsProvider(),
         onCloseClick = onCloseClick,
         modifier = modifier
-    )
-}
-
-@Composable
-private fun PlayerCompatibilityExplainerHost(
-    failedCodecName: String?,
-    failureReason: String?,
-    statsProvider: () -> org.aptura.player.domain.model.PlaybackStatsInfo,
-    currentStrategy: Int,
-    onStrategySelected: (Int) -> Unit,
-    onDismissRequest: () -> Unit
-) {
-    CompatibilityExplainerSheet(
-        failedCodecName = failedCodecName,
-        failureReason = failureReason,
-        activeDecoderPath = statsProvider().decoderPath,
-        currentStrategy = currentStrategy,
-        onStrategySelected = onStrategySelected,
-        onDismissRequest = onDismissRequest
     )
 }
