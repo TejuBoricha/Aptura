@@ -1520,6 +1520,10 @@ class Media3PlaybackController(
             .build()
     }
 
+    override suspend fun setSkipSilenceEnabled(enabled: Boolean) {
+        (player as? ExoPlayer)?.skipSilenceEnabled = enabled
+    }
+
     fun releaseNow() {
         sleepTimer.close()
         positionTickerJob?.cancel()

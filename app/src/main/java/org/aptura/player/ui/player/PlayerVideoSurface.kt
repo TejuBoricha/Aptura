@@ -41,6 +41,8 @@ fun PlayerVideoSurface(
     isAudioOnly: Boolean,
     subtitleTextColorHex: String,
     subtitleBackgroundEnabled: Boolean,
+    subtitleBackgroundOpacityPercent: Int = 70,
+    subtitleBottomOffsetPercent: Int = 9,
     subtitleFontSizeSp: Int,
     subtitleUseSystemStyle: Boolean = true,
     isControlsVisible: Boolean = false,
@@ -138,7 +140,7 @@ fun PlayerVideoSurface(
                 val systemUserStyle = if (isSystemCaptionsActive) captioningManager.userStyle else null
                 val systemStyleSignature = captionStyleSignature(systemUserStyle)
 
-                val styleKey = "$captionConfigRevision|$subtitleUseSystemStyle|$isSystemCaptionsActive|$systemStyleSignature|$systemFontScale|$subtitleTextColorHex|$subtitleBackgroundEnabled|$subtitleFontSizeSp|$isControlsVisible"
+                val styleKey = "$captionConfigRevision|$subtitleUseSystemStyle|$isSystemCaptionsActive|$systemStyleSignature|$systemFontScale|$subtitleTextColorHex|$subtitleBackgroundEnabled|$subtitleBackgroundOpacityPercent|$subtitleBottomOffsetPercent|$subtitleFontSizeSp|$isControlsVisible"
                 if (playerView.tag != styleKey) {
                     playerView.tag = styleKey
                     val style: CaptionStyleCompat
@@ -156,11 +158,7 @@ fun PlayerVideoSurface(
                         } catch (_: Throwable) {
                             Color.WHITE
                         }
-                        val bgColor = if (subtitleBackgroundEnabled) {
-                            Color.argb(160, 0, 0, 0)
-                        } else {
-                            Color.TRANSPARENT
-                        }
+                        val bgColor = resolveSubtitleBoxColor(subtitleBackgroundEnabled, subtitleBackgroundOpacityPercent)
                         val edgeType = if (subtitleBackgroundEnabled) {
                             CaptionStyleCompat.EDGE_TYPE_NONE
                         } else {
@@ -172,7 +170,9 @@ fun PlayerVideoSurface(
                         setFixedTextSize(textSizeUnit, effectiveSize)
                         setStyle(style)
                         setApplyEmbeddedStyles(subtitleUseSystemStyle)
-                        setBottomPaddingFraction(if (isControlsVisible) 0.16f else 0.09f)
+                        setBottomPaddingFraction(
+                            resolveSubtitleBottomPaddingFraction(subtitleBottomOffsetPercent, isControlsVisible)
+                        )
                     }
                 }
 
@@ -193,6 +193,25 @@ fun PlayerVideoSurface(
  * chosen caption scale factor, so we pass `COMPLEX_UNIT_DIP` instead of `COMPLEX_UNIT_SP` to avoid multiplying
  * system `fontScale` twice (audit A11Y-8).
  */
+@VisibleForTesting
+internal fun resolveSubtitleBottomPaddingFraction(
+    bottomOffsetPercent: Int,
+    isControlsVisible: Boolean
+): Float {
+    val base = bottomOffsetPercent.coerceIn(2, 25) / 100f
+    return if (isControlsVisible) maxOf(base, 0.16f) else base
+}
+
+@VisibleForTesting
+internal fun resolveSubtitleBoxColor(
+    backgroundEnabled: Boolean,
+    opacityPercent: Int
+): Int {
+    if (!backgroundEnabled) return Color.TRANSPARENT
+    val alpha = (opacityPercent.coerceIn(25, 100) * 255) / 100
+    return Color.argb(alpha, 0, 0, 0)
+}
+
 @VisibleForTesting
 internal fun resolveCaptionTextSize(
     subtitleFontSizeSp: Int,

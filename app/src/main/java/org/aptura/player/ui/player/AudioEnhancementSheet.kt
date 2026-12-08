@@ -185,6 +185,7 @@ fun AudioEnhancementSheet(
                 )
                 2 -> SoundEffectsTab(
                     audioEnhancement = audioEnhancement,
+                    onEqualizerEnabledChanged = onEqualizerEnabledChanged,
                     onBassBoostChanged = onBassBoostChanged,
                     onVirtualizerChanged = onVirtualizerChanged,
                     onLoudnessBoostChanged = onLoudnessBoostChanged
@@ -546,6 +547,7 @@ private fun VerticalMixerFader(
 @Composable
 private fun SoundEffectsTab(
     audioEnhancement: AudioEnhancementState,
+    onEqualizerEnabledChanged: (Boolean) -> Unit,
     onBassBoostChanged: (Int) -> Unit,
     onVirtualizerChanged: (Int) -> Unit,
     onLoudnessBoostChanged: (Int) -> Unit
@@ -557,8 +559,17 @@ private fun SoundEffectsTab(
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(22.dp)
     ) {
-        // One slider per effect. Each card used to carry a slider *and* four preset buttons that set the same value.
+        // One slider per effect. When the master bypass switch on the Equalizer tab was turned off, expose a
+        // direct re-enable toggle here too and label saved non-zero sliders honestly as bypassed (audit SHT-11).
         SheetSection("Effects") {
+            if (!audioEnhancement.enabled) {
+                SheetSwitchRow(
+                    title = "Sound processing",
+                    subtitle = "Bypassed — turn on or move any slider below",
+                    checked = false,
+                    onCheckedChange = onEqualizerEnabledChanged
+                )
+            }
             SoundEffectRow(
                 title = "Bass boost",
                 subtitle = "More low end, best on headphones",
@@ -575,7 +586,7 @@ private fun SoundEffectsTab(
             )
             SoundEffectRow(
                 title = "Dialogue boost",
-                subtitle = "Lifts quiet voices and evens out loud scenes",
+                subtitle = "Lifts quiet voices and compresses loud peaks for night listening",
                 valuePercent = audioEnhancement.loudnessBoostPercent,
                 enabled = audioEnhancement.enabled,
                 onValueChanged = onLoudnessBoostChanged
@@ -592,10 +603,15 @@ private fun SoundEffectRow(
     enabled: Boolean = true,
     onValueChanged: (Int) -> Unit
 ) {
+    val label = when {
+        valuePercent <= 0 -> "Off"
+        enabled -> "$valuePercent%"
+        else -> "Bypassed ($valuePercent%)"
+    }
     SheetSliderRow(
         title = title,
         subtitle = subtitle,
-        valueText = if (enabled && valuePercent > 0) "$valuePercent%" else "Off",
+        valueText = label,
         value = valuePercent.toFloat(),
         onValueChange = { onValueChanged((it / 5f).roundToInt() * 5) },
         valueRange = 0f..100f

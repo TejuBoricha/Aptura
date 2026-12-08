@@ -286,6 +286,7 @@ class PlayerViewModel(
     private fun observePlaybackSettings() {
         val flow = playbackSettingsFlow ?: return
         viewModelScope.launch(dispatcher + errorHandler) {
+            var appliedSkipSilence: Boolean? = null
             flow.collect { settings ->
                 val prevDefaultSpeed = defaultPlaybackSpeed
                 defaultPlaybackSpeed = settings.defaultPlaybackSpeed
@@ -300,6 +301,8 @@ class PlayerViewModel(
                         subtitleFontSizeSp = settings.subtitleFontSizeSp,
                         subtitleTextColorHex = settings.subtitleTextColorHex,
                         subtitleBackgroundEnabled = settings.subtitleBackgroundEnabled,
+                        subtitleBackgroundOpacityPercent = settings.subtitleBackgroundOpacityPercent,
+                        subtitleBottomOffsetPercent = settings.subtitleBottomOffsetPercent,
                         subtitleUseSystemStyle = settings.subtitleUseSystemStyle,
                         subtitleEncoding = settings.subtitleEncoding,
                         swapSwipeGestures = settings.swapSwipeGestures,
@@ -308,11 +311,16 @@ class PlayerViewModel(
                         swipeToSeekEnabled = settings.swipeToSeekEnabled,
                         doubleTapToSeekEnabled = settings.doubleTapToSeekEnabled,
                         holdFor2xSpeedEnabled = settings.holdFor2xSpeedEnabled,
-                        matchVideoOrientation = settings.matchVideoOrientation
+                        matchVideoOrientation = settings.matchVideoOrientation,
+                        skipSilenceEnabled = settings.skipSilenceEnabled
                     )
                 }
                 if (!_uiState.value.speedOverridden && prevDefaultSpeed != defaultPlaybackSpeed) {
                     playbackController.setPlaybackSpeed(defaultPlaybackSpeed)
+                }
+                if (appliedSkipSilence != settings.skipSilenceEnabled) {
+                    appliedSkipSilence = settings.skipSilenceEnabled
+                    playbackController.setSkipSilenceEnabled(settings.skipSilenceEnabled)
                 }
                 playbackController.setPauseAtEndOfItems(settings.autoAdvanceCountdownSeconds != 0)
             }
@@ -693,6 +701,15 @@ class PlayerViewModel(
             playbackController.setVideoEnabled(!enabled)
         }
         if (enabled) autoHideJob?.cancel() else scheduleAutoHide()
+    }
+
+    /** Enables or disables Skip Silence on the active playback engine and persists the preference (FEAT-14). */
+    fun setSkipSilenceEnabled(enabled: Boolean) {
+        _uiState.update { it.copy(skipSilenceEnabled = enabled) }
+        viewModelScope.launch(dispatcher + errorHandler) {
+            playbackController.setSkipSilenceEnabled(enabled)
+            settingsRepository?.updateSkipSilenceEnabled(enabled)
+        }
     }
 
     private suspend fun startQueue(items: List<DomainMediaItem>, startIndex: Int, audioOnly: Boolean = false) {
@@ -1453,6 +1470,22 @@ class PlayerViewModel(
         _uiState.update { it.copy(subtitleBackgroundEnabled = enabled) }
         viewModelScope.launch(dispatcher + errorHandler) {
             settingsRepository?.updateSubtitleBackground(enabled)
+        }
+    }
+
+    fun setSubtitleBackgroundOpacityPercent(percent: Int) {
+        val clamped = percent.coerceIn(25, 100)
+        _uiState.update { it.copy(subtitleBackgroundOpacityPercent = clamped) }
+        viewModelScope.launch(dispatcher + errorHandler) {
+            settingsRepository?.updateSubtitleBackgroundOpacityPercent(clamped)
+        }
+    }
+
+    fun setSubtitleBottomOffsetPercent(percent: Int) {
+        val clamped = percent.coerceIn(2, 25)
+        _uiState.update { it.copy(subtitleBottomOffsetPercent = clamped) }
+        viewModelScope.launch(dispatcher + errorHandler) {
+            settingsRepository?.updateSubtitleBottomOffsetPercent(clamped)
         }
     }
 

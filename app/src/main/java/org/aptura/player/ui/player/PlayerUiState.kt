@@ -145,6 +145,8 @@ data class PlayerUiState(
     val subtitleFontSizeSp: Int = 18,
     val subtitleTextColorHex: String = "#FFFFFF",
     val subtitleBackgroundEnabled: Boolean = false,
+    val subtitleBackgroundOpacityPercent: Int = 70,
+    val subtitleBottomOffsetPercent: Int = 9,
     val subtitleUseSystemStyle: Boolean = true,
     val subtitleEncoding: String? = null,
     val bookmarks: List<org.aptura.player.domain.model.Bookmark> = emptyList(),
@@ -168,6 +170,8 @@ data class PlayerUiState(
     val seekStepMs: Long = 10_000L,
     /** Audio-only mode: video is not decoded or rendered; audio keeps playing. */
     val isAudioOnly: Boolean = false,
+    /** Skip silence: trims dead air and silent pauses during playback (FEAT-14). */
+    val skipSilenceEnabled: Boolean = false,
     val swapSwipeGestures: Boolean = false,
     val volumeGestureEnabled: Boolean = true,
     val brightnessGestureEnabled: Boolean = true,

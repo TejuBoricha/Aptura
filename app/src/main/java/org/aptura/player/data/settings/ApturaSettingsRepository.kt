@@ -70,6 +70,9 @@ internal object PreferencesKeys {
     val DOUBLE_TAP_TO_SEEK_ENABLED = booleanPreferencesKey("double_tap_to_seek_enabled")
     val HOLD_FOR_2X_SPEED_ENABLED = booleanPreferencesKey("hold_for_2x_speed_enabled")
     val MATCH_VIDEO_ORIENTATION = booleanPreferencesKey("match_video_orientation")
+    val SKIP_SILENCE_ENABLED = booleanPreferencesKey("skip_silence_enabled")
+    val SUBTITLE_BOTTOM_OFFSET_PERCENT = intPreferencesKey("subtitle_bottom_offset_percent")
+    val SUBTITLE_BACKGROUND_OPACITY_PERCENT = intPreferencesKey("subtitle_background_opacity_percent")
 }
 
 /**
@@ -134,6 +137,10 @@ data class ApturaSettings(
     val subtitleFontSizeSp: Int = 18,
     val subtitleTextColorHex: String = "#FFFFFF",
     val subtitleBackgroundEnabled: Boolean = false,
+    /** Opacity of the subtitle backdrop box when [subtitleBackgroundEnabled] is true (25..100%) (FEAT-08). */
+    val subtitleBackgroundOpacityPercent: Int = DEFAULT_SUBTITLE_BACKGROUND_OPACITY_PERCENT,
+    /** Vertical offset of subtitles from the bottom edge of the video frame (2..25%) (FEAT-08). */
+    val subtitleBottomOffsetPercent: Int = DEFAULT_SUBTITLE_BOTTOM_OFFSET_PERCENT,
     /** When enabled, follows system caption styles and font scale set in Android accessibility settings (audit A11Y-05). */
     val subtitleUseSystemStyle: Boolean = true,
     /** Override character encoding for subtitle files, or null for auto-detect (PROD-G12). */
@@ -167,10 +174,14 @@ data class ApturaSettings(
     /** Enables press-and-hold during playback to temporarily accelerate to 2x speed (FR-CTRL-005). */
     val holdFor2xSpeedEnabled: Boolean = true,
     /** When true, automatically orients the player window to match the video aspect ratio (FEAT-06, FR-CTRL-008). */
-    val matchVideoOrientation: Boolean = true
+    val matchVideoOrientation: Boolean = true,
+    /** When true, trims silent pauses and dead air during playback (FEAT-14). */
+    val skipSilenceEnabled: Boolean = false
 ) {
     companion object {
         const val DEFAULT_SEEK_DELTA_SECONDS = 10
+        const val DEFAULT_SUBTITLE_BOTTOM_OFFSET_PERCENT = 9
+        const val DEFAULT_SUBTITLE_BACKGROUND_OPACITY_PERCENT = 70
     }
 }
 
@@ -213,6 +224,10 @@ class ApturaSettingsRepository(private val context: Context) : AudioEffectsStore
                 subtitleFontSizeSp = preferences[PreferencesKeys.SUBTITLE_FONT_SIZE_SP] ?: 18,
                 subtitleTextColorHex = preferences[PreferencesKeys.SUBTITLE_TEXT_COLOR_HEX] ?: "#FFFFFF",
                 subtitleBackgroundEnabled = preferences[PreferencesKeys.SUBTITLE_BACKGROUND_ENABLED] ?: false,
+                subtitleBackgroundOpacityPercent = (preferences[PreferencesKeys.SUBTITLE_BACKGROUND_OPACITY_PERCENT]
+                    ?: ApturaSettings.DEFAULT_SUBTITLE_BACKGROUND_OPACITY_PERCENT).coerceIn(25, 100),
+                subtitleBottomOffsetPercent = (preferences[PreferencesKeys.SUBTITLE_BOTTOM_OFFSET_PERCENT]
+                    ?: ApturaSettings.DEFAULT_SUBTITLE_BOTTOM_OFFSET_PERCENT).coerceIn(2, 25),
                 subtitleUseSystemStyle = preferences[PreferencesKeys.SUBTITLE_USE_SYSTEM_STYLE] ?: true,
                 subtitleEncoding = preferences[PreferencesKeys.SUBTITLE_ENCODING],
                 defaultDecoderStrategy = preferences[PreferencesKeys.DEFAULT_DECODER_STRATEGY] ?: 0,
@@ -243,7 +258,8 @@ class ApturaSettingsRepository(private val context: Context) : AudioEffectsStore
                 swipeToSeekEnabled = preferences[PreferencesKeys.SWIPE_TO_SEEK_ENABLED] ?: true,
                 doubleTapToSeekEnabled = preferences[PreferencesKeys.DOUBLE_TAP_TO_SEEK_ENABLED] ?: true,
                 holdFor2xSpeedEnabled = preferences[PreferencesKeys.HOLD_FOR_2X_SPEED_ENABLED] ?: true,
-                matchVideoOrientation = preferences[PreferencesKeys.MATCH_VIDEO_ORIENTATION] ?: true
+                matchVideoOrientation = preferences[PreferencesKeys.MATCH_VIDEO_ORIENTATION] ?: true,
+                skipSilenceEnabled = preferences[PreferencesKeys.SKIP_SILENCE_ENABLED] ?: false
             )
         }
 
@@ -346,6 +362,13 @@ class ApturaSettingsRepository(private val context: Context) : AudioEffectsStore
             preferences[PreferencesKeys.DOUBLE_TAP_TO_SEEK_ENABLED] = true
             preferences[PreferencesKeys.HOLD_FOR_2X_SPEED_ENABLED] = true
             preferences[PreferencesKeys.MATCH_VIDEO_ORIENTATION] = true
+            preferences[PreferencesKeys.SKIP_SILENCE_ENABLED] = false
+        }
+    }
+
+    suspend fun updateSkipSilenceEnabled(enabled: Boolean) {
+        context.dataStore.edit { preferences ->
+            preferences[PreferencesKeys.SKIP_SILENCE_ENABLED] = enabled
         }
     }
 
@@ -406,6 +429,18 @@ class ApturaSettingsRepository(private val context: Context) : AudioEffectsStore
     suspend fun updateSubtitleBackground(enabled: Boolean) {
         context.dataStore.edit { preferences ->
             preferences[PreferencesKeys.SUBTITLE_BACKGROUND_ENABLED] = enabled
+        }
+    }
+
+    suspend fun updateSubtitleBackgroundOpacityPercent(percent: Int) {
+        context.dataStore.edit { preferences ->
+            preferences[PreferencesKeys.SUBTITLE_BACKGROUND_OPACITY_PERCENT] = percent.coerceIn(25, 100)
+        }
+    }
+
+    suspend fun updateSubtitleBottomOffsetPercent(percent: Int) {
+        context.dataStore.edit { preferences ->
+            preferences[PreferencesKeys.SUBTITLE_BOTTOM_OFFSET_PERCENT] = percent.coerceIn(2, 25)
         }
     }
 

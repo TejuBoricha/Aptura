@@ -60,6 +60,8 @@ object ApturaBackupCoordinator {
             put("subtitleFontSizeSp", settings.subtitleFontSizeSp)
             put("subtitleTextColorHex", settings.subtitleTextColorHex)
             put("subtitleBackgroundEnabled", settings.subtitleBackgroundEnabled)
+            put("subtitleBackgroundOpacityPercent", settings.subtitleBackgroundOpacityPercent)
+            put("subtitleBottomOffsetPercent", settings.subtitleBottomOffsetPercent)
             put("subtitleUseSystemStyle", settings.subtitleUseSystemStyle)
             settings.subtitleEncoding?.let { put("subtitleEncoding", it) }
             put("defaultDecoderStrategy", settings.defaultDecoderStrategy)
@@ -77,6 +79,7 @@ object ApturaBackupCoordinator {
             put("doubleTapToSeekEnabled", settings.doubleTapToSeekEnabled)
             put("holdFor2xSpeedEnabled", settings.holdFor2xSpeedEnabled)
             put("matchVideoOrientation", settings.matchVideoOrientation)
+            put("skipSilenceEnabled", settings.skipSilenceEnabled)
             val safArray = JSONArray()
             settings.persistedSafFolders.forEach { safArray.put(it) }
             put("persistedSafFolders", safArray)
@@ -195,6 +198,12 @@ object ApturaBackupCoordinator {
             if (s.has("subtitleBackgroundEnabled")) {
                 settingsRepo.updateSubtitleBackground(s.getBoolean("subtitleBackgroundEnabled"))
             }
+            if (s.has("subtitleBackgroundOpacityPercent")) {
+                settingsRepo.updateSubtitleBackgroundOpacityPercent(s.getInt("subtitleBackgroundOpacityPercent"))
+            }
+            if (s.has("subtitleBottomOffsetPercent")) {
+                settingsRepo.updateSubtitleBottomOffsetPercent(s.getInt("subtitleBottomOffsetPercent"))
+            }
             if (s.has("subtitleUseSystemStyle")) {
                 settingsRepo.updateSubtitleUseSystemStyle(s.getBoolean("subtitleUseSystemStyle"))
             }
@@ -230,6 +239,9 @@ object ApturaBackupCoordinator {
             }
             if (s.has("matchVideoOrientation")) {
                 settingsRepo.updateMatchVideoOrientation(s.getBoolean("matchVideoOrientation"))
+            }
+            if (s.has("skipSilenceEnabled")) {
+                settingsRepo.updateSkipSilenceEnabled(s.getBoolean("skipSilenceEnabled"))
             }
             settingsRestored = true
         }

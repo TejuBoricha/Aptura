@@ -81,6 +81,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
 import org.aptura.player.core.media.MediaLanguageLabels
 import org.aptura.player.theme.ApturaColors
 import org.aptura.player.theme.ApturaTypography
@@ -112,6 +113,8 @@ fun SubtitleSheet(
     onSubtitleFontSizeChanged: (Int) -> Unit,
     onSubtitleTextColorChanged: (String) -> Unit,
     onSubtitleBackgroundChanged: (Boolean) -> Unit,
+    onSubtitleBackgroundOpacityChanged: (Int) -> Unit = {},
+    onSubtitleBottomOffsetChanged: (Int) -> Unit = {},
     onSubtitleUseSystemStyleChanged: (Boolean) -> Unit = {},
     onSubtitleEncodingChanged: (String?) -> Unit = {},
     onSearchWebClick: () -> Unit = {},
@@ -200,9 +203,13 @@ fun SubtitleSheet(
                         fontSizeSp = uiState.subtitleFontSizeSp,
                         textColorHex = uiState.subtitleTextColorHex,
                         backgroundEnabled = uiState.subtitleBackgroundEnabled,
+                        backgroundOpacityPercent = uiState.subtitleBackgroundOpacityPercent,
+                        bottomOffsetPercent = uiState.subtitleBottomOffsetPercent,
                         onFontSizeChanged = onSubtitleFontSizeChanged,
                         onTextColorChanged = onSubtitleTextColorChanged,
-                        onBackgroundChanged = onSubtitleBackgroundChanged
+                        onBackgroundChanged = onSubtitleBackgroundChanged,
+                        onBackgroundOpacityChanged = onSubtitleBackgroundOpacityChanged,
+                        onBottomOffsetChanged = onSubtitleBottomOffsetChanged
                     )
                 }
             }
@@ -759,9 +766,13 @@ private fun SubtitleStyleTab(
     fontSizeSp: Int,
     textColorHex: String,
     backgroundEnabled: Boolean,
+    backgroundOpacityPercent: Int = 70,
+    bottomOffsetPercent: Int = 9,
     onFontSizeChanged: (Int) -> Unit,
     onTextColorChanged: (String) -> Unit,
-    onBackgroundChanged: (Boolean) -> Unit
+    onBackgroundChanged: (Boolean) -> Unit,
+    onBackgroundOpacityChanged: (Int) -> Unit = {},
+    onBottomOffsetChanged: (Int) -> Unit = {}
 ) {
     val haptic = LocalHapticFeedback.current
     val previewTextColor = remember(textColorHex) {
@@ -771,6 +782,8 @@ private fun SubtitleStyleTab(
             Color.White
         }
     }
+    val previewBottomPadding = (bottomOffsetPercent.coerceIn(2, 25) * 1.8f).dp
+    val previewBoxAlpha = (backgroundOpacityPercent.coerceIn(25, 100) / 100f)
 
     Column(verticalArrangement = Arrangement.spacedBy(22.dp)) {
         // A frame-like preview: the subtitle sits where it will on the video, over a picture-like gradient.
@@ -788,12 +801,12 @@ private fun SubtitleStyleTab(
         ) {
             Box(
                 modifier = Modifier
-                    .padding(bottom = 18.dp, start = 16.dp, end = 16.dp)
+                    .padding(bottom = previewBottomPadding, start = 16.dp, end = 16.dp)
                     .then(
                         if (backgroundEnabled) {
                             Modifier
                                 .clip(RoundedCornerShape(4.dp))
-                                .background(Color.Black.copy(alpha = 0.72f))
+                                .background(Color.Black.copy(alpha = previewBoxAlpha))
                                 .padding(horizontal = 10.dp, vertical = 4.dp)
                         } else {
                             Modifier
@@ -897,6 +910,31 @@ private fun SubtitleStyleTab(
                 selectedIndex = if (backgroundEnabled) 1 else 0,
                 onSelect = { if (!useSystemStyle) onBackgroundChanged(it == 1) },
                 label = "Subtitle background"
+            )
+            if (backgroundEnabled) {
+                SheetSliderRow(
+                    title = "Box opacity",
+                    subtitle = "How solid the backdrop sits behind text",
+                    valueText = "${backgroundOpacityPercent.coerceIn(25, 100)}%",
+                    value = backgroundOpacityPercent.coerceIn(25, 100).toFloat(),
+                    onValueChange = { raw ->
+                        if (!useSystemStyle) {
+                            onBackgroundOpacityChanged(((raw / 5f).roundToInt() * 5).coerceIn(25, 100))
+                        }
+                    },
+                    valueRange = 25f..100f
+                )
+            }
+        }
+
+        SheetSection("Position") {
+            SheetSliderRow(
+                title = "Bottom offset",
+                subtitle = "Raise captions to clear burned-in text or letterbox bars",
+                valueText = "${bottomOffsetPercent.coerceIn(2, 25)}%",
+                value = bottomOffsetPercent.coerceIn(2, 25).toFloat(),
+                onValueChange = { raw -> onBottomOffsetChanged(raw.roundToInt().coerceIn(2, 25)) },
+                valueRange = 2f..25f
             )
         }
 

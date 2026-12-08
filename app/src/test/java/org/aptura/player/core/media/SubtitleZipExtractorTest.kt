@@ -277,4 +277,57 @@ class SubtitleZipExtractorTest {
         assertEquals("film.eng.srt", success.entryName)
         assertEquals("English content", success.extractedFile.readText())
     }
+
+    @Test
+    fun zipBombPlacedAfterAnEnglishFirstEntry_isStillCaughtAndRefused() {
+        // Regression for SEC-02 + SHT-10: scanning used to `break` as soon as an English entry matched,
+        // allowing trailing entries to exceed MAX_TOTAL_BYTES without being checked.
+        val oversizedTrailing = SubtitleZipExtractor.MAX_TOTAL_BYTES + 4096L
+        val result = SubtitleZipExtractor.extractSubtitleFromStream(
+            context,
+            zeroFilledZip(listOf("bait.en.srt" to 64L, "bomb.bin" to oversizedTrailing))
+        )
+
+        assertTrue("Trailing bomb past MAX_TOTAL_BYTES must be refused: $result", result is ZipExtractionResult.Failure)
+        assertEquals("Refused archive must leave nothing on disk", emptyList<File>(), filesUnderRoot())
+    }
+
+    @Test
+    fun emptyZeroByteEnglishEntry_neverDisplacesValidSubtitle() {
+        val zipStream = createZipStream(
+            linkedMapOf(
+                "movie.en.srt" to "",
+                "movie.srt" to "1\n00:00:01,000 --> 00:00:03,000\nReal subtitle"
+            )
+        )
+        val result = SubtitleZipExtractor.extractSubtitleFromStream(context, zipStream)
+
+        assertTrue(result is ZipExtractionResult.Success)
+        val success = result as ZipExtractionResult.Success
+        assertEquals("movie.srt", success.entryName)
+        assertTrue(success.extractedFile.readText().contains("Real subtitle"))
+    }
+
+    @Test
+    fun seasonPackZip_matchesRequestedEpisodeAndPreferredLocale() {
+        val zipStream = createZipStream(
+            linkedMapOf(
+                "Show.S01E01.en.srt" to "Episode 1 EN",
+                "Show.S01E02.en.srt" to "Episode 2 EN",
+                "Show.S01E03.fr.srt" to "Episode 3 FR",
+                "Show.S01E03.es.srt" to "Episode 3 ES",
+                "Show.S01E03.en.srt" to "Episode 3 EN"
+            )
+        )
+
+        val spanishResult = SubtitleZipExtractor.extractSubtitleFromStream(
+            context = context,
+            inputStream = zipStream,
+            preferredVideoTitle = "Show.S01E03.1080p.WEB-DL.mkv",
+            preferredLanguage = "es-MX"
+        ) as ZipExtractionResult.Success
+
+        assertEquals("Show.S01E03.es.srt", spanishResult.entryName)
+        assertEquals("Episode 3 ES", spanishResult.extractedFile.readText())
+    }
 }

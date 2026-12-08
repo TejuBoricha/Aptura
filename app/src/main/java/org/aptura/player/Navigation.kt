@@ -945,6 +945,9 @@ private fun AppNavHost(
                     onUpdateBackgroundAudio = { bg ->
                         coroutineScope.launch { settingsRepository.updateBackgroundAudioEnabled(bg) }
                     },
+                    onUpdateSkipSilence = { enabled ->
+                        coroutineScope.launch { settingsRepository.updateSkipSilenceEnabled(enabled) }
+                    },
                     onUpdateAutoAdvanceCountdown = { cd ->
                         coroutineScope.launch { settingsRepository.updateAutoAdvanceCountdown(cd) }
                     },
@@ -1163,6 +1166,8 @@ private fun AppNavHost(
                             onSubtitleFontSizeChanged = playerViewModel::setSubtitleFontSize,
                             onSubtitleTextColorChanged = playerViewModel::setSubtitleTextColor,
                             onSubtitleBackgroundChanged = playerViewModel::setSubtitleBackgroundEnabled,
+                            onSubtitleBackgroundOpacityChanged = playerViewModel::setSubtitleBackgroundOpacityPercent,
+                            onSubtitleBottomOffsetChanged = playerViewModel::setSubtitleBottomOffsetPercent,
                             onSubtitleUseSystemStyleChanged = playerViewModel::setSubtitleUseSystemStyle,
                             onSubtitleEncodingChanged = playerViewModel::setSubtitleEncoding,
                             onAddBookmark = playerViewModel::addBookmark,
@@ -1208,6 +1213,7 @@ private fun AppNavHost(
                             onDismissWhyCompatibilitySheet = { playerViewModel.setWhyCompatibilitySheetVisible(false) },
                             onResetVideoPreferences = playerViewModel::resetVideoPreferences,
                             onAudioOnlyChanged = playerViewModel::setAudioOnly,
+                            onSkipSilenceChanged = playerViewModel::setSkipSilenceEnabled,
                             onSeekToPreviousChapter = playerViewModel::seekToPreviousChapter,
                             onSeekToNextChapter = playerViewModel::seekToNextChapter,
                             onChaptersSheetVisible = playerViewModel::setChaptersSheetVisible,

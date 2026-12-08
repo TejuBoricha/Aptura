@@ -279,4 +279,39 @@ class SubtitleImportCoordinatorTest {
 
         assertEquals(expectedCharset, receivedCharset)
     }
+
+    @Test
+    fun importSubtitle_withRealValidator_convertsMicroDvdSubAndRejectsNonMicroDvdSub() = runTest {
+        val validSub = File(context.cacheDir, "movie_microdvd.sub").apply {
+            writeText("{1}{1}25.000\n{25}{75}First MicroDVD cue\n{100}{150}Second cue\n")
+        }
+        val invalidSub = File(context.cacheDir, "not_microdvd.sub").apply {
+            writeText("[INFORMATION]\nTITLE=Unsupported SubViewer Header without cues\n")
+        }
+
+        val coordinator = DefaultSubtitleImportCoordinator()
+
+        var validSelectedUri: Uri? = null
+        val validRes = coordinator.importSubtitle(
+            context = context,
+            uri = Uri.fromFile(validSub),
+            onExternalSubtitleSelected = { u, _, _ -> validSelectedUri = u },
+            showToast = { _, _ -> },
+            performHaptic = { }
+        )
+        assertTrue("Valid MicroDVD .sub must convert and succeed: $validRes", validRes is SubtitleValidationResult.Valid)
+        val convertedText = File(validSelectedUri!!.path!!).readText()
+        assertTrue("Converted file must contain SubRip cue arrows: $convertedText", convertedText.contains("-->"))
+
+        var invalidSelected = false
+        val invalidRes = coordinator.importSubtitle(
+            context = context,
+            uri = Uri.fromFile(invalidSub),
+            onExternalSubtitleSelected = { _, _, _ -> invalidSelected = true },
+            showToast = { _, _ -> },
+            performHaptic = { }
+        )
+        assertTrue("Non-MicroDVD .sub must fail validation loudly", invalidRes is SubtitleValidationResult.Invalid)
+        assertFalse(invalidSelected)
+    }
 }

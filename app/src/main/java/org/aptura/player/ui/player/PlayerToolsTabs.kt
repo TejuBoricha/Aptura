@@ -58,6 +58,7 @@ import org.aptura.player.ui.settings.SegmentedPicker
 internal fun PlaybackToolsTab(
     uiState: PlayerUiState,
     onAudioOnlyChanged: (Boolean) -> Unit,
+    onSkipSilenceChanged: (Boolean) -> Unit = {},
     onSpeedSelected: (Float) -> Unit,
     onResetSpeedToDefault: () -> Unit = {},
     onStartSleepTimer: (Int) -> Unit,
@@ -113,6 +114,12 @@ internal fun PlaybackToolsTab(
                 subtitle = "Turn the picture off and keep listening",
                 checked = uiState.isAudioOnly,
                 onCheckedChange = onAudioOnlyChanged
+            )
+            SheetSwitchRow(
+                title = "Skip silence",
+                subtitle = "Fast-forward past quiet pauses in lectures and talks",
+                checked = uiState.skipSilenceEnabled,
+                onCheckedChange = onSkipSilenceChanged
             )
         }
 

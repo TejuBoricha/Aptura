@@ -204,4 +204,53 @@ class SubtitleSystemStyleTest {
 
         assertEquals(0, selectedTrackIndex)
     }
+
+    @Test
+    fun subtitleStyleHelpers_resolveBottomPaddingAndBoxOpacityAccurately() {
+        // Controls hidden: uses configured bottom offset clamped to 2..25%
+        assertEquals(0.09f, resolveSubtitleBottomPaddingFraction(bottomOffsetPercent = 9, isControlsVisible = false), 0.001f)
+        assertEquals(0.22f, resolveSubtitleBottomPaddingFraction(bottomOffsetPercent = 22, isControlsVisible = false), 0.001f)
+        assertEquals(0.02f, resolveSubtitleBottomPaddingFraction(bottomOffsetPercent = -5, isControlsVisible = false), 0.001f)
+
+        // Controls visible: never drops below 16% HUD clearance, but respects higher custom offsets (e.g. 22%)
+        assertEquals(0.16f, resolveSubtitleBottomPaddingFraction(bottomOffsetPercent = 9, isControlsVisible = true), 0.001f)
+        assertEquals(0.22f, resolveSubtitleBottomPaddingFraction(bottomOffsetPercent = 22, isControlsVisible = true), 0.001f)
+
+        // Box color alpha scales from 25%..100% when enabled, transparent when disabled
+        assertEquals(android.graphics.Color.TRANSPARENT, resolveSubtitleBoxColor(backgroundEnabled = false, opacityPercent = 80))
+        assertEquals(255, android.graphics.Color.alpha(resolveSubtitleBoxColor(backgroundEnabled = true, opacityPercent = 100)))
+        assertEquals(127, android.graphics.Color.alpha(resolveSubtitleBoxColor(backgroundEnabled = true, opacityPercent = 50)))
+    }
+
+    @Test
+    fun subtitleSheet_rendersPositionAndBoxOpacitySliders() {
+        composeRule.setContent {
+            ApturaTheme {
+                SubtitleSheet(
+                    uiState = PlayerUiState(
+                        activeSheet = PlayerSheet.Subtitle,
+                        subtitleUseSystemStyle = false,
+                        subtitleBackgroundEnabled = true,
+                        subtitleBackgroundOpacityPercent = 85,
+                        subtitleBottomOffsetPercent = 14
+                    ),
+                    onDismissRequest = {},
+                    onSubtitleTrackSelected = {},
+                    onSubtitleDelayChanged = {},
+                    onImportSubtitleClick = {},
+                    onSubtitleFontSizeChanged = {},
+                    onSubtitleTextColorChanged = {},
+                    onSubtitleBackgroundChanged = {},
+                    initialTab = 2
+                )
+            }
+        }
+
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Box opacity").assertExists()
+        composeRule.onNodeWithText("85%").assertExists()
+        composeRule.onNodeWithText("Bottom offset").assertExists()
+        composeRule.onNodeWithText("14%").assertExists()
+    }
 }
