@@ -84,7 +84,10 @@ class MediaLibraryViewModel(
                 _selectedFolder
             ) { folders, videos, selected ->
                 val availableFolders = if (folders.isNotEmpty()) folders else videos.map { it.folderPath }.distinct()
-                if (availableFolders.isNotEmpty() && selected != null && selected !in availableFolders) {
+                val hasFavorites = videos.any { it.isFavorite }
+                if (selected == FAVORITES_COLLECTION_KEY) {
+                    if (!hasFavorites) _selectedFolder.value = null
+                } else if (availableFolders.isNotEmpty() && selected != null && selected !in availableFolders) {
                     _selectedFolder.value = null
                 }
             }.collect()
@@ -154,11 +157,21 @@ class MediaLibraryViewModel(
     ) { allVideos: List<DomainMediaItem>, folders: List<String>, filter: FilterState ->
         val currentFolder = filter.folder
         val allAvailableFolders = if (folders.isNotEmpty()) folders else allVideos.map { it.folderPath }.distinct()
-        val effectiveFolder = if (allAvailableFolders.isNotEmpty() && currentFolder != null && currentFolder !in allAvailableFolders) {
-            _selectedFolder.value = null
-            null
-        } else {
-            currentFolder
+        val totalFavorites = allVideos.count { it.isFavorite }
+        val effectiveFolder = when {
+            currentFolder == FAVORITES_COLLECTION_KEY -> {
+                if (totalFavorites == 0) {
+                    _selectedFolder.value = null
+                    null
+                } else {
+                    FAVORITES_COLLECTION_KEY
+                }
+            }
+            allAvailableFolders.isNotEmpty() && currentFolder != null && currentFolder !in allAvailableFolders -> {
+                _selectedFolder.value = null
+                null
+            }
+            else -> currentFolder
         }
 
         if (allVideos.isEmpty() && filter.query.isBlank() && effectiveFolder == null) {
@@ -176,8 +189,10 @@ class MediaLibraryViewModel(
         } else {
             var filtered = allVideos
 
-            // Apply folder filter
-            if (effectiveFolder != null) {
+            // Apply folder or virtual Favorites collection filter
+            if (effectiveFolder == FAVORITES_COLLECTION_KEY) {
+                filtered = filtered.filter { it.isFavorite }
+            } else if (effectiveFolder != null) {
                 filtered = filtered.filter { it.folderPath == effectiveFolder }
             }
 
@@ -220,6 +235,7 @@ class MediaLibraryViewModel(
                     libraryVideoCount = allVideos.size,
                     libraryDurationMs = allVideos.sumOf { it.durationMs },
                     librarySizeBytes = allVideos.sumOf { it.sizeBytes },
+                    favoriteCount = totalFavorites,
                     folderCounts = allVideos.groupingBy { it.folderPath }.eachCount(),
                     folderSummaries = allVideos.summarizeFolders()
                 )
@@ -299,6 +315,13 @@ class MediaLibraryViewModel(
     fun unhideVideo(uri: String) {
         viewModelScope.launch(dispatcher + errorHandler) {
             mediaRepository.unhideVideo(uri)
+        }
+    }
+
+    /** Marks or unmarks a video as a favorite in the library (FEAT-12). */
+    fun setVideoFavorite(uri: String, isFavorite: Boolean) {
+        viewModelScope.launch(dispatcher + errorHandler) {
+            mediaRepository.setVideoFavorite(uri, isFavorite)
         }
     }
 
@@ -424,6 +447,7 @@ class MediaLibraryViewModel(
             progressFraction = progress,
             isCompleted = isCompleted,
             isMissing = isMissing,
+            isFavorite = isFavorite,
             rawItem = this
         )
     }

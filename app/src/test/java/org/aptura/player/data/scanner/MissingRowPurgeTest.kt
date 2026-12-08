@@ -46,7 +46,8 @@ class MissingRowPurgeTest {
             "audioDelayMs" to base.copy(audioDelayMs = -200L),
             "subtitleDelayMs" to base.copy(subtitleDelayMs = 300L),
             "customTitle" to base.copy(customTitle = "My title"),
-            "isHidden" to base.copy(isHidden = true)
+            "isHidden" to base.copy(isHidden = true),
+            "isFavorite" to base.copy(isFavorite = true)
         )
         for ((column, row) in cases) {
             assertTrue("$column must count as the person's data", row.hasUserData())
@@ -81,7 +82,7 @@ class MissingRowPurgeTest {
         val userOwned = setOf(
             "playbackPositionMs", "isCompleted", "lastPlayedTimestamp", "resizeMode", "resizeModeOverridden",
             "playbackSpeed", "speedOverridden", "decoderStrategy", "decoderOverridden", "audioDelayMs",
-            "audioDelayOverridden", "subtitleDelayMs", "customTitle", "isHidden"
+            "audioDelayOverridden", "subtitleDelayMs", "customTitle", "isHidden", "isFavorite"
         )
         val declared = MediaItemEntity::class.java.declaredFields
             .filter { !it.isSynthetic && !Modifier.isStatic(it.modifiers) }

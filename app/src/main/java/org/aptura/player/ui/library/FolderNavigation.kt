@@ -109,11 +109,18 @@ internal fun FolderStrip(
     onBrowseFolders: () -> Unit,
     onAddFolder: () -> Unit,
     modifier: Modifier = Modifier,
+    favoriteCount: Int = 0,
     horizontalPadding: androidx.compose.ui.unit.Dp = 16.dp
 ) {
     val listState = rememberLazyListState()
-    // Index 0 is "All videos"; the folders follow.
-    val selectedIndex = if (selectedFolder == null) 0 else folders.indexOf(selectedFolder).takeIf { it >= 0 }?.plus(1)
+    val showFavorites = favoriteCount > 0 || selectedFolder == FAVORITES_COLLECTION_KEY
+    val folderOffset = if (showFavorites) 2 else 1
+    // Index 0 is "All videos"; optional index 1 is "Favorites"; the folders follow.
+    val selectedIndex = when (selectedFolder) {
+        null -> 0
+        FAVORITES_COLLECTION_KEY -> if (showFavorites) 1 else null
+        else -> folders.indexOf(selectedFolder).takeIf { it >= 0 }?.plus(folderOffset)
+    }
     LaunchedEffect(selectedIndex) {
         if (selectedIndex != null) listState.centerOn(selectedIndex)
     }
@@ -148,6 +155,16 @@ internal fun FolderStrip(
                         selected = selectedFolder == null,
                         onClick = { onFolderSelected(null) }
                     )
+                }
+                if (showFavorites) {
+                    item(key = "favorites", contentType = "folder_chip") {
+                        FolderFilterChip(
+                            label = "Favorites",
+                            count = favoriteCount,
+                            selected = selectedFolder == FAVORITES_COLLECTION_KEY,
+                            onClick = { onFolderSelected(FAVORITES_COLLECTION_KEY) }
+                        )
+                    }
                 }
                 items(folders, key = { it }, contentType = { "folder_chip" }) { folder ->
                     FolderFilterChip(

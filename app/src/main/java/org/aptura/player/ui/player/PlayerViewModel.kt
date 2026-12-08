@@ -311,6 +311,7 @@ class PlayerViewModel(
                         swipeToSeekEnabled = settings.swipeToSeekEnabled,
                         doubleTapToSeekEnabled = settings.doubleTapToSeekEnabled,
                         holdFor2xSpeedEnabled = settings.holdFor2xSpeedEnabled,
+                        holdToUnlockEnabled = settings.holdToUnlockEnabled,
                         matchVideoOrientation = settings.matchVideoOrientation,
                         skipSilenceEnabled = settings.skipSilenceEnabled
                     )
@@ -1141,6 +1142,7 @@ class PlayerViewModel(
     fun setAccessibilityControlsPolicy(keepVisible: Boolean, autoHideDelayMs: Long) {
         keepControlsVisible = keepVisible
         this.autoHideDelayMs = autoHideDelayMs.coerceAtLeast(AUTO_HIDE_DELAY_MS)
+        _uiState.update { it.copy(isTouchExplorationActive = keepVisible) }
         if (keepVisible) {
             if (!_uiState.value.isLocked) showControls()
         } else {

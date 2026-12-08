@@ -4,6 +4,9 @@ import androidx.compose.runtime.Immutable
 import org.aptura.player.domain.model.DomainMediaItem
 import java.util.Locale
 
+/** Virtual folder key representing the Starred / Favorites collection in the library (FEAT-12). */
+const val FAVORITES_COLLECTION_KEY = "__aptura_favorites__"
+
 /**
  * UI State for the Media Library Grid screen.
  * Follows Unidirectional Data Flow (UDF) with immutable data classes (coding-standards.md).
@@ -38,6 +41,8 @@ sealed interface MediaLibraryUiState {
         val libraryVideoCount: Int = totalCount,
         val libraryDurationMs: Long = 0L,
         val librarySizeBytes: Long = 0L,
+        /** Total videos marked as favorite across the whole library (FEAT-12). */
+        val favoriteCount: Int = 0,
         /** Videos per folder path, including folders that are not in the current filtered result. */
         val folderCounts: Map<String, Int> = emptyMap(),
         /** What each folder holds and which video stands in for it, for the folder browser. Whole-library, like the counts. */
@@ -74,6 +79,7 @@ data class VideoCardUiModel(
     val progressFraction: Float = 0f,
     val isCompleted: Boolean = false,
     val isMissing: Boolean = false,
+    val isFavorite: Boolean = false,
     val rawItem: DomainMediaItem
 )
 

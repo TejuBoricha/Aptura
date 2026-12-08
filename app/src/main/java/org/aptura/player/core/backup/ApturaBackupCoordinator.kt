@@ -78,6 +78,7 @@ object ApturaBackupCoordinator {
             put("swipeToSeekEnabled", settings.swipeToSeekEnabled)
             put("doubleTapToSeekEnabled", settings.doubleTapToSeekEnabled)
             put("holdFor2xSpeedEnabled", settings.holdFor2xSpeedEnabled)
+            put("holdToUnlockEnabled", settings.holdToUnlockEnabled)
             put("matchVideoOrientation", settings.matchVideoOrientation)
             put("skipSilenceEnabled", settings.skipSilenceEnabled)
             val safArray = JSONArray()
@@ -95,7 +96,7 @@ object ApturaBackupCoordinator {
                 item.resizeModeOverridden || item.resizeMode != "FIT" ||
                 item.decoderOverridden || item.decoderStrategy != 0 ||
                 item.audioDelayOverridden || item.audioDelayMs != 0L ||
-                item.subtitleDelayMs != 0L || item.isHidden
+                item.subtitleDelayMs != 0L || item.isHidden || item.isFavorite
             ) {
                 val itemObj = JSONObject().apply {
                     put("uri", item.uri)
@@ -115,6 +116,7 @@ object ApturaBackupCoordinator {
                     put("subtitleDelayMs", item.subtitleDelayMs)
                     item.customTitle?.let { put("customTitle", it) }
                     put("isHidden", item.isHidden)
+                    put("isFavorite", item.isFavorite)
                 }
                 itemsArray.put(itemObj)
             }
@@ -237,6 +239,9 @@ object ApturaBackupCoordinator {
             if (s.has("holdFor2xSpeedEnabled")) {
                 settingsRepo.updateHoldFor2xSpeedEnabled(s.getBoolean("holdFor2xSpeedEnabled"))
             }
+            if (s.has("holdToUnlockEnabled")) {
+                settingsRepo.updateHoldToUnlockEnabled(s.getBoolean("holdToUnlockEnabled"))
+            }
             if (s.has("matchVideoOrientation")) {
                 settingsRepo.updateMatchVideoOrientation(s.getBoolean("matchVideoOrientation"))
             }
@@ -285,7 +290,8 @@ object ApturaBackupCoordinator {
                         audioDelayOverridden = itemObj.optBoolean("audioDelayOverridden", existing.audioDelayOverridden),
                         subtitleDelayMs = itemObj.optLong("subtitleDelayMs", existing.subtitleDelayMs),
                         customTitle = if (itemObj.has("customTitle")) itemObj.optString("customTitle") else existing.customTitle,
-                        isHidden = itemObj.optBoolean("isHidden", existing.isHidden)
+                        isHidden = itemObj.optBoolean("isHidden", existing.isHidden),
+                        isFavorite = itemObj.optBoolean("isFavorite", existing.isFavorite)
                     )
                     mediaDao.insertOrUpdate(updated)
                     videosRestored++
@@ -318,6 +324,7 @@ object ApturaBackupCoordinator {
                         audioDelayOverridden = itemObj.optBoolean("audioDelayOverridden", false),
                         subtitleDelayMs = itemObj.optLong("subtitleDelayMs", 0L),
                         isHidden = itemObj.optBoolean("isHidden", false),
+                        isFavorite = itemObj.optBoolean("isFavorite", false),
                         isMissing = true
                     )
                     mediaDao.insertOrUpdate(newEntity)

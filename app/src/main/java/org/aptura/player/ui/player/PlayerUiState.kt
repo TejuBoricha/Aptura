@@ -178,6 +178,8 @@ data class PlayerUiState(
     val swipeToSeekEnabled: Boolean = true,
     val doubleTapToSeekEnabled: Boolean = true,
     val holdFor2xSpeedEnabled: Boolean = true,
+    val holdToUnlockEnabled: Boolean = true,
+    val isTouchExplorationActive: Boolean = false,
     val matchVideoOrientation: Boolean = true,
     val chapters: List<org.aptura.player.domain.model.Chapter> = emptyList()
 ) {

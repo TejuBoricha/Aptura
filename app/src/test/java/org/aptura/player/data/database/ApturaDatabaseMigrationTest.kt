@@ -36,10 +36,11 @@ class ApturaDatabaseMigrationTest {
             assertTrue(file.readText().contains("\"version\": $version"))
         }
         val latest = File("schemas/org.aptura.player.data.database.ApturaDatabase/$APTURA_DB_VERSION.json")
-        // Columns added by migrations 5->6, 7->8 and 8->9 must be in the exported schema, not just in migration SQL.
+        // Columns added by migrations 5->6, 7->8, 8->9 and 9->10 must be in the exported schema, not just in migration SQL.
         assertTrue(latest.readText().contains("\"decoderOverridden\""))
         assertTrue(latest.readText().contains("\"audioDelayOverridden\""))
         assertTrue(latest.readText().contains("\"resizeModeOverridden\""))
         assertTrue(latest.readText().contains("\"speedOverridden\""))
+        assertTrue(latest.readText().contains("\"isFavorite\""))
     }
 }

@@ -121,6 +121,10 @@ class MediaRepositoryTest {
             items.value = items.value.map { if (it.uri == uri) it.copy(isHidden = true) else it }
         }
 
+        override suspend fun setFavoriteByUri(uri: String, isFavorite: Boolean) {
+            items.value = items.value.map { if (it.uri == uri) it.copy(isFavorite = isFavorite) else it }
+        }
+
         override suspend fun restoreAllHidden() {
             items.value = items.value.map { it.copy(isHidden = false) }
         }

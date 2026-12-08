@@ -583,6 +583,7 @@ private fun AppNavHost(
                     },
                     onRemoveVideo = libraryViewModel::hideVideo,
                     onUnhideVideo = libraryViewModel::unhideVideo,
+                    onToggleFavorite = libraryViewModel::setVideoFavorite,
                     onVideoDeleted = libraryViewModel::onVideoDeleted,
                     onVideoMovedAway = libraryViewModel::onVideoMovedAway,
                     onResetProgress = libraryViewModel::resetVideoProgress,
@@ -734,6 +735,9 @@ private fun AppNavHost(
                     onAddToQueueClick = {
                         playerViewModel.addToQueue(item)
                         android.widget.Toast.makeText(context, "Added to queue: ${item.title}", android.widget.Toast.LENGTH_SHORT).show()
+                    },
+                    onToggleFavoriteClick = {
+                        libraryViewModel.setVideoFavorite(item.uri, !item.isFavorite)
                     },
                     showCloseButton = true,
                     modifier = Modifier
@@ -931,6 +935,9 @@ private fun AppNavHost(
                     },
                     onUpdateHoldFor2xSpeedEnabled = { enabled ->
                         coroutineScope.launch { settingsRepository.updateHoldFor2xSpeedEnabled(enabled) }
+                    },
+                    onUpdateHoldToUnlockEnabled = { enabled ->
+                        coroutineScope.launch { settingsRepository.updateHoldToUnlockEnabled(enabled) }
                     },
                     onBackClick = { popBackStack(backStack) },
                     onUpdateSpeed = { speed ->

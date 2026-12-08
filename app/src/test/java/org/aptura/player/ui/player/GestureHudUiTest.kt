@@ -154,4 +154,39 @@ class GestureHudUiTest {
         composeTestRule.onNodeWithTag("LockModeUnlockPill").performTouchInput { longClick() }
         assertTrue(unlocked)
     }
+
+    @Test
+    fun lockModeUnlockPill_singleTapMode_andCustomAccessibilityAction_unlockDirectly() {
+        var singleTapUnlocked = false
+        var customActionUnlocked = false
+
+        composeTestRule.setContent {
+            ApturaTheme {
+                androidx.compose.foundation.layout.Column {
+                    LockModeGuardHint(holdToUnlock = false)
+                    LockModeUnlockPill(
+                        onUnlock = { singleTapUnlocked = true },
+                        holdToUnlock = false
+                    )
+                    LockModeUnlockPill(
+                        onUnlock = { customActionUnlocked = true },
+                        holdToUnlock = true,
+                        modifier = androidx.compose.ui.Modifier
+                    )
+                }
+            }
+        }
+
+        composeTestRule.onNodeWithText("Screen locked · Tap Unlock to use the controls").assertIsDisplayed()
+
+        val pills = composeTestRule.onAllNodes(androidx.compose.ui.test.hasTestTag("LockModeUnlockPill"))
+        pills[0].performClick()
+        assertTrue("When holdToUnlock is disabled or TalkBack is active, a single tap must unlock", singleTapUnlocked)
+
+        // Even in hold-to-unlock mode, CustomAccessibilityAction("Unlock controls") provides a WCAG 2.2 single-action unlock
+        val actions = pills[1].fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsActions.CustomActions]
+        val unlockAction = actions.single { it.label == "Unlock controls" }
+        assertTrue(unlockAction.action())
+        assertTrue(customActionUnlocked)
+    }
 }

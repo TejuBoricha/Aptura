@@ -69,6 +69,7 @@ internal object PreferencesKeys {
     val SWIPE_TO_SEEK_ENABLED = booleanPreferencesKey("swipe_to_seek_enabled")
     val DOUBLE_TAP_TO_SEEK_ENABLED = booleanPreferencesKey("double_tap_to_seek_enabled")
     val HOLD_FOR_2X_SPEED_ENABLED = booleanPreferencesKey("hold_for_2x_speed_enabled")
+    val HOLD_TO_UNLOCK_ENABLED = booleanPreferencesKey("hold_to_unlock_enabled")
     val MATCH_VIDEO_ORIENTATION = booleanPreferencesKey("match_video_orientation")
     val SKIP_SILENCE_ENABLED = booleanPreferencesKey("skip_silence_enabled")
     val SUBTITLE_BOTTOM_OFFSET_PERCENT = intPreferencesKey("subtitle_bottom_offset_percent")
@@ -173,6 +174,8 @@ data class ApturaSettings(
     val doubleTapToSeekEnabled: Boolean = true,
     /** Enables press-and-hold during playback to temporarily accelerate to 2x speed (FR-CTRL-005). */
     val holdFor2xSpeedEnabled: Boolean = true,
+    /** Requires pressing and holding the Unlock pill to exit Lock Mode, preventing accidental toddler/palm unlocks (FEAT-11). */
+    val holdToUnlockEnabled: Boolean = true,
     /** When true, automatically orients the player window to match the video aspect ratio (FEAT-06, FR-CTRL-008). */
     val matchVideoOrientation: Boolean = true,
     /** When true, trims silent pauses and dead air during playback (FEAT-14). */
@@ -258,6 +261,7 @@ class ApturaSettingsRepository(private val context: Context) : AudioEffectsStore
                 swipeToSeekEnabled = preferences[PreferencesKeys.SWIPE_TO_SEEK_ENABLED] ?: true,
                 doubleTapToSeekEnabled = preferences[PreferencesKeys.DOUBLE_TAP_TO_SEEK_ENABLED] ?: true,
                 holdFor2xSpeedEnabled = preferences[PreferencesKeys.HOLD_FOR_2X_SPEED_ENABLED] ?: true,
+                holdToUnlockEnabled = preferences[PreferencesKeys.HOLD_TO_UNLOCK_ENABLED] ?: true,
                 matchVideoOrientation = preferences[PreferencesKeys.MATCH_VIDEO_ORIENTATION] ?: true,
                 skipSilenceEnabled = preferences[PreferencesKeys.SKIP_SILENCE_ENABLED] ?: false
             )
@@ -361,6 +365,7 @@ class ApturaSettingsRepository(private val context: Context) : AudioEffectsStore
             preferences[PreferencesKeys.SWIPE_TO_SEEK_ENABLED] = true
             preferences[PreferencesKeys.DOUBLE_TAP_TO_SEEK_ENABLED] = true
             preferences[PreferencesKeys.HOLD_FOR_2X_SPEED_ENABLED] = true
+            preferences[PreferencesKeys.HOLD_TO_UNLOCK_ENABLED] = true
             preferences[PreferencesKeys.MATCH_VIDEO_ORIENTATION] = true
             preferences[PreferencesKeys.SKIP_SILENCE_ENABLED] = false
         }
@@ -405,6 +410,12 @@ class ApturaSettingsRepository(private val context: Context) : AudioEffectsStore
     suspend fun updateHoldFor2xSpeedEnabled(enabled: Boolean) {
         context.dataStore.edit { preferences ->
             preferences[PreferencesKeys.HOLD_FOR_2X_SPEED_ENABLED] = enabled
+        }
+    }
+
+    suspend fun updateHoldToUnlockEnabled(enabled: Boolean) {
+        context.dataStore.edit { preferences ->
+            preferences[PreferencesKeys.HOLD_TO_UNLOCK_ENABLED] = enabled
         }
     }
 

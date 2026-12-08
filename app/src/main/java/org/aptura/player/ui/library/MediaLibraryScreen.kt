@@ -237,6 +237,7 @@ fun MediaLibraryScreen(
     onOpenAppSettings: () -> Unit = {},
     onRemoveVideo: (String) -> Unit = {},
     onUnhideVideo: (String) -> Unit = {},
+    onToggleFavorite: (String, Boolean) -> Unit = { _, _ -> },
     onResetProgress: (String) -> Unit = {},
     onRestoreProgress: (String, Long, Boolean) -> Unit = { _, _, _ -> },
     onRenameVideo: (String, String, String?, String?) -> Unit = { _, _, _, _ -> },
@@ -354,6 +355,7 @@ fun MediaLibraryScreen(
                         onOpenAppSettings = onOpenAppSettings,
                         onRemoveVideo = onRemoveVideo,
                         onUnhideVideo = onUnhideVideo,
+                        onToggleFavorite = onToggleFavorite,
                         onResetProgress = onResetProgress,
                         onRestoreProgress = onRestoreProgress,
                         onShowUndo = { message, onUndo ->
@@ -420,6 +422,7 @@ private fun MediaLibraryContentView(
     onOpenAppSettings: () -> Unit = {},
     onRemoveVideo: (String) -> Unit,
     onUnhideVideo: (String) -> Unit = {},
+    onToggleFavorite: (String, Boolean) -> Unit = { _, _ -> },
     onResetProgress: (String) -> Unit,
     onRestoreProgress: (String, Long, Boolean) -> Unit = { _, _, _ -> },
     onShowUndo: (String, () -> Unit) -> Unit = { _, _ -> },
@@ -920,7 +923,7 @@ private fun MediaLibraryContentView(
 
                 // The folder strip (FR-LIB-009, FR-LIB-018). The expanded sidebar owns this job on wide screens and
                 // keeps the top edge quiet; the compact rail still relies on the strip.
-                if (state.folders.isNotEmpty() && !isExpandedSidebar) {
+                if ((state.folders.isNotEmpty() || state.favoriteCount > 0 || state.selectedFolder == FAVORITES_COLLECTION_KEY) && !isExpandedSidebar) {
                     FolderStrip(
                         folders = state.folders,
                         labels = labels,
@@ -930,6 +933,7 @@ private fun MediaLibraryContentView(
                         onFolderSelected = onFolderSelected,
                         onBrowseFolders = { activeModal = LibraryActiveModal.FolderBrowser },
                         onAddFolder = onAddFolderClick,
+                        favoriteCount = state.favoriteCount,
                         horizontalPadding = pagePadding
                     )
                 }
@@ -1102,7 +1106,9 @@ private fun MediaLibraryContentView(
                                 clipboardUris.mapNotNull { uri -> state.videos.firstOrNull { it.uri == uri }?.rawItem?.folderPath }.toSet()
                             }
                             val activeViewFolder = state.selectedFolder
-                            val canPasteDirectlyHere = activeViewFolder != null && (!clipboardIsCut || activeViewFolder !in clipboardSourceFolders)
+                            val canPasteDirectlyHere = activeViewFolder != null &&
+                                activeViewFolder != FAVORITES_COLLECTION_KEY &&
+                                (!clipboardIsCut || activeViewFolder !in clipboardSourceFolders)
                             val activeFolderLabel = activeViewFolder?.let { labels[it] ?: friendlyFolderName(it) }
 
                             Row(
@@ -1221,8 +1227,9 @@ private fun MediaLibraryContentView(
         // A swipe moves one folder along and says where it landed. At either end it stays put (no wrap-around) and
         // the pill still names the folder, so the viewer sees it is the end rather than wondering if anything happened.
         val swipeToFolder: (Int) -> Unit = { delta ->
-            val order = folderOrder(state.folders)
-            val target = neighbouringFolder(state.folders, state.selectedFolder, delta)
+            val includeFavs = state.favoriteCount > 0 || state.selectedFolder == FAVORITES_COLLECTION_KEY
+            val order = folderOrder(state.folders, includeFavorites = includeFavs)
+            val target = neighbouringFolder(state.folders, state.selectedFolder, delta, includeFavorites = includeFavs)
             // "All videos" is the folder null, so a null folder from `target` is a destination, not "no target".
             val landed = if (target != null) target.second else state.selectedFolder
             val position = (target?.first ?: order.indexOf(state.selectedFolder).coerceAtLeast(0)) + 1
@@ -1250,6 +1257,7 @@ private fun MediaLibraryContentView(
         val currentOnAddToQueue by rememberUpdatedState(onAddToQueue)
         val currentOnRemoveVideo by rememberUpdatedState(onRemoveVideo)
         val currentOnUnhideVideo by rememberUpdatedState(onUnhideVideo)
+        val currentOnToggleFavorite by rememberUpdatedState(onToggleFavorite)
         val currentOnShowUndo by rememberUpdatedState(onShowUndo)
 
         val cardActions = remember(context) {
@@ -1284,6 +1292,9 @@ private fun MediaLibraryContentView(
                 },
                 onPlayNext = { card -> currentOnPlayNext(card.rawItem) },
                 onAddToQueue = { card -> currentOnAddToQueue(card.rawItem) },
+                onToggleFavorite = { card ->
+                    currentOnToggleFavorite(card.rawItem.uri, !card.isFavorite)
+                },
                 onHide = { card ->
                     val targetUri = card.rawItem.uri
                     val cleanTitle = MediaFormatters.cleanTitle(card.rawItem.title)
@@ -1304,7 +1315,7 @@ private fun MediaLibraryContentView(
         Box(modifier = Modifier.weight(1f)) {
             LibraryVideoPaneHost(
                 state = state,
-                swipeEnabled = !isSelecting && state.folders.isNotEmpty(),
+                swipeEnabled = !isSelecting && (state.folders.isNotEmpty() || state.favoriteCount > 0),
                 onSwipe = swipeToFolder,
                 modifier = Modifier.fillMaxSize()
             ) { paneState, paneModifier ->
@@ -1430,6 +1441,11 @@ private fun MediaLibraryContentView(
                     },
                     onRemoveMissingClick = {
                         activeModal = LibraryActiveModal.RemoveMissing(item)
+                    },
+                    onToggleFavoriteClick = {
+                        val nextFav = !item.isFavorite
+                        onToggleFavorite(item.uri, nextFav)
+                        activeModal = LibraryActiveModal.Details(item.copy(isFavorite = nextFav))
                     }
                 )
             }

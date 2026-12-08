@@ -1338,6 +1338,8 @@ fun PlayerScreen(
             )
         }
 
+        val effectiveHoldToUnlock = uiState.holdToUnlockEnabled && !uiState.isTouchExplorationActive
+
         // Lock Mode Touch Guard Hint (FR-CTRL-006)
         AnimatedVisibility(
             visible = uiState.isLockHintVisible && !isPipMode,
@@ -1347,7 +1349,7 @@ fun PlayerScreen(
                 .align(Alignment.Center)
                 .padding(24.dp)
         ) {
-            LockModeGuardHint()
+            LockModeGuardHint(holdToUnlock = effectiveHoldToUnlock)
         }
 
         // Center Buffering Spinner
@@ -1366,6 +1368,7 @@ fun PlayerScreen(
             LockModeUnlockPill(
                 onUnlock = onLockToggle,
                 onTapHint = onTriggerLockHint,
+                holdToUnlock = effectiveHoldToUnlock,
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .windowInsetsPadding(WindowInsets.safeDrawing)

@@ -4,9 +4,9 @@ import org.aptura.player.domain.model.DomainMediaItem
 import org.aptura.player.domain.model.NaturalOrder
 import org.aptura.player.domain.model.cleanDisplayTitle
 
-/** What the grid is actually sorted by when the user has not picked a sort: newest first overall, episode order in a folder. */
+/** What the grid is actually sorted by when the user has not picked a sort: newest first overall (and in Favorites), episode order in a folder. */
 fun automaticSortOrder(selectedFolder: String?): LibrarySortOrder =
-    if (selectedFolder != null) LibrarySortOrder.TITLE_ASC else LibrarySortOrder.DATE_ADDED_DESC
+    if (selectedFolder != null && selectedFolder != FAVORITES_COLLECTION_KEY) LibrarySortOrder.TITLE_ASC else LibrarySortOrder.DATE_ADDED_DESC
 
 private val byNaturalTitle: Comparator<DomainMediaItem> =
     Comparator<DomainMediaItem> { a, b -> NaturalOrder.compare(cleanDisplayTitle(a.title), cleanDisplayTitle(b.title)) }

@@ -203,6 +203,7 @@ fun SettingsScreen(
     onUpdateVolumeGestureEnabled: (Boolean) -> Unit = {},
     onUpdateBrightnessGestureEnabled: (Boolean) -> Unit = {},
     onUpdateHoldFor2xSpeedEnabled: (Boolean) -> Unit = {},
+    onUpdateHoldToUnlockEnabled: (Boolean) -> Unit = {},
     onDeleteDiagnosticData: () -> Unit = { ApturaDiagnostics.clearAll() },
     modifier: Modifier = Modifier
 ) {
@@ -669,6 +670,13 @@ fun SettingsScreen(
                             subtitle = "Press and hold anywhere on the screen during playback for 2x speed",
                             checked = settings.holdFor2xSpeedEnabled,
                             onCheckedChange = onUpdateHoldFor2xSpeedEnabled
+                        )
+                        PanelDivider()
+                        ToggleRow(
+                            title = "Hold to unlock",
+                            subtitle = "Require touching and holding Unlock so palm contact or children don't exit Lock mode",
+                            checked = settings.holdToUnlockEnabled,
+                            onCheckedChange = onUpdateHoldToUnlockEnabled
                         )
                     }
                 }

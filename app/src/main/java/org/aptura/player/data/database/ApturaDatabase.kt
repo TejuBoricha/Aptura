@@ -9,7 +9,7 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 /** Current schema version. Bump it together with a new migration in [ApturaDatabase.ALL_MIGRATIONS]. */
-const val APTURA_DB_VERSION = 9
+const val APTURA_DB_VERSION = 10
 
 /**
  * Local Room SQLite database for Aptura Video Player.
@@ -84,6 +84,12 @@ abstract class ApturaDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_9_10 = object : Migration(9, 10) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE media_items ADD COLUMN isFavorite INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
         /** Every migration, in order. A schema bump without a matching entry here fails the migration-chain test. */
         val ALL_MIGRATIONS: Array<Migration> = arrayOf(
             MIGRATION_2_3,
@@ -92,7 +98,8 @@ abstract class ApturaDatabase : RoomDatabase() {
             MIGRATION_5_6,
             MIGRATION_6_7,
             MIGRATION_7_8,
-            MIGRATION_8_9
+            MIGRATION_8_9,
+            MIGRATION_9_10
         )
 
         @Volatile

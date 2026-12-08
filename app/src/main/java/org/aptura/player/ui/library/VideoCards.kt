@@ -31,9 +31,11 @@ import androidx.compose.material.icons.filled.FolderOff
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.RemoveCircleOutline
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -86,6 +88,7 @@ class VideoCardCallbacks(
     val onMore: (() -> Unit)? = null,
     val onPlayNext: (() -> Unit)? = null,
     val onAddToQueue: (() -> Unit)? = null,
+    val onToggleFavorite: (() -> Unit)? = null,
     val onHide: (() -> Unit)? = null,
     val onDelete: (() -> Unit)? = null,
     val onRemoveMissing: (() -> Unit)? = null,
@@ -95,7 +98,7 @@ class VideoCardCallbacks(
     val onSelect: (() -> Unit)? = null
 ) {
     val hasContextActions: Boolean
-        get() = onPlayNext != null || onAddToQueue != null || onHide != null || onDelete != null ||
+        get() = onPlayNext != null || onAddToQueue != null || onToggleFavorite != null || onHide != null || onDelete != null ||
             onRemoveMissing != null || onMoreFileActions != null || onShare != null || onMove != null || onSelect != null
 
     internal fun asActions(): VideoCardActions = VideoCardActions(
@@ -104,6 +107,7 @@ class VideoCardCallbacks(
         onMore = onMore?.let { cb -> { cb() } },
         onPlayNext = onPlayNext?.let { cb -> { cb() } },
         onAddToQueue = onAddToQueue?.let { cb -> { cb() } },
+        onToggleFavorite = onToggleFavorite?.let { cb -> { cb() } },
         onHide = onHide?.let { cb -> { cb() } },
         onDelete = onDelete?.let { cb -> { cb() } },
         onRemoveMissing = onRemoveMissing?.let { cb -> { cb() } },
@@ -127,6 +131,7 @@ class VideoCardActions(
     val onMore: ((VideoCardUiModel) -> Unit)? = null,
     val onPlayNext: ((VideoCardUiModel) -> Unit)? = null,
     val onAddToQueue: ((VideoCardUiModel) -> Unit)? = null,
+    val onToggleFavorite: ((VideoCardUiModel) -> Unit)? = null,
     val onHide: ((VideoCardUiModel) -> Unit)? = null,
     val onDelete: ((VideoCardUiModel) -> Unit)? = null,
     val onRemoveMissing: ((VideoCardUiModel) -> Unit)? = null,
@@ -136,7 +141,7 @@ class VideoCardActions(
     val onSelect: ((VideoCardUiModel) -> Unit)? = null
 ) {
     val hasContextActions: Boolean
-        get() = onPlayNext != null || onAddToQueue != null || onHide != null || onDelete != null ||
+        get() = onPlayNext != null || onAddToQueue != null || onToggleFavorite != null || onHide != null || onDelete != null ||
             onRemoveMissing != null || onMoreFileActions != null || onShare != null || onMove != null || onSelect != null
 }
 
@@ -452,6 +457,24 @@ internal fun VideoThumbnailFrame(
             )
         }
 
+        if (card.isFavorite && !isSelected && !card.isMissing && pillsFit) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(8.dp)
+                    .size(24.dp)
+                    .background(ApturaColors.SurfaceScrim.copy(alpha = 0.78f), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Star,
+                    contentDescription = "Favorite",
+                    tint = ApturaColors.AccentPrimary,
+                    modifier = Modifier.size(14.dp)
+                )
+            }
+        }
+
         if (card.rawItem.durationMs > 0L && pillsFit) {
             ThumbnailPill(
                 text = card.durationFormatted,
@@ -571,6 +594,13 @@ internal fun VideoOverflowButton(card: VideoCardUiModel, actions: VideoCardActio
                 } else {
                     actions.onPlayNext?.let { ApturaMenuItem("Play next", Icons.AutoMirrored.Filled.PlaylistPlay, onClick = { pick(it) }) }
                     actions.onAddToQueue?.let { ApturaMenuItem("Add to queue", Icons.AutoMirrored.Filled.PlaylistAdd, onClick = { pick(it) }) }
+                    actions.onToggleFavorite?.let {
+                        ApturaMenuItem(
+                            if (card.isFavorite) "Remove from favorites" else "Add to favorites",
+                            if (card.isFavorite) Icons.Default.Star else Icons.Outlined.StarOutline,
+                            onClick = { pick(it) }
+                        )
+                    }
                     actions.onSelect?.let { ApturaMenuItem("Select", Icons.Outlined.CheckCircle, onClick = { pick(it) }) }
                     if (actions.onMove != null || actions.onShare != null || actions.onMoreFileActions != null) MenuDivider()
                     actions.onMove?.let { ApturaMenuItem("Move to folder", Icons.AutoMirrored.Filled.DriveFileMove, onClick = { pick(it) }) }

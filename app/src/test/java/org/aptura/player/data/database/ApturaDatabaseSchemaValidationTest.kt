@@ -185,6 +185,30 @@ class ApturaDatabaseSchemaValidationTest {
     }
 
     @Test
+    fun migrate9To10_validatesSchemaAndDefaultsIsFavoriteToZero() {
+        helper.createDatabase(TEST_DB, 9).apply {
+            execSQL(
+                """INSERT INTO media_items (mediaStoreId, uri, title, displayName, durationMs, sizeBytes, mimeType,
+                    width, height, frameRate, dateAddedSec, dateModifiedSec, folderPath, playbackPositionMs,
+                    isCompleted, lastPlayedTimestamp, isMissing, resizeMode, resizeModeOverridden, playbackSpeed,
+                    speedOverridden, decoderStrategy, decoderOverridden, audioDelayMs, audioDelayOverridden,
+                    subtitleDelayMs, customTitle, isHidden)
+                   VALUES (25, 'content://media/25', 'V9 Movie', 'V9 Movie.mp4', 90000, 4096, 'video/mp4',
+                    1280, 720, 30.0, 200, 200, 'DCIM', 0, 0, 0, 0, 'FIT', 0, 1.0, 0, 0, 0, 0, 0, 0, NULL, 0)"""
+            )
+            close()
+        }
+
+        val migratedDb = helper.runMigrationsAndValidate(TEST_DB, 10, true, ApturaDatabase.MIGRATION_9_10)
+        migratedDb.query("SELECT mediaStoreId, isFavorite FROM media_items WHERE mediaStoreId = 25").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals(25L, cursor.getLong(0))
+            assertEquals(0, cursor.getInt(1))
+        }
+        migratedDb.close()
+    }
+
+    @Test
     fun migrate5ToLatest_runsFullChainAndPreservesEntitiesAndBookmarks() {
         helper.createDatabase(TEST_DB, 5).apply {
             execSQL(

@@ -44,7 +44,9 @@ import androidx.compose.material.icons.filled.PlayCircleOutline
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -137,6 +139,7 @@ fun MediaDetailsContent(
     onRemoveMissingClick: () -> Unit = {},
     onPlayNextClick: () -> Unit = {},
     onAddToQueueClick: () -> Unit = {},
+    onToggleFavoriteClick: (() -> Unit)? = null,
     showCloseButton: Boolean = true,
     modifier: Modifier = Modifier
 ) {
@@ -177,13 +180,32 @@ fun MediaDetailsContent(
             .windowInsetsPadding(WindowInsets.displayCutout)
             .padding(horizontal = 20.dp)
     ) {
-        if (showCloseButton) {
-            IconButton(onClick = onClose, modifier = Modifier.size(48.dp).offset(x = (-12).dp)) {
-                Icon(
-                    imageVector = Icons.Default.Close,
-                    contentDescription = "Close details",
-                    tint = ApturaColors.TextMediumEmphasis
-                )
+        if (showCloseButton || onToggleFavoriteClick != null) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (showCloseButton) {
+                    IconButton(onClick = onClose, modifier = Modifier.size(48.dp).offset(x = (-12).dp)) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = "Close details",
+                            tint = ApturaColors.TextMediumEmphasis
+                        )
+                    }
+                } else {
+                    Spacer(Modifier.size(48.dp))
+                }
+                if (onToggleFavoriteClick != null) {
+                    IconButton(onClick = onToggleFavoriteClick, modifier = Modifier.size(48.dp).offset(x = 12.dp)) {
+                        Icon(
+                            imageVector = if (item.isFavorite) Icons.Filled.Star else Icons.Outlined.StarOutline,
+                            contentDescription = if (item.isFavorite) "Remove from favorites" else "Add to favorites",
+                            tint = if (item.isFavorite) ApturaColors.AccentPrimary else ApturaColors.TextMediumEmphasis
+                        )
+                    }
+                }
             }
         }
 
@@ -581,6 +603,7 @@ fun MediaDetailsSheet(
     onRemoveMissingClick: () -> Unit = {},
     onPlayNextClick: () -> Unit = {},
     onAddToQueueClick: () -> Unit = {},
+    onToggleFavoriteClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -633,6 +656,7 @@ fun MediaDetailsSheet(
                 onDismiss()
                 onAddToQueueClick()
             },
+            onToggleFavoriteClick = onToggleFavoriteClick,
             showCloseButton = false,
             modifier = Modifier.padding(bottom = 24.dp)
         )
