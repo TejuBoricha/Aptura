@@ -58,7 +58,9 @@ data class MediaItemEntity(
     /** User-chosen title. Survives rescans (the scanner only owns [title]); null = use the scanned title. */
     val customTitle: String? = null,
     /** Hidden from the library by the user. Survives rescans until the user restores it. */
-    val isHidden: Boolean = false
+    val isHidden: Boolean = false,
+    /** Starred/favorited by the user. Survives rescans and file moves (FEAT-12). */
+    val isFavorite: Boolean = false
 ) {
     /**
      * Columns the *user* owns (as opposed to the scanner). A rescan must carry every one of these over
@@ -79,7 +81,8 @@ data class MediaItemEntity(
         audioDelayOverridden = existing.audioDelayOverridden,
         subtitleDelayMs = existing.subtitleDelayMs,
         customTitle = existing.customTitle,
-        isHidden = existing.isHidden
+        isHidden = existing.isHidden,
+        isFavorite = existing.isFavorite
     )
 }
 
@@ -107,6 +110,7 @@ fun MediaItemEntity.toDomainMediaItem(): DomainMediaItem {
         audioDelayMs = if (audioDelayOverridden) audioDelayMs else 0L,
         audioDelayOverridden = audioDelayOverridden,
         subtitleDelayMs = subtitleDelayMs,
-        lastPlayedTimestamp = lastPlayedTimestamp
+        lastPlayedTimestamp = lastPlayedTimestamp,
+        isFavorite = isFavorite
     )
 }

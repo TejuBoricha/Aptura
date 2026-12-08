@@ -307,15 +307,24 @@ internal fun Modifier.folderSwipe(enabled: Boolean, onSwipe: (delta: Int) -> Uni
     }
 }
 
-/** A fixed order for the folders: All videos first, then the folders as listed. */
-internal fun folderOrder(folders: List<String>): List<String?> = listOf<String?>(null) + folders
+/** A fixed order for the folders: All videos first, optional Favorites second, then the folders as listed. */
+internal fun folderOrder(folders: List<String>, includeFavorites: Boolean = false): List<String?> = buildList {
+    add(null)
+    if (includeFavorites) add(FAVORITES_COLLECTION_KEY)
+    addAll(folders)
+}
 
 /**
  * The folder one swipe away, or null at either end. Swiping past the end does not wrap round to the other end: the
  * chips are a row with a beginning and an end, and a swipe that teleports across the whole row loses the viewer.
  */
-internal fun neighbouringFolder(folders: List<String>, current: String?, delta: Int): Pair<Int, String?>? {
-    val order = folderOrder(folders)
+internal fun neighbouringFolder(
+    folders: List<String>,
+    current: String?,
+    delta: Int,
+    includeFavorites: Boolean = false
+): Pair<Int, String?>? {
+    val order = folderOrder(folders, includeFavorites)
     val index = order.indexOf(current).takeIf { it >= 0 } ?: 0
     val next = index + delta
     return if (next in order.indices) next to order[next] else null
@@ -325,7 +334,10 @@ internal fun neighbouringFolder(folders: List<String>, current: String?, delta: 
 
 /** What sliding between two folders looks like: the new folder arrives from the side the swipe came from. */
 private fun AnimatedContentTransitionScope<MediaLibraryUiState.Success>.folderTransition(): ContentTransform {
-    val order = folderOrder(targetState.folders)
+    val includeFavs = targetState.favoriteCount > 0 ||
+        initialState.selectedFolder == FAVORITES_COLLECTION_KEY ||
+        targetState.selectedFolder == FAVORITES_COLLECTION_KEY
+    val order = folderOrder(targetState.folders, includeFavorites = includeFavs)
     val from = order.indexOf(initialState.selectedFolder)
     val to = order.indexOf(targetState.selectedFolder)
     val forward = to >= from

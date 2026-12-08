@@ -1,9 +1,15 @@
 package org.aptura.player.ui.player
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,17 +34,23 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -287,6 +299,7 @@ fun HorizontalSwipeSeekHud(
  */
 @Composable
 fun LockModeGuardHint(
+    holdToUnlock: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     Surface(
@@ -308,7 +321,11 @@ fun LockModeGuardHint(
                 modifier = Modifier.size(20.dp)
             )
             Text(
-                text = "Screen locked · Touch & hold Unlock to use the controls",
+                text = if (holdToUnlock) {
+                    "Screen locked · Touch & hold Unlock to use the controls"
+                } else {
+                    "Screen locked · Tap Unlock to use the controls"
+                },
                 style = ApturaTypography.labelMedium.copy(fontWeight = FontWeight.Medium),
                 color = ApturaColors.TextHighEmphasis
             )
@@ -318,17 +335,54 @@ fun LockModeGuardHint(
 
 /**
  * Toddler-safe hold-to-unlock pill for Lock Mode (FEAT-11).
- * Requires holding the button (long click) to prevent accidental unlocks by children or palm contact,
- * while giving a helpful hint and light haptic on an accidental tap.
+ * When [holdToUnlock] is true (default), requires holding the button (long click) with an animated
+ * fill gauge so palm contact or children don't exit Lock Mode, while always exposing a single-action
+ * [CustomAccessibilityAction] for assistive technologies (WCAG 2.2). When [holdToUnlock] is false
+ * (or when TalkBack touch exploration is active), a single tap unlocks immediately.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun LockModeUnlockPill(
     onUnlock: () -> Unit,
     onTapHint: () -> Unit = {},
+    holdToUnlock: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     val haptic = LocalHapticFeedback.current
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val holdProgress by animateFloatAsState(
+        targetValue = if (isPressed && holdToUnlock) 1f else 0f,
+        animationSpec = tween(durationMillis = if (isPressed) 450 else 120, easing = LinearEasing),
+        label = "unlock_hold_progress"
+    )
+    val accentFill = ApturaColors.AccentPrimary.copy(alpha = 0.24f)
+
+    val clickModifier = if (holdToUnlock) {
+        Modifier.combinedClickable(
+            interactionSource = interactionSource,
+            indication = null,
+            onClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onTapHint()
+            },
+            onLongClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                onUnlock()
+            },
+            onLongClickLabel = "Unlock screen"
+        )
+    } else {
+        Modifier.clickable(
+            interactionSource = interactionSource,
+            indication = null,
+            onClickLabel = "Unlock screen",
+            onClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                onUnlock()
+            }
+        )
+    }
 
     Surface(
         color = ApturaColors.SurfaceElevated2.copy(alpha = 0.85f),
@@ -338,20 +392,28 @@ fun LockModeUnlockPill(
             .testTag("LockModeUnlockPill")
             .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
             .clip(RoundedCornerShape(24.dp))
-            .combinedClickable(
-                onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onTapHint()
-                },
-                onLongClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    onUnlock()
-                },
-                onLongClickLabel = "Unlock screen"
-            )
+            .semantics {
+                customActions = listOf(
+                    CustomAccessibilityAction(label = "Unlock controls") {
+                        onUnlock()
+                        true
+                    }
+                )
+            }
+            .then(clickModifier)
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+            modifier = Modifier
+                .drawWithContent {
+                    if (holdProgress > 0f) {
+                        drawRect(
+                            color = accentFill,
+                            size = Size(width = size.width * holdProgress, height = size.height)
+                        )
+                    }
+                    drawContent()
+                }
+                .padding(horizontal = 16.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {

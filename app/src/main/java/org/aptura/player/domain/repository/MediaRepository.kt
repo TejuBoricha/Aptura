@@ -62,6 +62,9 @@ interface MediaRepository {
     /** Restores a single hidden video to the library (audit UX-03). */
     suspend fun unhideVideo(uri: String) {}
 
+    /** Marks or unmarks a video as a favorite in the library (FEAT-12). */
+    suspend fun setVideoFavorite(uri: String, isFavorite: Boolean) {}
+
     /** Un-hides every hidden video. */
     suspend fun restoreHiddenVideos()
 

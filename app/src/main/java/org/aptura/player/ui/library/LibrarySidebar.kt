@@ -31,7 +31,9 @@ import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.VideoLibrary
+import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -104,9 +106,14 @@ internal fun LibrarySidebar(
 
         val listState = rememberLazyListState()
         val labels = remember(state.folders) { folderLabels(state.folders) }
-        // Items: 0 is the "Collections" header, 1 is "All videos", the folders follow. Whichever way a folder was
-        // selected (a tap, or a swipe that moved several folders along), its row must be on screen.
-        val selectedRow = if (state.selectedFolder == null) 1 else state.folders.indexOf(state.selectedFolder).takeIf { it >= 0 }?.plus(2)
+        val showFavorites = state.favoriteCount > 0 || state.selectedFolder == FAVORITES_COLLECTION_KEY
+        val folderRowOffset = if (showFavorites) 3 else 2
+        // Items: 0 is the "Collections" header, 1 is "All videos", optional 2 is "Favorites", the folders follow.
+        val selectedRow = when (state.selectedFolder) {
+            null -> 1
+            FAVORITES_COLLECTION_KEY -> if (showFavorites) 2 else null
+            else -> state.folders.indexOf(state.selectedFolder).takeIf { it >= 0 }?.plus(folderRowOffset)
+        }
         LaunchedEffect(selectedRow) {
             if (selectedRow != null) listState.scrollIntoView(selectedRow)
         }
@@ -132,6 +139,18 @@ internal fun LibrarySidebar(
                         selected = state.selectedFolder == null,
                         onClick = { onFolderSelected(null) }
                     )
+                }
+                if (showFavorites) {
+                    item(key = "favorites", contentType = "collection") {
+                        val favoritesSelected = state.selectedFolder == FAVORITES_COLLECTION_KEY
+                        SidebarCollectionRow(
+                            icon = if (favoritesSelected) Icons.Default.Star else Icons.Outlined.StarOutline,
+                            label = "Favorites",
+                            count = state.favoriteCount,
+                            selected = favoritesSelected,
+                            onClick = { onFolderSelected(FAVORITES_COLLECTION_KEY) }
+                        )
+                    }
                 }
                 items(
                     items = state.folders,
@@ -679,6 +698,7 @@ private fun railItemColors(selected: Boolean) = NavigationRailItemDefaults.color
 
 /** A folder's own name: the last segment of its key, or the storage's name for a storage's top level. */
 internal fun friendlyFolderName(folder: String): String {
+    if (folder == FAVORITES_COLLECTION_KEY) return "Favorites"
     val place = folderPlace(folder)
     return place.segments.lastOrNull() ?: place.storage ?: "Internal Storage"
 }

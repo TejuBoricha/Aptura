@@ -27,7 +27,8 @@ internal fun MediaItemEntity.hasUserData(): Boolean =
         audioDelayMs != 0L ||
         subtitleDelayMs != 0L ||
         !customTitle.isNullOrBlank() ||
-        isHidden
+        isHidden ||
+        isFavorite
 
 /**
  * A row the worker may delete when the file is gone: an internal MediaStore row that nothing of the person's is attached

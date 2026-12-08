@@ -133,6 +133,7 @@ class ApturaBackupCoordinatorTest {
             swipeToSeekEnabled = false,
             doubleTapToSeekEnabled = false,
             holdFor2xSpeedEnabled = false,
+            holdToUnlockEnabled = false,
             matchVideoOrientation = false,
             skipSilenceEnabled = true,
             subtitleBottomOffsetPercent = 18,
@@ -150,7 +151,8 @@ class ApturaBackupCoordinatorTest {
                 playbackPositionMs = 99000L,
                 isCompleted = true,
                 playbackSpeed = 1.25f,
-                customTitle = "My Custom Title"
+                customTitle = "My Custom Title",
+                isFavorite = true
             )
         )
         val bookmarks = listOf(
@@ -178,6 +180,7 @@ class ApturaBackupCoordinatorTest {
         assertEquals(99000L, restoredVideo!!.playbackPositionMs)
         assertTrue(restoredVideo.isCompleted)
         assertEquals("My Custom Title", restoredVideo.customTitle)
+        assertTrue(restoredVideo.isFavorite)
 
         // Verify DB bookmark restored
         val restoredBookmarks = db.bookmarkDao().getAllBookmarksRaw()
@@ -193,6 +196,7 @@ class ApturaBackupCoordinatorTest {
         assertFalse(restoredSettings.swipeToSeekEnabled)
         assertFalse(restoredSettings.doubleTapToSeekEnabled)
         assertFalse(restoredSettings.holdFor2xSpeedEnabled)
+        assertFalse(restoredSettings.holdToUnlockEnabled)
         assertFalse(restoredSettings.matchVideoOrientation)
         assertTrue(restoredSettings.skipSilenceEnabled)
         assertEquals(18, restoredSettings.subtitleBottomOffsetPercent)

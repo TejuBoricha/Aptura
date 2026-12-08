@@ -85,6 +85,9 @@ interface MediaItemDao {
     @Query("UPDATE media_items SET isHidden = 1 WHERE uri = :uri")
     suspend fun hideByUri(uri: String)
 
+    @Query("UPDATE media_items SET isFavorite = :isFavorite WHERE uri = :uri")
+    suspend fun setFavoriteByUri(uri: String, isFavorite: Boolean)
+
     @Query("UPDATE media_items SET isHidden = 0 WHERE isHidden = 1")
     suspend fun restoreAllHidden()
 

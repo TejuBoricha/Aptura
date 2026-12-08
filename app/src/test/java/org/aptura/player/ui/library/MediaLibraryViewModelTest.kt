@@ -93,6 +93,11 @@ class MediaLibraryViewModelTest {
                 }
             }
         }
+        override suspend fun setVideoFavorite(uri: String, isFavorite: Boolean) {
+            videosFlow.value = videosFlow.value.map {
+                if (it.uri == uri) it.copy(isFavorite = isFavorite) else it
+            }
+        }
         override suspend fun restoreHiddenVideos() { hiddenUris.value = emptySet() }
         override fun getHiddenVideoCount(): Flow<Int> = kotlinx.coroutines.flow.MutableStateFlow(0)
 
@@ -1025,5 +1030,42 @@ class MediaLibraryViewModelTest {
 
         // selectedFolder must be reset to null so the user is not trapped on an empty screen (audit LIB-1)
         assertEquals(null, viewModel.selectedFolder.value)
+    }
+
+    @Test
+    fun favoritesCollection_filtersStarredVideos_andAutoExitsToAllVideosWhenLastFavoriteUnstarred() = runTest(testDispatcher) {
+        val repo = FakeMediaRepository()
+        val v1 = DomainMediaItem(uri = "content://fav/1", title = "Dune", folderPath = "/Movies", durationMs = 5000L, sizeBytes = 100L, mimeType = "video/mp4")
+        val v2 = DomainMediaItem(uri = "content://fav/2", title = "Blade Runner", folderPath = "/Movies", durationMs = 6000L, sizeBytes = 200L, mimeType = "video/mp4")
+        repo.videosFlow.value = listOf(v1, v2)
+        repo.foldersFlow.value = listOf("/Movies")
+
+        val viewModel = MediaLibraryViewModel(repo, testDispatcher, testDispatcher, searchDebounceMs = 0L)
+        viewModel.uiState.test {
+            assertEquals(MediaLibraryUiState.Loading, awaitItem())
+            val initial = awaitItem() as MediaLibraryUiState.Success
+            assertEquals(0, initial.favoriteCount)
+
+            // Star Dune and select Favorites virtual collection
+            viewModel.setVideoFavorite(v1.uri, true)
+            runCurrent()
+            val afterStar = awaitItem() as MediaLibraryUiState.Success
+            assertEquals(1, afterStar.favoriteCount)
+            assertTrue(afterStar.videos.first { it.uri == v1.uri }.isFavorite)
+
+            viewModel.onFolderSelected(FAVORITES_COLLECTION_KEY)
+            runCurrent()
+            val inFavorites = awaitItem() as MediaLibraryUiState.Success
+            assertEquals(FAVORITES_COLLECTION_KEY, inFavorites.selectedFolder)
+            assertEquals(listOf("Dune"), inFavorites.videos.map { it.title })
+
+            // Unstarring the last favorite automatically returns selectedFolder to All videos (null)
+            viewModel.setVideoFavorite(v1.uri, false)
+            runCurrent()
+            awaitState("returns to All videos with favoriteCount == 0") {
+                it is MediaLibraryUiState.Success && it.selectedFolder == null && it.favoriteCount == 0 && it.videos.size == 2
+            }
+            cancelAndIgnoreRemainingEvents()
+        }
     }
 }

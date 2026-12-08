@@ -71,7 +71,9 @@ data class DomainMediaItem(
     val audioDelayOverridden: Boolean = false,
     val subtitleDelayMs: Long = 0L,
     /** Epoch millis of the last time the user watched this video; 0 = never. */
-    val lastPlayedTimestamp: Long = 0L
+    val lastPlayedTimestamp: Long = 0L,
+    /** Starred/favorited by the user in the library (FEAT-12). */
+    val isFavorite: Boolean = false
 )
 
 /**

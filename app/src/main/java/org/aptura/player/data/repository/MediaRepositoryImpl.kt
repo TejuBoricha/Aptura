@@ -143,6 +143,10 @@ class MediaRepositoryImpl(
         mediaItemDao.insertOrUpdate(existing.copy(isHidden = false))
     }
 
+    override suspend fun setVideoFavorite(uri: String, isFavorite: Boolean): Unit = withContext(ioDispatcher) {
+        mediaItemDao.setFavoriteByUri(uri, isFavorite)
+    }
+
     override suspend fun restoreHiddenVideos(): Unit = withContext(ioDispatcher) {
         mediaItemDao.restoreAllHidden()
     }
