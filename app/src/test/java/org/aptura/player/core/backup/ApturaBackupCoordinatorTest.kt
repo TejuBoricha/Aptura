@@ -133,7 +133,10 @@ class ApturaBackupCoordinatorTest {
             swipeToSeekEnabled = false,
             doubleTapToSeekEnabled = false,
             holdFor2xSpeedEnabled = false,
-            matchVideoOrientation = false
+            matchVideoOrientation = false,
+            skipSilenceEnabled = true,
+            subtitleBottomOffsetPercent = 18,
+            subtitleBackgroundOpacityPercent = 85
         )
         val media = listOf(
             MediaItemEntity(
@@ -191,6 +194,9 @@ class ApturaBackupCoordinatorTest {
         assertFalse(restoredSettings.doubleTapToSeekEnabled)
         assertFalse(restoredSettings.holdFor2xSpeedEnabled)
         assertFalse(restoredSettings.matchVideoOrientation)
+        assertTrue(restoredSettings.skipSilenceEnabled)
+        assertEquals(18, restoredSettings.subtitleBottomOffsetPercent)
+        assertEquals(85, restoredSettings.subtitleBackgroundOpacityPercent)
     }
 
     @Test

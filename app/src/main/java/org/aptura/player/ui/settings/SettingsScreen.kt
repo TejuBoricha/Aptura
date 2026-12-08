@@ -171,6 +171,7 @@ fun SettingsScreen(
     onUpdateResizeMode: (Int) -> Unit,
     onUpdateSeekDelta: (Int) -> Unit,
     onUpdateBackgroundAudio: (Boolean) -> Unit,
+    onUpdateSkipSilence: (Boolean) -> Unit = {},
     onUpdateAutoAdvanceCountdown: (Int) -> Unit,
     onResetPlaybackDefaults: () -> Unit = {},
     onUpdateDefaultAudioDelayMs: (Long) -> Unit = {},
@@ -542,6 +543,13 @@ fun SettingsScreen(
                             subtitle = "Keep listening when you switch apps or lock the screen",
                             checked = settings.backgroundAudioEnabled,
                             onCheckedChange = onUpdateBackgroundAudio
+                        )
+                        PanelDivider()
+                        ToggleRow(
+                            title = "Skip silence",
+                            subtitle = "Automatically trim silent pauses and dead air during playback",
+                            checked = settings.skipSilenceEnabled,
+                            onCheckedChange = onUpdateSkipSilence
                         )
                         PanelDivider()
                         ActionRow(

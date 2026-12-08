@@ -47,14 +47,14 @@ object SubtitleCharsetNormalizer {
 
         val detectedCharset = overrideCharset ?: detectCharset(headerBytes)
         val isSubExtension = sourceFile.extension.equals("sub", ignoreCase = true)
+        val headerPreview = decodeHeaderPreview(headerBytes, detectedCharset)
+        val needsMicroDvdConversion = isMicroDvd(headerPreview)
 
-        // If it's already clean UTF-8 without BOM, return source directly unless it's a .sub file needing MicroDVD conversion
-        if (detectedCharset == StandardCharsets.UTF_8 && !hasUtf8Bom(headerBytes) && !isSubExtension) {
+        // If it's already clean UTF-8 without BOM and not MicroDVD/.sub, return source directly
+        if (detectedCharset == StandardCharsets.UTF_8 && !hasUtf8Bom(headerBytes) && !isSubExtension && !needsMicroDvdConversion) {
             return sourceFile
         }
 
-        val headerPreview = decodeHeaderPreview(headerBytes, detectedCharset)
-        val needsMicroDvdConversion = isMicroDvd(headerPreview)
         val isConvertedToSrt = isSubExtension || needsMicroDvdConversion
         val ext = if (isConvertedToSrt) "srt" else sourceFile.extension.ifBlank { "srt" }
         val root = File(cacheDir, NORMALIZED_DIR_NAME).apply { mkdirs() }
@@ -84,11 +84,11 @@ object SubtitleCharsetNormalizer {
         val sample = if (bytes.size <= HEADER_SAMPLE_BYTES) bytes else bytes.copyOf(HEADER_SAMPLE_BYTES)
         val detectedCharset = overrideCharset ?: detectCharset(sample)
         val isSubExtension = displayName.endsWith(".sub", ignoreCase = true)
-        if (detectedCharset == StandardCharsets.UTF_8 && !hasUtf8Bom(sample) && !isSubExtension) {
-            return null // Already clean UTF-8 without BOM; caller can use original URI directly
-        }
         val headerPreview = decodeHeaderPreview(sample, detectedCharset)
         val needsMicroDvdConversion = isMicroDvd(headerPreview)
+        if (detectedCharset == StandardCharsets.UTF_8 && !hasUtf8Bom(sample) && !isSubExtension && !needsMicroDvdConversion) {
+            return null // Already clean UTF-8 without BOM; caller can use original URI directly
+        }
         val isConvertedToSrt = isSubExtension || needsMicroDvdConversion
         val safeBaseName = if (isConvertedToSrt) {
             displayName.substringBeforeLast('.') + ".srt"
@@ -190,25 +190,66 @@ object SubtitleCharsetNormalizer {
 
     private val MICRODVD_LINE_REGEX = Regex("""^\{(\d+)\}\{(\d+)\}(.*)$""")
     private val MICRODVD_TAG_REGEX = Regex("""\{[YyCcFfPpsS]:[^}]*\}""")
+    private val MICRODVD_STYLE_TAG_REGEX = Regex("""\{([Yy]):([^}]*)\}""")
 
     fun isMicroDvd(text: String): Boolean {
         var matchCount = 0
+        var nonMatchingLines = 0
         text.lineSequence().take(30).forEach { line ->
-            val trimmed = line.trim()
-            if (trimmed.isNotEmpty() && MICRODVD_LINE_REGEX.matches(trimmed)) {
-                matchCount++
+            val trimmed = line.trim().removePrefix("\uFEFF")
+            if (trimmed.isNotEmpty()) {
+                if (MICRODVD_LINE_REGEX.matches(trimmed)) {
+                    matchCount++
+                } else {
+                    nonMatchingLines++
+                }
             }
         }
-        return matchCount >= 2
+        return matchCount >= 2 || (matchCount == 1 && nonMatchingLines == 0)
     }
 
-    fun convertMicroDvdToSrt(text: String, fallbackFps: Double = 25.0): String {
+    private fun formatMicroDvdCueText(rawContent: String): String {
+        // Uppercase {Y:i}/{Y:b} applies to the entire cue; lowercase {y:i}/{y:b} applies to its '|' line.
+        var wholeItalic = false
+        var wholeBold = false
+        MICRODVD_STYLE_TAG_REGEX.findAll(rawContent).forEach { m ->
+            if (m.groupValues[1] == "Y") {
+                val flags = m.groupValues[2].lowercase()
+                if ('i' in flags) wholeItalic = true
+                if ('b' in flags) wholeBold = true
+            }
+        }
+        val renderedLines = rawContent.split('|').mapNotNull { segment ->
+            var lineItalic = wholeItalic
+            var lineBold = wholeBold
+            MICRODVD_STYLE_TAG_REGEX.findAll(segment).forEach { m ->
+                if (m.groupValues[1] == "y") {
+                    val flags = m.groupValues[2].lowercase()
+                    if ('i' in flags) lineItalic = true
+                    if ('b' in flags) lineBold = true
+                }
+            }
+            val stripped = segment.replace(MICRODVD_TAG_REGEX, "").trim()
+            if (stripped.isEmpty()) {
+                null
+            } else {
+                var wrapped = stripped
+                if (lineItalic) wrapped = "<i>$wrapped</i>"
+                if (lineBold) wrapped = "<b>$wrapped</b>"
+                wrapped
+            }
+        }
+        return renderedLines.joinToString("\n")
+    }
+
+    fun convertMicroDvdToSrt(text: String, fallbackFps: Double = 23.976): String {
         var fps = fallbackFps
         val srt = StringBuilder()
         var cueIndex = 1
+        var seenFirstCue = false
 
         text.lineSequence().forEach { line ->
-            val trimmed = line.trim()
+            val trimmed = line.trim().removePrefix("\uFEFF")
             if (trimmed.isEmpty()) return@forEach
             val match = MICRODVD_LINE_REGEX.matchEntire(trimmed)
             if (match != null) {
@@ -217,21 +258,20 @@ object SubtitleCharsetNormalizer {
                 val rawContent = match.groupValues[3]
 
                 // Check if first cue is an FPS specifier: e.g. {1}{1}25.000 or {0}{0}23.976
-                if (startFrame <= 1 && endFrame <= 1 && cueIndex == 1) {
-                    val parsedFps = rawContent.trim().toDoubleOrNull()
-                    if (parsedFps != null && parsedFps > 0.0) {
+                if (!seenFirstCue && startFrame <= 1 && endFrame <= 1) {
+                    val parsedFps = rawContent.trim().replace(',', '.').toDoubleOrNull()
+                    if (parsedFps != null && parsedFps in 10.0..120.0) {
                         fps = parsedFps
+                        seenFirstCue = true
                         return@forEach
                     }
                 }
+                seenFirstCue = true
 
                 val startMs = (startFrame * 1000.0 / fps).toLong()
                 val endMs = (endFrame * 1000.0 / fps).toLong()
                 if (endMs >= startMs) {
-                    val cleanedText = rawContent
-                        .replace(MICRODVD_TAG_REGEX, "")
-                        .replace('|', '\n')
-                        .trim()
+                    val cleanedText = formatMicroDvdCueText(rawContent)
 
                     if (cleanedText.isNotEmpty()) {
                         srt.append(cueIndex++).append("\n")

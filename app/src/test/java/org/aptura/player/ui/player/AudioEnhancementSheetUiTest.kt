@@ -321,4 +321,35 @@ class AudioEnhancementSheetUiTest {
         assertEquals(1, appliedAll)
         assertEquals(1, resetDefault)
     }
+
+    @Test
+    fun soundEffectsTab_whenMasterSwitchBypassed_labelsSavedSlidersHonestlyAndOffersReEnableSwitch() {
+        var enabledRequested: Boolean? = null
+        composeTestRule.setContent {
+            ApturaTheme {
+                AudioEnhancementSheet(
+                    audioTracks = sampleTracks,
+                    selectedAudioTrackIndex = 0,
+                    audioDelayMs = 0L,
+                    delayStepMs = 50L,
+                    audioEnhancement = sampleAudioEnhancement.copy(enabled = false, bassBoostPercent = 60),
+                    initialTab = 2,
+                    onDismissRequest = {},
+                    onAudioTrackSelected = {},
+                    onAudioDelayChanged = {},
+                    onEqualizerEnabledChanged = { enabledRequested = it },
+                    onEqualizerPresetSelected = {},
+                    onEqualizerBandChanged = { _, _ -> },
+                    onBassBoostChanged = {},
+                    onVirtualizerChanged = {},
+                    onLoudnessBoostChanged = {}
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("Sound processing").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Bypassed (60%)").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Sound processing").performSemanticsAction(SemanticsActions.OnClick)
+        assertEquals(true, enabledRequested)
+    }
 }

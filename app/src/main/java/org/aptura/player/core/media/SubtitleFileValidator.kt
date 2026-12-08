@@ -51,7 +51,13 @@ object SubtitleFileValidator {
         "tar" to "Tar archive"
     )
 
-    fun validate(context: Context, uri: Uri, overrideCharset: Charset? = null): SubtitleValidationResult {
+    @JvmOverloads
+    fun validate(
+        context: Context,
+        uri: Uri,
+        overrideCharset: Charset? = null,
+        preferredVideoTitle: String? = null
+    ): SubtitleValidationResult {
         // 1. Resolve real display name from ContentResolver or URI
         val resolvedName = resolveDisplayName(context, uri)
         val extension = resolvedName.substringAfterLast('.', "").lowercase()
@@ -65,7 +71,7 @@ object SubtitleFileValidator {
 
         val isZip = extension == "zip" || contentMime == "application/zip" || contentMime == "application/x-zip-compressed"
         if (isZip) {
-            return when (val zipResult = SubtitleZipExtractor.extractSubtitleFromZip(context, uri)) {
+            return when (val zipResult = SubtitleZipExtractor.extractSubtitleFromZip(context, uri, preferredVideoTitle)) {
                 is ZipExtractionResult.Success -> {
                     val extracted = zipResult.extractedFile
                     if (!extracted.exists() || extracted.length() == 0L) {
@@ -82,6 +88,11 @@ object SubtitleFileValidator {
                         return SubtitleValidationResult.Invalid("Extracted file (${zipResult.entryName}) contains binary data, not valid subtitle text.")
                     }
                     val normalizedFile = SubtitleCharsetNormalizer.normalizeToUtf8(zipResult.extractedFile, context.cacheDir, overrideCharset)
+                    if (zipResult.entryName.endsWith(".sub", ignoreCase = true) && !hasSubripCues(normalizedFile)) {
+                        return SubtitleValidationResult.Invalid(
+                            "Unsupported .sub format (${zipResult.entryName}). Only MicroDVD text .sub subtitles are supported."
+                        )
+                    }
                     SubtitleValidationResult.Valid(
                         displayName = zipResult.entryName,
                         mimeType = zipResult.mimeType,
@@ -162,13 +173,20 @@ object SubtitleFileValidator {
             "vtt" -> Pair("text/vtt", "WebVTT")
             "ass", "ssa" -> Pair("text/x-ssa", "SubStation Alpha")
             "srt" -> Pair("application/x-subrip", "SubRip (SRT)")
-            "sub" -> Pair("application/x-subrip", "MicroDVD")
+            "sub" -> {
+                if (normalizedFile == null || !hasSubripCues(normalizedFile)) {
+                    return SubtitleValidationResult.Invalid(
+                        "Unsupported .sub format ($resolvedName). Only MicroDVD text .sub subtitles are supported."
+                    )
+                }
+                Pair("application/x-subrip", "MicroDVD")
+            }
             "ttml", "dfxp" -> Pair("application/ttml+xml", "Timed Text Markup Language (TTML)")
             else -> {
                 // If extension is not explicitly one of .srt/.vtt/.ass/.ssa/.sub/.ttml/.dfxp
                 // sniff content from the already-read buffer (or normalized UTF-8 file) without re-opening SAF (audit SHT-23).
                 sniffSubtitleFormat(rawBytes, normalizedFile) ?: return SubtitleValidationResult.Invalid(
-                    "Unsupported file extension '.$extension'. Supported subtitle formats are .srt, .vtt, .ass, .ssa, and .ttml."
+                    "Unsupported file extension '.$extension'. Supported subtitle formats are .srt, .vtt, .ass, .ssa, .sub, and .ttml."
                 )
             }
         }
@@ -260,10 +278,22 @@ object SubtitleFileValidator {
                 firstFewLines.contains("[Script Info]", ignoreCase = true) -> Pair("text/x-ssa", "SubStation Alpha")
                 firstFewLines.contains("<tt", ignoreCase = true) -> Pair("application/ttml+xml", "Timed Text Markup Language (TTML)")
                 firstFewLines.contains("-->") -> Pair("application/x-subrip", "SubRip (SRT)")
+                SubtitleCharsetNormalizer.isMicroDvd(firstFewLines) -> Pair("application/x-subrip", "MicroDVD")
                 else -> null
             }
         } catch (_: Throwable) {
             null
+        }
+    }
+
+    private fun hasSubripCues(file: java.io.File): Boolean {
+        if (!file.isFile || file.length() == 0L) return false
+        return try {
+            file.bufferedReader(Charsets.UTF_8).use { reader ->
+                (1..25).any { reader.readLine()?.contains("-->") == true }
+            }
+        } catch (_: Throwable) {
+            false
         }
     }
 }

@@ -176,7 +176,12 @@ class PlayerViewModelTest {
 
         var lastSubtitleDelay: Long? = null
         var lastAudioDelay: Long? = null
+        var skipSilenceEnabled: Boolean = false
         val steppedFrames = mutableListOf<Boolean>()
+
+        override suspend fun setSkipSilenceEnabled(enabled: Boolean) {
+            skipSilenceEnabled = enabled
+        }
 
         override suspend fun stepFrame(forward: Boolean) {
             steppedFrames += forward
@@ -4200,6 +4205,43 @@ class PlayerViewModelTest {
         assertFalse(viewModel.uiState.value.resizeModeOverridden)
         assertEquals(false, repo.items[musicVideo.uri]?.speedOverridden)
         assertEquals(false, repo.items[musicVideo.uri]?.resizeModeOverridden)
+
+        viewModel.clearForTesting()
+    }
+
+    @Test
+    fun skipSilence_andSubtitlePositionAndBoxOpacity_syncFromSettings_andClampUpdates() = runTest(testDispatcher) {
+        val controller = FakePlaybackController()
+        val repo = FakeMediaRepository()
+        val settingsFlow = MutableStateFlow(
+            org.aptura.player.data.settings.ApturaSettings(
+                skipSilenceEnabled = true,
+                subtitleBottomOffsetPercent = 15,
+                subtitleBackgroundOpacityPercent = 80
+            )
+        )
+        val viewModel = PlayerViewModel(
+            playbackController = controller,
+            mediaRepository = repo,
+            playbackSettingsFlow = settingsFlow,
+            dispatcher = testDispatcher
+        )
+        runCurrent()
+
+        assertTrue(viewModel.uiState.value.skipSilenceEnabled)
+        assertTrue(controller.skipSilenceEnabled)
+        assertEquals(15, viewModel.uiState.value.subtitleBottomOffsetPercent)
+        assertEquals(80, viewModel.uiState.value.subtitleBackgroundOpacityPercent)
+
+        viewModel.setSkipSilenceEnabled(false)
+        viewModel.setSubtitleBottomOffsetPercent(99) // Clamps to 25%
+        viewModel.setSubtitleBackgroundOpacityPercent(5) // Clamps to 25%
+        runCurrent()
+
+        assertFalse(viewModel.uiState.value.skipSilenceEnabled)
+        assertFalse(controller.skipSilenceEnabled)
+        assertEquals(25, viewModel.uiState.value.subtitleBottomOffsetPercent)
+        assertEquals(25, viewModel.uiState.value.subtitleBackgroundOpacityPercent)
 
         viewModel.clearForTesting()
     }

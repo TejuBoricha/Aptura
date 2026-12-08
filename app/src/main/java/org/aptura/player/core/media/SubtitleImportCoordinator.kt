@@ -19,6 +19,7 @@ interface SubtitleImportCoordinator {
         context: Context,
         uri: Uri,
         overrideCharset: Charset? = null,
+        preferredVideoTitle: String? = null,
         onExternalSubtitleSelected: (Uri, String, String) -> Unit,
         showToast: (String, Int) -> Unit,
         performHaptic: (HapticFeedbackType) -> Unit
@@ -27,29 +28,38 @@ interface SubtitleImportCoordinator {
 
 class DefaultSubtitleImportCoordinator(
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
-    private val validator: (Context, Uri, Charset?) -> SubtitleValidationResult = { ctx, uri, charset ->
-        SubtitleFileValidator.validate(ctx, uri, charset)
+    private val validatorWithTitle: (Context, Uri, Charset?, String?) -> SubtitleValidationResult = { ctx, uri, charset, title ->
+        SubtitleFileValidator.validate(ctx, uri, charset, title)
     }
 ) : SubtitleImportCoordinator {
+
+    constructor(
+        ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+        validator: (Context, Uri, Charset?) -> SubtitleValidationResult
+    ) : this(
+        ioDispatcher = ioDispatcher,
+        validatorWithTitle = { ctx, uri, charset, _ -> validator(ctx, uri, charset) }
+    )
 
     constructor(
         ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
         validator: (Context, Uri) -> SubtitleValidationResult
     ) : this(
         ioDispatcher = ioDispatcher,
-        validator = { ctx, uri, _ -> validator(ctx, uri) }
+        validatorWithTitle = { ctx, uri, _, _ -> validator(ctx, uri) }
     )
 
     override suspend fun importSubtitle(
         context: Context,
         uri: Uri,
         overrideCharset: Charset?,
+        preferredVideoTitle: String?,
         onExternalSubtitleSelected: (Uri, String, String) -> Unit,
         showToast: (String, Int) -> Unit,
         performHaptic: (HapticFeedbackType) -> Unit
     ): SubtitleValidationResult {
         val validation = withContext(ioDispatcher) {
-            validator(context, uri, overrideCharset)
+            validatorWithTitle(context, uri, overrideCharset, preferredVideoTitle)
         }
         when (validation) {
             is SubtitleValidationResult.Valid -> {

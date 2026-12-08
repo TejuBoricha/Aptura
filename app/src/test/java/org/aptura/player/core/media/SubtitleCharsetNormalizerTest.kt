@@ -293,4 +293,21 @@ class SubtitleCharsetNormalizerTest {
         assertFalse("Normalized file must not start with UTF-8 BOM", decoded.startsWith("\uFEFF"))
         assertEquals(expectedText, decoded)
     }
+
+    @Test
+    fun normalizeBytesToUtf8File_microDvdWithStyleTagsAndTxtExtension_convertsToStyledSrt() {
+        val cacheDir = tempFolder.newFolder("microdvd_txt_cache")
+        val microDvd = "{0}{0}23.976\n{24}{72}{Y:i}Whispered line|{y:b}Loud reply\n{100}{150}{c:\$00FFFF}Plain cyan"
+        val normalized = SubtitleCharsetNormalizer.normalizeBytesToUtf8File(
+            microDvd.toByteArray(StandardCharsets.UTF_8),
+            "movie_captions.txt",
+            cacheDir
+        )
+
+        assertTrue("UTF-8 MicroDVD .txt must still be converted to .srt", normalized != null && normalized.exists())
+        assertEquals("srt", normalized!!.extension)
+        val srt = normalized.readText(StandardCharsets.UTF_8)
+        assertTrue("Cue 1 italic + bold preserved: $srt", srt.contains("<i>Whispered line</i>\n<b><i>Loud reply</i></b>"))
+        assertTrue("Color control tag stripped cleanly: $srt", srt.contains("Plain cyan") && !srt.contains("{c:"))
+    }
 }

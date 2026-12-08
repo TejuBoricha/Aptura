@@ -337,7 +337,7 @@ object SidecarSubtitleDetector {
                 val keywordMatch = queryKeywords.any { kw -> lowerName.contains(kw) }
 
                 if (keywordMatch) {
-                    val validation = SubtitleFileValidator.validate(context, Uri.fromFile(f), overrideCharset)
+                    val validation = SubtitleFileValidator.validate(context, Uri.fromFile(f), overrideCharset, searchQuery)
                     if (validation is SubtitleValidationResult.Valid) {
                         matches.add(
                             DetectedSidecarSubtitle(

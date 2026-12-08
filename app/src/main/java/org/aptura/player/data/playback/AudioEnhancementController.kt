@@ -205,7 +205,7 @@ class AudioEnhancementController(
         }
         loudness?.let { effect ->
             safe(Unit) {
-                effect.setTargetGainMb(s.loudnessBoostPercent * LOUDNESS_MB_PER_PERCENT)
+                effect.setLoudnessPercent(s.loudnessBoostPercent)
                 effect.setEnabled(s.enabled && s.loudnessBoostPercent > 0)
             }
         }
