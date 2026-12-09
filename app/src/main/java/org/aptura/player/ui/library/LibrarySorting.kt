@@ -19,6 +19,11 @@ private val byNaturalTitle: Comparator<DomainMediaItem> =
 fun List<DomainMediaItem>.sortedFor(order: LibrarySortOrder): List<DomainMediaItem> = when (order) {
     LibrarySortOrder.TITLE_ASC -> sortedWith(byNaturalTitle)
     LibrarySortOrder.DATE_ADDED_DESC -> sortedWith(compareByDescending<DomainMediaItem> { it.dateAddedSec }.then(byNaturalTitle))
+    LibrarySortOrder.DATE_ADDED_ASC -> sortedWith(
+        compareBy<DomainMediaItem> { if (it.dateAddedSec > 0L) 0 else 1 }
+            .thenBy { it.dateAddedSec }
+            .then(byNaturalTitle)
+    )
     LibrarySortOrder.LAST_PLAYED_DESC -> sortedWith(compareByDescending<DomainMediaItem> { it.lastPlayedTimestamp }.then(byNaturalTitle))
     LibrarySortOrder.DURATION_DESC -> sortedWith(compareByDescending<DomainMediaItem> { it.durationMs }.then(byNaturalTitle))
     LibrarySortOrder.SIZE_DESC -> sortedWith(compareByDescending<DomainMediaItem> { it.sizeBytes }.then(byNaturalTitle))

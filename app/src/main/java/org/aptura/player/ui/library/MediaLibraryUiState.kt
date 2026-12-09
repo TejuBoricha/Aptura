@@ -63,6 +63,7 @@ data class FolderSummary(
 
 enum class LibrarySortOrder(val displayName: String) {
     DATE_ADDED_DESC("Recently added"),
+    DATE_ADDED_ASC("Oldest first"),
     LAST_PLAYED_DESC("Recently played"),
     TITLE_ASC("Title (A–Z)"),
     DURATION_DESC("Longest first"),
