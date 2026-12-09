@@ -416,80 +416,92 @@ internal fun LibraryVideoPane(
     }
     val columnGap = if (isList) 20.dp else LibraryMetrics.gridColumnGap(prefs.density, isWideScreen)
     val rowGap = if (isList) LibraryMetrics.listRowGap(prefs.density) else LibraryMetrics.gridRowGap(prefs.density)
+    val gridState = rememberLazyGridState()
+    val headerItemCount = (if (state.continueWatching.isNotEmpty()) 1 else 0) + 1
 
-    LazyVerticalGrid(
-        columns = GridCells.Adaptive(minSize = minCell),
-        state = rememberLazyGridState(),
-        modifier = modifier.testTag(LIBRARY_VIDEO_GRID_TAG),
-        contentPadding = PaddingValues(
-            start = pagePadding,
-            end = pagePadding,
-            top = 8.dp,
-            bottom = bottomPadding + 24.dp
-        ),
-        verticalArrangement = Arrangement.spacedBy(rowGap),
-        horizontalArrangement = Arrangement.spacedBy(columnGap)
-    ) {
-        if (state.continueWatching.isNotEmpty()) {
-            item(
-                key = "continue_watching",
-                span = { GridItemSpan(maxLineSpan) },
-                contentType = "continue_watching"
-            ) {
-                ContinueWatchingRow(
-                    cards = state.continueWatching,
-                    onResume = onResumeContinueWatching,
-                    modifier = Modifier.padding(top = 4.dp, bottom = if (shortWindow) 4.dp else 12.dp),
-                    compact = shortWindow
-                )
-            }
-        }
-        // The grid gets a title of its own, so it reads as a section rather than as leftovers under the shelf. The
-        // layout toggle lives here, where the thing it changes is named.
-        item(key = "grid_title", span = { GridItemSpan(maxLineSpan) }, contentType = "section_title") {
-            SectionTitle(
-                title = scopeTitle,
-                count = state.videos.size,
-                modifier = Modifier.padding(bottom = 4.dp),
-                trailing = {
-                    IconButton(onClick = onToggleLayout, modifier = Modifier.size(48.dp).testTag(LAYOUT_TOGGLE_TAG)) {
-                        Icon(
-                            imageVector = if (isList) Icons.Outlined.GridView else Icons.AutoMirrored.Outlined.ViewList,
-                            contentDescription = if (isList) "Show videos as a grid" else "Show videos as a list",
-                            tint = ApturaColors.TextMediumEmphasis
-                        )
-                    }
+    Box(modifier = modifier) {
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(minSize = minCell),
+            state = gridState,
+            modifier = Modifier.fillMaxSize().testTag(LIBRARY_VIDEO_GRID_TAG),
+            contentPadding = PaddingValues(
+                start = pagePadding,
+                end = pagePadding,
+                top = 8.dp,
+                bottom = bottomPadding + 24.dp
+            ),
+            verticalArrangement = Arrangement.spacedBy(rowGap),
+            horizontalArrangement = Arrangement.spacedBy(columnGap)
+        ) {
+            if (state.continueWatching.isNotEmpty()) {
+                item(
+                    key = "continue_watching",
+                    span = { GridItemSpan(maxLineSpan) },
+                    contentType = "continue_watching"
+                ) {
+                    ContinueWatchingRow(
+                        cards = state.continueWatching,
+                        onResume = onResumeContinueWatching,
+                        modifier = Modifier.padding(top = 4.dp, bottom = if (shortWindow) 4.dp else 12.dp),
+                        compact = shortWindow
+                    )
                 }
-            )
-        }
-        items(
-            items = state.videos,
-            key = { item -> item.uri },
-            contentType = { if (isList) "video_row" else "video_card" }
-        ) { card ->
-            val cardSelected = card.uri in selectedUris
-            if (isList) {
-                VideoListRow(
-                    card = card,
-                    actions = cardActions,
-                    isSelected = cardSelected,
-                    detail = prefs.detail,
-                    density = prefs.density,
-                    context = context,
-                    decodeContext = decodeContext
-                )
-            } else {
-                VideoGridCard(
-                    card = card,
-                    actions = cardActions,
-                    isSelected = cardSelected,
-                    detail = prefs.detail,
-                    density = prefs.density,
-                    context = context,
-                    decodeContext = decodeContext
+            }
+            // The grid gets a title of its own, so it reads as a section rather than as leftovers under the shelf. The
+            // layout toggle lives here, where the thing it changes is named.
+            item(key = "grid_title", span = { GridItemSpan(maxLineSpan) }, contentType = "section_title") {
+                SectionTitle(
+                    title = scopeTitle,
+                    count = state.videos.size,
+                    modifier = Modifier.padding(bottom = 4.dp),
+                    trailing = {
+                        IconButton(onClick = onToggleLayout, modifier = Modifier.size(48.dp).testTag(LAYOUT_TOGGLE_TAG)) {
+                            Icon(
+                                imageVector = if (isList) Icons.Outlined.GridView else Icons.AutoMirrored.Outlined.ViewList,
+                                contentDescription = if (isList) "Show videos as a grid" else "Show videos as a list",
+                                tint = ApturaColors.TextMediumEmphasis
+                            )
+                        }
+                    }
                 )
             }
+            items(
+                items = state.videos,
+                key = { item -> item.uri },
+                contentType = { if (isList) "video_row" else "video_card" }
+            ) { card ->
+                val cardSelected = card.uri in selectedUris
+                if (isList) {
+                    VideoListRow(
+                        card = card,
+                        actions = cardActions,
+                        isSelected = cardSelected,
+                        detail = prefs.detail,
+                        density = prefs.density,
+                        context = context,
+                        decodeContext = decodeContext
+                    )
+                } else {
+                    VideoGridCard(
+                        card = card,
+                        actions = cardActions,
+                        isSelected = cardSelected,
+                        detail = prefs.detail,
+                        density = prefs.density,
+                        context = context,
+                        decodeContext = decodeContext
+                    )
+                }
+            }
         }
+
+        LibraryFastScroller(
+            gridState = gridState,
+            videos = state.videos,
+            sortOrder = state.sortOrder,
+            headerItemCount = headerItemCount,
+            bottomPadding = bottomPadding
+        )
     }
 }
 
