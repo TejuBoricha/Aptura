@@ -109,10 +109,24 @@ class MainActivityIntentStateTest {
                     player = player,
                     backgroundAudioEnabled = false,
                     isChangingConfigurations = false,
-                    isInPictureInPictureMode = true
+                    isInPictureInPictureMode = true,
+                    isScreenInteractive = true
                 )
             )
             assertTrue(player.playWhenReady)
+
+            // Locking the screen while in PiP must pause playback when background audio is OFF
+            assertFalse(
+                activity.handleBackgroundAudioOnStop(
+                    player = player,
+                    backgroundAudioEnabled = false,
+                    isChangingConfigurations = false,
+                    isInPictureInPictureMode = true,
+                    isScreenInteractive = false
+                )
+            )
+            assertFalse(player.playWhenReady)
+            player.playWhenReady = true
 
             // Background audio ON while playing requests disabling video decoding in background
             assertTrue(
@@ -138,7 +152,22 @@ class MainActivityIntentStateTest {
                 )
             )
 
-            // Background audio OFF pauses playback when leaving the app
+            // Explicit Audio-only mode keeps playing even when backgroundAudioEnabled is OFF and screen locks
+            assertFalse(
+                activity.handleBackgroundAudioOnStop(
+                    player = player,
+                    backgroundAudioEnabled = false,
+                    isChangingConfigurations = false,
+                    isInPictureInPictureMode = false,
+                    isScreenInteractive = false
+                )
+            )
+            assertTrue(player.playWhenReady)
+
+            // Restore video track -> normal video mode pauses when backgroundAudioEnabled is OFF
+            player.trackSelectionParameters = TrackSelectionParameters.Builder(context)
+                .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, false)
+                .build()
             assertFalse(
                 activity.handleBackgroundAudioOnStop(
                     player = player,
@@ -151,6 +180,27 @@ class MainActivityIntentStateTest {
         } finally {
             player.release()
             controller.destroy()
+        }
+    }
+
+    @Test
+    fun actionScreenOffBroadcast_pausesActiveVideoPlaybackByDefault() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        PlayerManager.release()
+        val playbackController = PlayerManager.getOrCreate(context)
+        val player = playbackController.player as ExoPlayer
+        player.playWhenReady = true
+
+        val activityController = Robolectric.buildActivity(MainActivity::class.java).create().start().resume()
+        try {
+            assertFalse("Default backgroundAudioEnabled must be false", activityController.get().backgroundAudioEnabled)
+            context.sendBroadcast(Intent(Intent.ACTION_SCREEN_OFF))
+            shadowOf(android.os.Looper.getMainLooper()).idle()
+
+            assertFalse("Screen lock broadcast must pause active video playback", player.playWhenReady)
+        } finally {
+            activityController.destroy()
+            PlayerManager.release()
         }
     }
 

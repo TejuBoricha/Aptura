@@ -1,13 +1,17 @@
 package org.aptura.player
 
 import android.app.AppOpsManager
+import android.app.KeyguardManager
 import android.app.PictureInPictureParams
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.res.Configuration
 import android.graphics.Rect
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
 import android.util.Rational
 import android.view.View
 import android.widget.Toast
@@ -42,10 +46,19 @@ class MainActivity : ComponentActivity() {
     private var pendingShowPlayer by mutableStateOf(false)
 
     /** Mirrors the "Background Audio Playback" setting so [onStop] can honour it synchronously. */
-    internal var backgroundAudioEnabled = true
+    internal var backgroundAudioEnabled = false
 
     /** True only while the active navigation destination is [PlayerKey]. */
     private var isPlayerRouteActive = false
+
+    private var screenOffReceiverRegistered = false
+    private val screenOffReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action == Intent.ACTION_SCREEN_OFF) {
+                applyBackgroundOrScreenLockPolicy(isScreenInteractive = false)
+            }
+        }
+    }
 
     private var observedPlayer: Player? = null
     private val pipStateListener = object : Player.Listener {
@@ -106,6 +119,7 @@ class MainActivity : ComponentActivity() {
         findViewById<View>(android.R.id.content).holdFirstFrameUntil(firstFrameGate)
 
         observePlayerForPictureInPicture()
+        registerScreenOffReceiver()
 
         lifecycleScope.launch {
             ApturaSettingsRepository(this@MainActivity).settingsFlow.collect { settings ->
@@ -145,12 +159,17 @@ class MainActivity : ComponentActivity() {
      */
     override fun onStop() {
         super.onStop()
+        applyBackgroundOrScreenLockPolicy(isScreenInteractive = isScreenCurrentlyInteractive())
+    }
+
+    private fun applyBackgroundOrScreenLockPolicy(isScreenInteractive: Boolean) {
         val controller = PlayerManager.activeController
         val shouldDisable = handleBackgroundAudioOnStop(
             player = controller?.player,
             backgroundAudioEnabled = backgroundAudioEnabled,
             isChangingConfigurations = isChangingConfigurations,
-            isInPictureInPictureMode = isInPictureInPictureMode
+            isInPictureInPictureMode = isInPictureInPictureMode,
+            isScreenInteractive = isScreenInteractive
         )
         if (shouldDisable) {
             PlayerManager.videoDisabledForBackground = true
@@ -164,22 +183,31 @@ class MainActivity : ComponentActivity() {
         player: Player?,
         backgroundAudioEnabled: Boolean,
         isChangingConfigurations: Boolean,
-        isInPictureInPictureMode: Boolean
+        isInPictureInPictureMode: Boolean,
+        isScreenInteractive: Boolean = true
     ): Boolean {
-        if (!isChangingConfigurations && !isInPictureInPictureMode) {
-            if (!backgroundAudioEnabled) {
-                player?.pause()
-                return false
-            } else if (player?.playWhenReady == true) {
-                val isAlreadyDisabled = try {
-                    player.trackSelectionParameters.disabledTrackTypes.contains(C.TRACK_TYPE_VIDEO)
-                } catch (_: Throwable) {
-                    false
-                }
-                if (!isAlreadyDisabled) {
-                    return true
-                }
-            }
+        if (isChangingConfigurations) return false
+        // Picture-in-Picture keeps video playing while the user is actively using the screen,
+        // but locking/turning off the display must still honour the screen-lock pause policy.
+        if (isInPictureInPictureMode && isScreenInteractive) return false
+
+        val isVideoTrackDisabled = try {
+            player?.trackSelectionParameters?.disabledTrackTypes?.contains(C.TRACK_TYPE_VIDEO) == true
+        } catch (_: Throwable) {
+            false
+        }
+        // If the user explicitly switched the player into Audio-only mode (not a background video-disable),
+        // keep playing audio even when the screen locks.
+        val isExplicitAudioOnly = isVideoTrackDisabled && !PlayerManager.videoDisabledForBackground
+        if (isExplicitAudioOnly) {
+            return false
+        }
+
+        if (!backgroundAudioEnabled) {
+            player?.pause()
+            return false
+        } else if (player?.playWhenReady == true && !isVideoTrackDisabled) {
+            return true
         }
         return false
     }
@@ -198,18 +226,52 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        unregisterScreenOffReceiver()
         observedPlayer?.removeListener(pipStateListener)
         observedPlayer = null
         super.onDestroy()
     }
 
+    private fun registerScreenOffReceiver() {
+        if (screenOffReceiverRegistered) return
+        val filter = IntentFilter(Intent.ACTION_SCREEN_OFF)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(screenOffReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            registerReceiver(screenOffReceiver, filter)
+        }
+        screenOffReceiverRegistered = true
+    }
+
+    private fun unregisterScreenOffReceiver() {
+        if (!screenOffReceiverRegistered) return
+        try {
+            unregisterReceiver(screenOffReceiver)
+        } catch (_: IllegalArgumentException) {
+        }
+        screenOffReceiverRegistered = false
+    }
+
+    private fun isScreenCurrentlyInteractive(): Boolean {
+        val powerManager = getSystemService(POWER_SERVICE) as? PowerManager
+        val interactive = powerManager?.isInteractive ?: true
+        if (!interactive) return false
+        val keyguardManager = getSystemService(KEYGUARD_SERVICE) as? KeyguardManager
+        val keyguardLocked = keyguardManager?.isKeyguardLocked ?: false
+        return !keyguardLocked
+    }
+
     /**
-     * API 26-30 have no auto-enter: enter PiP when the user leaves while playing.
+     * API 26-30 have no auto-enter: enter PiP when the user leaves while playing (not when locking the screen).
      * API 31+ enters automatically from [updatePictureInPictureParams] (so it works on the *first* Home press).
      */
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S && isPlayingVideo() && !isPipMode.value) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S &&
+            isScreenCurrentlyInteractive() &&
+            isPlayingVideo() &&
+            !isPipMode.value
+        ) {
             enterPictureInPicture(showToastOnDisabled = false)
         }
     }

@@ -72,7 +72,12 @@ fun VerticalLevelGaugeHud(
     modifier: Modifier = Modifier
 ) {
     val clampedPercent = valuePercent.coerceIn(0, 100)
-    val fraction = (clampedPercent / 100f).coerceIn(0f, 1f)
+    val targetFraction = (clampedPercent / 100f).coerceIn(0f, 1f)
+    val fraction by animateFloatAsState(
+        targetValue = targetFraction,
+        animationSpec = tween(durationMillis = 50, easing = LinearEasing),
+        label = "verticalHudLevel"
+    )
 
     Surface(
         color = ApturaColors.SurfaceElevated2.copy(alpha = 0.92f),

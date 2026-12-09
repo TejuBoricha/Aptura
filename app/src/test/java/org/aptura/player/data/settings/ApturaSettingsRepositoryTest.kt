@@ -44,7 +44,7 @@ class ApturaSettingsRepositoryTest {
             assertEquals(1.0f, initial.defaultPlaybackSpeed)
             assertEquals(0, initial.defaultResizeMode)
             assertEquals(10, initial.seekDeltaSeconds)
-            assertTrue(initial.backgroundAudioEnabled)
+            assertFalse(initial.backgroundAudioEnabled)
             assertFalse(initial.onboardingCompleted)
             assertEquals(0, initial.lastSeenGuideVersion)
             assertEquals(ThemeMode.SYSTEM, initial.themeMode)
@@ -87,6 +87,8 @@ class ApturaSettingsRepositoryTest {
             assertEquals(15, awaitItem().seekDeltaSeconds)
 
             // Update background audio
+            repository.updateBackgroundAudioEnabled(true)
+            assertTrue(awaitItem().backgroundAudioEnabled)
             repository.updateBackgroundAudioEnabled(false)
             assertFalse(awaitItem().backgroundAudioEnabled)
 
@@ -181,7 +183,7 @@ class ApturaSettingsRepositoryTest {
         repository.updateDefaultPlaybackSpeed(1.75f)
         repository.updateDefaultResizeMode(3)
         repository.updateSeekDeltaSeconds(30)
-        repository.updateBackgroundAudioEnabled(false)
+        repository.updateBackgroundAudioEnabled(true)
         repository.updateAutoAdvanceCountdown(0)
         repository.updateDefaultDecoderStrategy(2)
         repository.updateDefaultAudioDelayMs(150L)
@@ -199,7 +201,7 @@ class ApturaSettingsRepositoryTest {
         assertEquals(1.0f, reset.defaultPlaybackSpeed)
         assertEquals(0, reset.defaultResizeMode)
         assertEquals(10, reset.seekDeltaSeconds)
-        assertTrue(reset.backgroundAudioEnabled)
+        assertFalse(reset.backgroundAudioEnabled)
         assertEquals(10, reset.autoAdvanceCountdownSeconds)
         assertEquals(0, reset.defaultDecoderStrategy)
         assertEquals(0L, reset.defaultAudioDelayMs)

@@ -128,7 +128,7 @@ data class ApturaSettings(
     val defaultPlaybackSpeed: Float = 1.0f,
     val defaultResizeMode: Int = 0,
     val seekDeltaSeconds: Int = DEFAULT_SEEK_DELTA_SECONDS,
-    val backgroundAudioEnabled: Boolean = true,
+    val backgroundAudioEnabled: Boolean = false,
     val onboardingCompleted: Boolean = false,
     /** The app version whose welcome guide was last completed. A mismatch means the guide is shown again. */
     val lastSeenGuideVersion: Int = 0,
@@ -214,7 +214,7 @@ class ApturaSettingsRepository(private val context: Context) : AudioEffectsStore
                 defaultPlaybackSpeed = preferences[PreferencesKeys.DEFAULT_PLAYBACK_SPEED] ?: 1.0f,
                 defaultResizeMode = preferences[PreferencesKeys.DEFAULT_RESIZE_MODE] ?: 0,
                 seekDeltaSeconds = preferences[PreferencesKeys.SEEK_DELTA_SECONDS] ?: ApturaSettings.DEFAULT_SEEK_DELTA_SECONDS,
-                backgroundAudioEnabled = preferences[PreferencesKeys.BACKGROUND_AUDIO_ENABLED] ?: true,
+                backgroundAudioEnabled = preferences[PreferencesKeys.BACKGROUND_AUDIO_ENABLED] ?: false,
                 onboardingCompleted = preferences[PreferencesKeys.ONBOARDING_COMPLETED] ?: false,
                 lastSeenGuideVersion = preferences[PreferencesKeys.LAST_SEEN_GUIDE_VERSION] ?: 0,
                 themeMode = preferences[PreferencesKeys.THEME_MODE]
@@ -355,7 +355,7 @@ class ApturaSettingsRepository(private val context: Context) : AudioEffectsStore
             preferences[PreferencesKeys.DEFAULT_PLAYBACK_SPEED] = 1.0f
             preferences[PreferencesKeys.DEFAULT_RESIZE_MODE] = 0
             preferences[PreferencesKeys.SEEK_DELTA_SECONDS] = 10
-            preferences[PreferencesKeys.BACKGROUND_AUDIO_ENABLED] = true
+            preferences[PreferencesKeys.BACKGROUND_AUDIO_ENABLED] = false
             preferences[PreferencesKeys.AUTO_ADVANCE_COUNTDOWN] = 10
             preferences[PreferencesKeys.DEFAULT_DECODER_STRATEGY] = 0
             preferences[PreferencesKeys.DEFAULT_AUDIO_DELAY_MS] = 0L

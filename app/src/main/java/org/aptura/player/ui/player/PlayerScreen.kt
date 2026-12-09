@@ -36,6 +36,8 @@ import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.focusable
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -532,14 +534,18 @@ fun PlayerScreen(
         audioManager?.getStreamMaxVolume(AudioManager.STREAM_MUSIC) ?: 100
     }
 
+    val currentPlayer by rememberUpdatedState(player)
+    val currentOnVolumePercentChanged by rememberUpdatedState(onVolumePercentChanged)
+
     val stepVolume = remember(audioManager, maxVolume) {
         { delta: Int ->
             if (audioManager != null && maxVolume > 0) {
+                currentPlayer?.volume = 1f
                 val currentVol = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
                 val newVol = (currentVol + delta).coerceIn(0, maxVolume)
                 audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, newVol, 0)
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                onVolumePercentChanged((newVol * 100 / maxVolume))
+                currentOnVolumePercentChanged((newVol * 100 / maxVolume))
             }
         }
     }
@@ -548,15 +554,16 @@ fun PlayerScreen(
     val toggleMute = remember(audioManager, maxVolume) {
         {
             if (audioManager != null && maxVolume > 0) {
+                currentPlayer?.volume = 1f
                 val currentVol = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
                 if (currentVol > 0) {
                     lastNonZeroVolume = currentVol
                     audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, 0, 0)
-                    onVolumePercentChanged(0)
+                    currentOnVolumePercentChanged(0)
                 } else {
                     val restoreVol = lastNonZeroVolume.coerceIn(1, maxVolume)
                     audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, restoreVol, 0)
-                    onVolumePercentChanged((restoreVol * 100 / maxVolume))
+                    currentOnVolumePercentChanged((restoreVol * 100 / maxVolume))
                 }
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
             }
@@ -665,6 +672,7 @@ fun PlayerScreen(
 
     androidx.compose.runtime.DisposableEffect(player) {
         onDispose {
+            player?.volume = 1f
             player?.clearVideoSurface()
         }
     }
@@ -684,6 +692,12 @@ fun PlayerScreen(
             .focusRequester(playerFocusRequester)
             .focusable()
             .onKeyEvent { event ->
+                if (event.key == Key.VolumeUp ||
+                    event.key == Key.VolumeDown ||
+                    event.key == Key.VolumeMute
+                ) {
+                    player?.volume = 1f
+                }
                 handlePlayerKeyEvent(
                     event = event,
                     isLocked = uiState.isLocked,
@@ -836,35 +850,70 @@ fun PlayerScreen(
                     }
                 }
         ) {
+            var activeBrightnessFraction by remember { mutableFloatStateOf(windowBrightness.current()) }
+            var lastReportedBrightnessPercent by remember { mutableIntStateOf(-1) }
+            val startBrightnessGesture: () -> Unit = {
+                val current = windowBrightness.current()
+                activeBrightnessFraction = current
+                lastReportedBrightnessPercent = (current * 100f).roundToInt()
+            }
             val adjustBrightness: (Float, Float) -> Unit = { dragAmount, heightPx ->
-                val oldPercent = (windowBrightness.current() * 100).toInt()
-                val newBrightness = windowBrightness.adjustBy(-dragAmount / heightPx)
+                val sweepPx = (heightPx * WindowBrightness.GESTURE_SWEEP_HEIGHT_FRACTION).coerceAtLeast(120f)
+                val targetFraction = (activeBrightnessFraction - dragAmount / sweepPx).coerceIn(0f, 1f)
+                activeBrightnessFraction = targetFraction
+                val newBrightness = windowBrightness.setTo(targetFraction)
                 if (newBrightness != null) {
                     brightnessLevel = newBrightness
-                    val newPercent = (newBrightness * 100).toInt()
-                    if (newPercent != oldPercent && (newPercent / 10 != oldPercent / 10 || newPercent == 100 || newPercent == 1)) {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    val newPercent = (newBrightness * 100f).roundToInt().coerceIn(0, 100)
+                    if (newPercent != lastReportedBrightnessPercent) {
+                        val prev = lastReportedBrightnessPercent
+                        lastReportedBrightnessPercent = newPercent
+                        if (prev >= 0 && (newPercent / 10 != prev / 10 || newPercent == 100 || newPercent == 0)) {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        }
+                        currentOnBrightnessPercentChanged(newPercent)
                     }
-                    currentOnBrightnessPercentChanged(newPercent)
                 }
             }
 
-            val adjustVolume: (Float, Float, (Float) -> Unit) -> Unit = { dragAmount, heightPx, updateAccumulator ->
+            var activeVolumeFraction by remember { mutableFloatStateOf(0.5f) }
+            var lastAppliedStreamVolume by remember { mutableIntStateOf(-1) }
+            var lastReportedVolumePercent by remember { mutableIntStateOf(-1) }
+            val startVolumeGesture: () -> Unit = {
+                val current = readEffectiveVolumeFraction(audioManager, maxVolume, currentPlayer?.volume ?: 1f)
+                activeVolumeFraction = current
+                lastAppliedStreamVolume = audioManager?.getStreamVolume(AudioManager.STREAM_MUSIC) ?: -1
+                lastReportedVolumePercent = (current * 100f).roundToInt()
+            }
+            val adjustVolume: (Float, Float) -> Unit = { dragAmount, heightPx ->
                 if (audioManager != null && maxVolume > 0) {
-                    val stepThreshold = (heightPx / maxVolume.toFloat()).coerceIn(20f, 60f)
-                    if (dragAmount > stepThreshold) {
-                        stepVolume(1)
-                        updateAccumulator(0f)
-                    } else if (dragAmount < -stepThreshold) {
-                        stepVolume(-1)
-                        updateAccumulator(0f)
+                    val sweepPx = (heightPx * WindowBrightness.GESTURE_SWEEP_HEIGHT_FRACTION).coerceAtLeast(120f)
+                    val nextFraction = (activeVolumeFraction - dragAmount / sweepPx).coerceIn(0f, 1f)
+                    activeVolumeFraction = nextFraction
+                    val target = computeHybridVolumeTarget(nextFraction, maxVolume)
+                    if (target.streamVolume != lastAppliedStreamVolume) {
+                        audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, target.streamVolume, 0)
+                        lastAppliedStreamVolume = target.streamVolume
+                    }
+                    currentPlayer?.volume = target.playerVolume
+                    if (target.displayPercent != lastReportedVolumePercent) {
+                        val prev = lastReportedVolumePercent
+                        lastReportedVolumePercent = target.displayPercent
+                        if (prev >= 0 && (target.displayPercent / 10 != prev / 10 || target.displayPercent == 100 || target.displayPercent == 0)) {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        }
+                        currentOnVolumePercentChanged(target.displayPercent)
                     }
                 }
             }
+
+            val currentStartBrightnessGesture by rememberUpdatedState(startBrightnessGesture)
+            val currentAdjustBrightness by rememberUpdatedState(adjustBrightness)
+            val currentStartVolumeGesture by rememberUpdatedState(startVolumeGesture)
+            val currentAdjustVolume by rememberUpdatedState(adjustVolume)
 
             Row(modifier = Modifier.fillMaxSize()) {
                 // Left half: Brightness (or Volume when swapped) & Rewind
-                var leftDragAccumulator by remember { mutableFloatStateOf(0f) }
                 var leftBoxHeightPx by remember { mutableFloatStateOf(1000f) }
                 Box(
                     modifier = Modifier
@@ -930,14 +979,15 @@ fun PlayerScreen(
                                 val isGestureActive = if (isLeftBrightness) currentBrightnessGestureEnabled else currentVolumeGestureEnabled
                                 if (isGestureActive) {
                                     detectVerticalDragGestures(
-                                        onDragStart = { leftDragAccumulator = 0f },
+                                        onDragStart = {
+                                            if (isLeftBrightness) currentStartBrightnessGesture() else currentStartVolumeGesture()
+                                        },
                                         onVerticalDrag = { change, dragAmount ->
                                             change.consume()
-                                            leftDragAccumulator -= dragAmount
                                             if (isLeftBrightness) {
-                                                adjustBrightness(dragAmount, leftBoxHeightPx)
+                                                currentAdjustBrightness(dragAmount, leftBoxHeightPx)
                                             } else {
-                                                adjustVolume(leftDragAccumulator, leftBoxHeightPx) { leftDragAccumulator = it }
+                                                currentAdjustVolume(dragAmount, leftBoxHeightPx)
                                             }
                                         }
                                     )
@@ -947,7 +997,6 @@ fun PlayerScreen(
                 )
 
                 // Right half: Volume (or Brightness when swapped) & Fast-forward
-                var rightDragAccumulator by remember { mutableFloatStateOf(0f) }
                 var rightBoxHeightPx by remember { mutableFloatStateOf(1000f) }
                 Box(
                     modifier = Modifier
@@ -1013,14 +1062,15 @@ fun PlayerScreen(
                                 val isGestureActive = if (isRightVolume) currentVolumeGestureEnabled else currentBrightnessGestureEnabled
                                 if (isGestureActive) {
                                     detectVerticalDragGestures(
-                                        onDragStart = { rightDragAccumulator = 0f },
+                                        onDragStart = {
+                                            if (isRightVolume) currentStartVolumeGesture() else currentStartBrightnessGesture()
+                                        },
                                         onVerticalDrag = { change, dragAmount ->
                                             change.consume()
-                                            rightDragAccumulator -= dragAmount
                                             if (isRightVolume) {
-                                                adjustVolume(rightDragAccumulator, rightBoxHeightPx) { rightDragAccumulator = it }
+                                                currentAdjustVolume(dragAmount, rightBoxHeightPx)
                                             } else {
-                                                adjustBrightness(dragAmount, rightBoxHeightPx)
+                                                currentAdjustBrightness(dragAmount, rightBoxHeightPx)
                                             }
                                         }
                                     )
