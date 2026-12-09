@@ -101,9 +101,11 @@ class PlayerBrightnessControlTest {
         val brightness = WindowBrightness(composeRule.activity.window) { 0.4f }
 
         assertEquals(0.25f, brightness.setTo(0.25f)!!, 0.001f)
-        assertEquals(0.25f, window(), 0.001f)
-        assertEquals("above the range stops at full", 1f, brightness.setTo(2f)!!, 0.001f)
-        assertEquals("the screen is never set fully dark", WindowBrightness.MIN, brightness.setTo(0f)!!, 0.0001f)
+        assertEquals(WindowBrightness.fractionToScreenBrightness(0.25f), window(), 0.001f)
+        assertEquals(0.25f, brightness.current(), 0.001f)
+        assertEquals("above the range stops at full", 1f, brightness.setTo(1.5f)!!, 0.001f)
+        assertEquals(1f, window(), 0.001f)
+        assertEquals("the screen is never set fully dark", 0f, brightness.setTo(0f)!!, 0.0001f)
         assertEquals(WindowBrightness.MIN, window(), 0.0001f)
 
         brightness.restore()
@@ -124,13 +126,13 @@ class PlayerBrightnessControlTest {
 
         assertTrue(videoAction("Increase brightness")())
         composeRule.waitForIdle()
-        assertEquals("one step up from 20 %", 0.30f, window(), 0.01f)
+        assertEquals("one step up from 20 %", WindowBrightness.fractionToScreenBrightness(0.30f), window(), 0.01f)
         assertEquals("the gauge shows the new level", listOf(30), brightnessShown)
 
         assertTrue(videoAction("Decrease brightness")())
         assertTrue(videoAction("Decrease brightness")())
         composeRule.waitForIdle()
-        assertEquals(0.10f, window(), 0.01f)
+        assertEquals(WindowBrightness.fractionToScreenBrightness(0.10f), window(), 0.01f)
     }
 
     @Test
@@ -169,7 +171,7 @@ class PlayerBrightnessControlTest {
         slider.performSemanticsAction(SemanticsActions.SetProgress) { it(0.6f) }
         composeRule.waitForIdle()
 
-        assertEquals(0.6f, window(), 0.001f)
+        assertEquals(WindowBrightness.fractionToScreenBrightness(0.6f), window(), 0.001f)
         assertEquals("60%", composeRule.onNode(brightnessSlider).fetchSemanticsNode().config.getOrNull(SemanticsProperties.StateDescription))
     }
 
@@ -215,7 +217,7 @@ class PlayerBrightnessControlTest {
             swipe(start = Offset(width * 0.25f, height * 0.8f), end = Offset(width * 0.25f, height * 0.2f), durationMillis = 400)
         }
         composeRule.waitForIdle()
-        val afterSwipe = window()
+        val afterSwipe = WindowBrightness.screenBrightnessToFraction(window())
         assertTrue("the swipe should have raised brightness above 20 %, it is $afterSwipe", afterSwipe > 0.25f)
 
         screenState = screenState.copy(activeSheet = PlayerSheet.Advanced)
