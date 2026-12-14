@@ -410,13 +410,17 @@ class MainActivity : ComponentActivity() {
                     if (listOf("/proc", "/sys", "/dev").any { normalizedPath == it || normalizedPath.startsWith("$it/") }) {
                         return null
                     }
-                    val resolved = runCatching { java.io.File(path).canonicalFile }.getOrNull() ?: return null
+                    val rawFile = java.io.File(path)
+                    val resolved = runCatching {
+                        runCatching { rawFile.toPath().toRealPath().toFile() }.getOrElse { rawFile.canonicalFile }
+                    }.getOrNull() ?: return null
                     val resolvedNorm = resolved.path.replace('\\', '/')
                     if (listOf("/proc", "/sys", "/dev").any { resolvedNorm == it || resolvedNorm.startsWith("$it/") }) {
                         return null
                     }
                     val insidePrivateStorage = privateDirs.any { dir ->
-                        val root = runCatching { dir.canonicalFile }.getOrDefault(dir.absoluteFile)
+                        val root = runCatching { dir.toPath().toRealPath().toFile() }
+                            .getOrElse { runCatching { dir.canonicalFile }.getOrDefault(dir.absoluteFile) }
                         resolved == root || resolved.path.startsWith(root.path + java.io.File.separator)
                     }
                     if (insidePrivateStorage) null else data.toString()

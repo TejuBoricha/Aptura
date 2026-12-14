@@ -67,3 +67,10 @@ updates:
       # and run SettingsCorruptionTest on Windows (#181).
       - dependency-name: "androidx.datastore:*"
         versions: [">=1.2.0"]
+      # CodeQL 2.27.6 fails :app:compileDebugKotlin on Kotlin 2.5.0 ("Kotlin version 2.5.0 is too recent. CodeQL currently
+      # supports versions below 2.4.30", #281), which also stalls the single-open-PR Gradle Dependabot queue. To lift: check
+      # the CodeQL release notes for Kotlin 2.5 support and remove these two entries.
+      - dependency-name: "org.jetbrains.kotlin.*"
+        versions: [">=2.5.0"]
+      - dependency-name: "org.jetbrains.kotlin:*"
+        versions: [">=2.5.0"]
