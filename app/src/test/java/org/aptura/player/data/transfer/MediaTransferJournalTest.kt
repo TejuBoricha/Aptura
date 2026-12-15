@@ -48,6 +48,8 @@ class MediaTransferJournalTest {
         failedUris = listOf("content://source/three"),
         inProgressSource = "content://source/two",
         inProgressDestination = "content://tree/root/document/partial",
+        inProgressBytes = 4_194_304L,
+        inProgressSourceSize = 16_777_216L,
         copyFinished = false,
         cancelled = false,
         failure = MediaTransferFailure.PROVIDER,
@@ -124,5 +126,27 @@ class MediaTransferJournalTest {
     fun updateWithoutAJournal_isANoOp() {
         assertNull(MediaTransferJournal.update(context) { it.copy(copyFinished = true) })
         assertNull(MediaTransferJournal.read(context))
+    }
+
+    @Test
+    fun legacyJournalWithoutPartialByteOffsets_decodesWithZeroDefaults() {
+        val legacyJson = """
+            {
+              "id": "legacy-1",
+              "sources": ["content://source/one"],
+              "destination": "content://tree/root",
+              "isMove": false,
+              "fromClipboard": false
+            }
+        """.trimIndent()
+        context.getSharedPreferences("aptura_media_transfer_journal", Context.MODE_PRIVATE)
+            .edit()
+            .putString("job", legacyJson)
+            .commit()
+
+        val decoded = MediaTransferJournal.read(context)!!
+        assertEquals("legacy-1", decoded.id)
+        assertEquals(0L, decoded.inProgressBytes)
+        assertEquals(0L, decoded.inProgressSourceSize)
     }
 }

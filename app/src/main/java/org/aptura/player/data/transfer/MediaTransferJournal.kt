@@ -33,6 +33,8 @@ data class MediaTransferJob(
     val failedUris: List<String> = emptyList(),
     val inProgressSource: String? = null,
     val inProgressDestination: String? = null,
+    val inProgressBytes: Long = 0L,
+    val inProgressSourceSize: Long = 0L,
     val copyFinished: Boolean = false,
     val cancelled: Boolean = false,
     val failure: MediaTransferFailure? = null,

@@ -175,6 +175,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.UUID
+import org.aptura.player.core.media.MediaFileTransfer
 import org.aptura.player.core.media.ThumbnailRepository
 import org.aptura.player.core.media.MediaTransferProgress
 import org.aptura.player.data.settings.ApturaSettingsRepository
@@ -539,7 +540,13 @@ private fun MediaLibraryContentView(
 
     fun clearTransferJournal(jobId: String) {
         coroutineScope.launch(Dispatchers.IO) {
-            val destination = MediaTransferJournal.read(context)?.takeIf { it.id == jobId }?.destination
+            val existing = MediaTransferJournal.read(context)?.takeIf { it.id == jobId }
+            if (existing != null && !existing.copyFinished) {
+                existing.inProgressDestination?.let { partial ->
+                    MediaFileTransfer.deletePartial(context, partial.toUri())
+                }
+            }
+            val destination = existing?.destination
             MediaTransferJournal.clearIf(context, jobId)
             if (destination != null) {
                 val persisted = runCatching {
@@ -1650,8 +1657,8 @@ private fun MediaLibraryContentView(
                 ?: MediaTransferProgress(
                     completedFiles = job.copiedUris.size,
                     totalFiles = job.totalFiles,
-                    copiedBytes = 0L,
-                    totalBytes = 0L,
+                    copiedBytes = job.inProgressBytes,
+                    totalBytes = if (job.totalFiles == 1) job.inProgressSourceSize else 0L,
                     currentName = job.inProgressSource?.substringAfterLast('/').orEmpty()
                 )
             TransferProgressDialog(

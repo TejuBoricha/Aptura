@@ -14,6 +14,8 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.work.ListenableWorker
 import androidx.work.testing.TestListenableWorkerBuilder
 import androidx.work.workDataOf
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.aptura.player.core.media.MediaTransferProgress
 import org.junit.After
@@ -83,12 +85,12 @@ class MediaTransferWorkerTest {
         override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?) = 0
         override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?) = 0
 
-        override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor = ParcelFileDescriptor.open(
-            outputFile,
-            ParcelFileDescriptor.MODE_WRITE_ONLY or
-                ParcelFileDescriptor.MODE_CREATE or
-                ParcelFileDescriptor.MODE_TRUNCATE
-        )
+        override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
+            if (!outputFile.exists() && (mode == "r" || mode == "rw")) {
+                throw java.io.FileNotFoundException("Missing document: $uri")
+            }
+            return ParcelFileDescriptor.open(outputFile, ParcelFileDescriptor.parseMode(mode))
+        }
 
         override fun call(method: String, arg: String?, extras: Bundle?): Bundle? = when (method) {
             "android:createDocument" -> {
@@ -107,6 +109,35 @@ class MediaTransferWorkerTest {
 
         companion object {
             const val AUTHORITY = "org.aptura.test.transfer"
+        }
+    }
+
+    /** Source provider representing an external video document whose size is advertised via [OpenableColumns.SIZE]. */
+    class ThrottledSourceProvider : ContentProvider() {
+        lateinit var file: File
+
+        override fun onCreate() = true
+
+        override fun query(
+            uri: Uri,
+            projection: Array<out String>?,
+            selection: String?,
+            selectionArgs: Array<out String>?,
+            sortOrder: String?
+        ): Cursor = MatrixCursor(arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE)).apply {
+            addRow(arrayOf<Any?>("epic_4k_capture.mkv", file.length()))
+        }
+
+        override fun getType(uri: Uri) = "video/x-matroska"
+        override fun insert(uri: Uri, values: ContentValues?) = null
+        override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?) = 0
+        override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?) = 0
+
+        override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor =
+            ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+
+        companion object {
+            const val AUTHORITY = "org.aptura.test.throttledsource"
         }
     }
 
@@ -237,5 +268,114 @@ class MediaTransferWorkerTest {
 
         assertEquals(progress, MediaTransferWorker.progressFrom(progress.toWorkData()))
         assertNull(MediaTransferWorker.progressFrom(workDataOf()))
+    }
+
+    @Test
+    fun throttledTransfer_preemptedMidFile_retainsPartialCheckpoint_andNextWorkerRunResumesToCompletion() = runBlocking {
+        val sourceFile = temporaryFolder.newFile("epic_4k_capture.mkv")
+        val sourceBytes = ByteArray(384 * 1024) { ((it * 29 + 5) % 251).toByte() }
+        sourceFile.writeBytes(sourceBytes)
+
+        val throttled = Robolectric.setupContentProvider(
+            ThrottledSourceProvider::class.java,
+            ThrottledSourceProvider.AUTHORITY
+        )
+        throttled.file = sourceFile
+
+        val sourceUri = "content://${ThrottledSourceProvider.AUTHORITY}/video/epic_4k_capture.mkv"
+        val initialJob = MediaTransferJob(
+            id = "job-long-1",
+            sources = listOf(sourceUri),
+            destination = "content://${WorkerDestinationProvider.AUTHORITY}/tree/root",
+            isMove = false,
+            fromClipboard = false
+        )
+        MediaTransferJournal.write(context, initialJob)
+
+        val firstWorker = TestListenableWorkerBuilder<MediaTransferWorker>(context)
+            .setInputData(
+                workDataOf(
+                    MediaTransferWorker.KEY_JOB_ID to initialJob.id,
+                    MediaTransferWorker.KEY_CHECKPOINT_BYTES to (64L * 1024L)
+                )
+            )
+            .build()
+        val reachedMidFile = CompletableDeferred<Long>()
+        val holdUntilPreempted = CompletableDeferred<Unit>()
+        firstWorker.onCheckpointForTesting = { verifiedBytes ->
+            if (verifiedBytes >= 128L * 1024L && reachedMidFile.complete(verifiedBytes)) {
+                holdUntilPreempted.await()
+            }
+        }
+
+        val firstAttempt = launch {
+            runCatching { firstWorker.doWork() }
+        }
+        reachedMidFile.await()
+        firstAttempt.cancel()
+        firstAttempt.join()
+
+        val midJournal = checkNotNull(MediaTransferJournal.read(context))
+        assertTrue(
+            "journal must record mid-file checkpoint (${midJournal.inProgressBytes} bytes)",
+            midJournal.inProgressBytes in (128L * 1024L) until sourceBytes.size.toLong()
+        )
+        assertEquals(sourceUri, midJournal.inProgressSource)
+        assertEquals(provider.createdUri.toString(), midJournal.inProgressDestination)
+        assertTrue("partial destination must be kept across WorkManager preemption", provider.deletedUris.isEmpty())
+        assertEquals(1, provider.createCount)
+
+        // Simulate tight SD-card quota: free space now holds only the remaining uncopied bytes (+ 4 KB headroom),
+        // which is smaller than the full 384 KB video and would fail if measureSpace did not credit the partial file.
+        provider.availableBytes = sourceBytes.size.toLong() - midJournal.inProgressBytes + 4_096L
+
+        val secondResult = TestListenableWorkerBuilder<MediaTransferWorker>(context)
+            .setInputData(
+                workDataOf(
+                    MediaTransferWorker.KEY_JOB_ID to initialJob.id,
+                    MediaTransferWorker.KEY_CHECKPOINT_BYTES to (64L * 1024L)
+                )
+            )
+            .build()
+            .doWork()
+
+        assertTrue("resumed worker run must succeed", secondResult is ListenableWorker.Result.Success)
+        assertEquals("resumed worker must reuse the partial document, not create a second file", 1, provider.createCount)
+        assertTrue(provider.deletedUris.isEmpty())
+        assertArrayEquals("completed copy must match source byte for byte", sourceBytes, destinationFile.readBytes())
+
+        val finishedJournal = checkNotNull(MediaTransferJournal.read(context))
+        assertTrue(finishedJournal.copyFinished)
+        assertEquals(listOf(sourceUri), finishedJournal.copiedUris)
+        assertNull(finishedJournal.inProgressSource)
+        assertNull(finishedJournal.inProgressDestination)
+        assertEquals(0L, finishedJournal.inProgressBytes)
+    }
+
+    @Test
+    fun cancelledJournal_withCheckpointedPartialDocument_deletesPartialFileAndClearsCheckpoint() = runBlocking {
+        val source = temporaryFolder.newFile("cancelled_partial.mp4").also { it.writeBytes(ByteArray(128 * 1024)) }
+        destinationFile.writeBytes(ByteArray(64 * 1024))
+        val cancelledWithPartial = MediaTransferJob(
+            id = "job-cancel-partial",
+            sources = listOf(Uri.fromFile(source).toString()),
+            destination = "content://${WorkerDestinationProvider.AUTHORITY}/tree/root",
+            isMove = false,
+            fromClipboard = false,
+            inProgressSource = Uri.fromFile(source).toString(),
+            inProgressDestination = provider.createdUri.toString(),
+            inProgressBytes = 64L * 1024L,
+            inProgressSourceSize = 128L * 1024L,
+            cancelled = true
+        )
+
+        val result = run(cancelledWithPartial)
+
+        assertTrue(result is ListenableWorker.Result.Failure)
+        assertEquals(listOf(provider.createdUri), provider.deletedUris)
+        val cleaned = checkNotNull(MediaTransferJournal.read(context))
+        assertTrue(cleaned.cancelled)
+        assertNull(cleaned.inProgressDestination)
+        assertEquals(0L, cleaned.inProgressBytes)
     }
 }
