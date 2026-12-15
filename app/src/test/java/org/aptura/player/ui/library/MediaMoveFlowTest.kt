@@ -246,4 +246,140 @@ class MediaMoveFlowTest {
         assertEquals(uris(9), second.single().failedUris)
         assertTrue("the refused video was never touched", "content://media/external/video/media/9" !in mover.calls)
     }
+
+    private fun waitForDialog(dialog: FakeConsentDialog) {
+        val deadline = System.currentTimeMillis() + 5_000
+        while (!dialog.isShowing && System.currentTimeMillis() < deadline) {
+            shadowOf(Looper.getMainLooper()).idle()
+            composeRule.waitForIdle()
+            Thread.sleep(20)
+        }
+        assertTrue("system consent dialog shown", dialog.isShowing)
+    }
+
+    @Test
+    fun singleVideoMove_needsConsent_whenApproved_retriesOnce_andReportsMoved() {
+        val target = uris(1)
+        val sender = anIntentSender()
+        var attempts = 0
+        val mover = object : InPlaceMoveEngine {
+            override fun moveInPlace(uriString: String, destinationPath: String): MoveOutcome {
+                attempts++
+                return if (attempts == 1) MoveOutcome.NeedsConsent(sender) else MoveOutcome.Moved
+            }
+            override fun requestBatchWriteConsent(uris: List<String>): IntentSender? = null
+        }
+        val movedCallbacks = CopyOnWriteArrayList<String>()
+        val dialog = FakeConsentDialog()
+        val flow = show(mover, dialog) { movedCallbacks += it }
+        val results = CopyOnWriteArrayList<MoveBatchResult>()
+
+        composeRule.runOnUiThread { flow.moveAll(target, "Movies/Trips") { results += it } }
+        waitForDialog(dialog)
+        composeRule.runOnUiThread { dialog.tap(Activity.RESULT_OK) }
+        waitForReport(results)
+
+        assertEquals("first call asked consent, retry moved it", 2, attempts)
+        assertEquals(target, movedCallbacks.toList())
+        assertEquals(1, results.size)
+        assertEquals(target, results.single().movedUris)
+        assertTrue(results.single().failedUris.isEmpty())
+    }
+
+    @Test
+    fun singleVideoMove_needsConsent_whenDeclined_doesNotRetry_andReportsFailure() {
+        val target = uris(1)
+        val sender = anIntentSender()
+        var attempts = 0
+        val mover = object : InPlaceMoveEngine {
+            override fun moveInPlace(uriString: String, destinationPath: String): MoveOutcome {
+                attempts++
+                return MoveOutcome.NeedsConsent(sender)
+            }
+            override fun requestBatchWriteConsent(uris: List<String>): IntentSender? = null
+        }
+        val movedCallbacks = CopyOnWriteArrayList<String>()
+        val dialog = FakeConsentDialog()
+        val flow = show(mover, dialog) { movedCallbacks += it }
+        val results = CopyOnWriteArrayList<MoveBatchResult>()
+
+        composeRule.runOnUiThread { flow.moveAll(target, "Movies/Trips") { results += it } }
+        waitForDialog(dialog)
+        composeRule.runOnUiThread { dialog.tap(Activity.RESULT_CANCELED) }
+        waitForReport(results)
+
+        assertEquals(1, attempts)
+        assertTrue(movedCallbacks.isEmpty())
+        assertEquals(1, results.size)
+        assertTrue(results.single().movedUris.isEmpty())
+        assertEquals(target, results.single().failedUris)
+    }
+
+    @Test
+    fun singleVideoMove_whenFailedDirectlyOrAfterConsent_marshalsToastAndReportsFailure() {
+        val target = uris(1)
+        val sender = anIntentSender()
+        var attempts = 0
+        val mover = object : InPlaceMoveEngine {
+            override fun moveInPlace(uriString: String, destinationPath: String): MoveOutcome {
+                attempts++
+                return when (attempts) {
+                    1 -> MoveOutcome.Failed("Read-only volume")
+                    2 -> MoveOutcome.NeedsConsent(sender)
+                    else -> MoveOutcome.Failed("Still denied after consent")
+                }
+            }
+            override fun requestBatchWriteConsent(uris: List<String>): IntentSender? = null
+        }
+        val dialog = FakeConsentDialog()
+        val flow = show(mover, dialog)
+
+        val directResults = CopyOnWriteArrayList<MoveBatchResult>()
+        composeRule.runOnUiThread { flow.moveAll(target, "Movies/Trips") { directResults += it } }
+        waitForReport(directResults)
+        assertEquals(target, directResults.single().failedUris)
+
+        val retryResults = CopyOnWriteArrayList<MoveBatchResult>()
+        composeRule.runOnUiThread { flow.moveAll(target, "Movies/Trips") { retryResults += it } }
+        waitForDialog(dialog)
+        composeRule.runOnUiThread { dialog.tap(Activity.RESULT_OK) }
+        waitForReport(retryResults)
+        assertEquals(target, retryResults.single().failedUris)
+    }
+
+    @Test
+    fun batchMove_whenMoverThrows_recordsFailureClearsBatchState_andAllowsNextMove() {
+        val batch = uris(1, 2)
+        val badUri = batch.first()
+        var throwOnFirst = true
+        val mover = object : InPlaceMoveEngine {
+            override fun moveInPlace(uriString: String, destinationPath: String): MoveOutcome {
+                if (throwOnFirst && uriString == badUri) {
+                    throw IllegalStateException("Simulated provider crash")
+                }
+                return MoveOutcome.Moved
+            }
+            override fun requestBatchWriteConsent(uris: List<String>): IntentSender? = anIntentSender()
+        }
+        val dialog = FakeConsentDialog()
+        val flow = show(mover, dialog)
+
+        val firstResults = CopyOnWriteArrayList<MoveBatchResult>()
+        composeRule.runOnUiThread { flow.moveAll(batch, "Movies/Trips") { firstResults += it } }
+        composeRule.waitForIdle()
+        composeRule.runOnUiThread { dialog.tap(Activity.RESULT_OK) }
+        waitForReport(firstResults)
+
+        assertEquals(listOf(batch[1]), firstResults.single().movedUris)
+        assertEquals(listOf(badUri), firstResults.single().failedUris)
+
+        // Subsequent move must succeed cleanly rather than being stuck as "already in progress".
+        throwOnFirst = false
+        val followUpTarget = uris(3)
+        val secondResults = CopyOnWriteArrayList<MoveBatchResult>()
+        composeRule.runOnUiThread { flow.moveAll(followUpTarget, "Movies/Trips") { secondResults += it } }
+        waitForReport(secondResults)
+        assertEquals(followUpTarget, secondResults.single().movedUris)
+        assertTrue(secondResults.single().failedUris.isEmpty())
+    }
 }
