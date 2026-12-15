@@ -2,6 +2,7 @@ package org.aptura.player.data.transfer
 
 import android.content.Context
 import android.net.Uri
+import androidx.annotation.VisibleForTesting
 import androidx.core.net.toUri
 import androidx.work.CoroutineWorker
 import androidx.work.Data
@@ -12,41 +13,70 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.aptura.player.core.media.MediaFileTransfer
 import org.aptura.player.core.media.MediaTransferProgress
+import org.aptura.player.core.media.PartialDestination
 
 /**
  * Copies a batch into a SAF tree, resuming from [MediaTransferJournal] after WorkManager restarts the process or
- * preempts a long run. It intentionally does not post a notification: R1 posts no non-media notifications, because
- * that would break the media-session `POST_NOTIFICATIONS` exemption (FR-PLAT-002). Progress and Cancel live in the
- * library's transfer dialog; the journal keeps the job safe while that dialog is gone.
+ * preempts a long run. Checkpointed partial destination files are retained across WorkManager's 10-minute slices and
+ * resumed by verified byte offset (audit DATA-03, DEC-016). It intentionally does not post a notification: R1 posts no
+ * non-media notifications, because that would break the media-session `POST_NOTIFICATIONS` exemption (FR-PLAT-002).
+ * Progress and Cancel live in the library's transfer dialog; the journal keeps the job safe while that dialog is gone.
  */
 class MediaTransferWorker(
     appContext: Context,
     workerParams: WorkerParameters
 ) : CoroutineWorker(appContext, workerParams) {
 
+    @VisibleForTesting
+    internal var onCheckpointForTesting: (suspend (verifiedBytes: Long) -> Unit)? = null
+
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         val jobId = inputData.getString(KEY_JOB_ID) ?: return@withContext Result.failure()
+        val checkpointBytes = inputData.getLong(
+            KEY_CHECKPOINT_BYTES,
+            MediaFileTransfer.DEFAULT_CHECKPOINT_BYTES
+        )
         val initial = MediaTransferJournal.read(applicationContext)
             ?.takeIf { it.id == jobId }
             ?: return@withContext Result.failure()
-        if (initial.cancelled) return@withContext Result.failure()
+        if (initial.cancelled) {
+            removePartialFromPreviousRun(initial)
+            return@withContext Result.failure()
+        }
         if (initial.copyFinished) return@withContext Result.success()
 
         try {
-            removePartialFromPreviousRun(initial)
+            val candidatePartial = initial.resumablePartial()
+            val verifiedAllocatedBytes = if (candidatePartial != null) {
+                MediaFileTransfer.verifiedPartialBytesOnDisk(applicationContext, candidatePartial)
+            } else {
+                0L
+            }
+            val activeResumePartial = if (candidatePartial != null && verifiedAllocatedBytes > 0L) {
+                candidatePartial
+            } else {
+                removePartialFromPreviousRun(initial)
+                null
+            }
+
             val remaining = initial.remainingUris
             if (remaining.isEmpty()) {
                 complete(jobId) { it.copy(copyFinished = true) }
                 return@withContext Result.success()
             }
 
-            // Ask the destination before writing a byte. A provider that reports no quota is allowed to try.
+            // Ask the destination before writing a byte, subtracting bytes already held by a verified partial file.
+            // A provider that reports no quota is allowed to try.
             val space = MediaFileTransfer.measureSpace(
-                applicationContext,
-                remaining,
-                initial.destination
+                context = applicationContext,
+                sourceUris = remaining,
+                destination = initial.destination,
+                alreadyAllocatedBytes = verifiedAllocatedBytes
             )
             if (!space.hasEnoughSpace) {
+                activeResumePartial?.let {
+                    MediaFileTransfer.deletePartial(applicationContext, it.destinationUri)
+                }
                 MediaTransferJournal.update(applicationContext) { current ->
                     if (current.id != jobId) current else current.copy(
                         copyFinished = true,
@@ -54,7 +84,9 @@ class MediaTransferWorker(
                         requiredBytes = space.requiredBytes,
                         availableBytes = space.availableBytes,
                         inProgressSource = null,
-                        inProgressDestination = null
+                        inProgressDestination = null,
+                        inProgressBytes = 0L,
+                        inProgressSourceSize = 0L
                     )
                 }
                 return@withContext Result.failure()
@@ -65,12 +97,42 @@ class MediaTransferWorker(
                 sourceUris = initial.sources,
                 destination = initial.destination,
                 skipCopied = initial.copiedUris.toSet(),
+                resumePartial = activeResumePartial,
+                retainPartialOnCancel = true,
+                checkpointIntervalBytes = checkpointBytes,
                 onDocumentCreated = { source, destination ->
                     update(jobId) {
                         it.copy(
                             inProgressSource = source,
-                            inProgressDestination = destination.toString()
+                            inProgressDestination = destination.toString(),
+                            inProgressBytes = 0L,
+                            inProgressSourceSize = 0L
                         )
+                    }
+                },
+                onPartialCheckpoint = { source, destination, verifiedBytes, expectedSourceSize ->
+                    update(jobId) {
+                        it.copy(
+                            inProgressSource = source,
+                            inProgressDestination = destination.toString(),
+                            inProgressBytes = verifiedBytes,
+                            inProgressSourceSize = expectedSourceSize
+                        )
+                    }
+                    onCheckpointForTesting?.invoke(verifiedBytes)
+                },
+                onPartialDiscarded = { source ->
+                    update(jobId) {
+                        if (it.inProgressSource == source) {
+                            it.copy(
+                                inProgressSource = null,
+                                inProgressDestination = null,
+                                inProgressBytes = 0L,
+                                inProgressSourceSize = 0L
+                            )
+                        } else {
+                            it
+                        }
                     }
                 },
                 onSourceCopied = { source, _ ->
@@ -78,7 +140,9 @@ class MediaTransferWorker(
                         it.copy(
                             copiedUris = (it.copiedUris + source).distinct(),
                             inProgressSource = null,
-                            inProgressDestination = null
+                            inProgressDestination = null,
+                            inProgressBytes = 0L,
+                            inProgressSourceSize = 0L
                         )
                     }
                 },
@@ -92,21 +156,36 @@ class MediaTransferWorker(
                     copyFinished = true,
                     inProgressSource = null,
                     inProgressDestination = null,
+                    inProgressBytes = 0L,
+                    inProgressSourceSize = 0L,
                     failure = null
                 )
             }
             Result.success()
         } catch (cancel: CancellationException) {
-            // copyIntoTree has already deleted its partial destination. Leave the completed files and the journal
-            // intact so the next run can resume instead of starting over.
-            MediaTransferJournal.update(applicationContext) { current ->
-                if (current.id != jobId) current else current.copy(
-                    inProgressSource = null,
-                    inProgressDestination = null
-                )
+            // If the user explicitly cancelled (or 0 bytes were checkpointed), remove any partial destination.
+            // Otherwise WorkManager preempted a long run: retain the flushed partial file and its byte checkpoint
+            // so the next run continues where this one stopped (audit DATA-03, DEC-016).
+            val latest = MediaTransferJournal.read(applicationContext)?.takeIf { it.id == jobId }
+            if (latest?.cancelled == true || (latest != null && latest.inProgressBytes <= 0L)) {
+                latest.inProgressDestination?.let { partial ->
+                    MediaFileTransfer.deletePartial(applicationContext, partial.toUri())
+                }
+                MediaTransferJournal.update(applicationContext) { current ->
+                    if (current.id != jobId) current else current.copy(
+                        inProgressSource = null,
+                        inProgressDestination = null,
+                        inProgressBytes = 0L,
+                        inProgressSourceSize = 0L
+                    )
+                }
             }
             throw cancel
         } catch (error: Exception) {
+            MediaTransferJournal.read(applicationContext)
+                ?.takeIf { it.id == jobId }
+                ?.inProgressDestination
+                ?.let { partial -> MediaFileTransfer.deletePartial(applicationContext, partial.toUri()) }
             MediaTransferJournal.update(applicationContext) { current ->
                 if (current.id != jobId) current else current.copy(
                     copyFinished = true,
@@ -116,7 +195,9 @@ class MediaTransferWorker(
                         MediaTransferFailure.PROVIDER
                     },
                     inProgressSource = null,
-                    inProgressDestination = null
+                    inProgressDestination = null,
+                    inProgressBytes = 0L,
+                    inProgressSourceSize = 0L
                 )
             }
             Result.failure(workDataOf(KEY_ERROR to (error.message ?: "Transfer failed")))
@@ -129,8 +210,25 @@ class MediaTransferWorker(
             MediaFileTransfer.deletePartial(applicationContext, partial.toUri())
         }
         update(job.id) {
-            it.copy(inProgressSource = null, inProgressDestination = null)
+            it.copy(
+                inProgressSource = null,
+                inProgressDestination = null,
+                inProgressBytes = 0L,
+                inProgressSourceSize = 0L
+            )
         }
+    }
+
+    private fun MediaTransferJob.resumablePartial(): PartialDestination? {
+        val source = inProgressSource ?: return null
+        val destination = inProgressDestination ?: return null
+        if (inProgressBytes <= 0L || source !in remainingUris) return null
+        return PartialDestination(
+            sourceUri = source,
+            destinationUri = destination.toUri(),
+            verifiedBytes = inProgressBytes,
+            expectedSourceSize = inProgressSourceSize
+        )
     }
 
     private suspend fun update(jobId: String, transform: (MediaTransferJob) -> MediaTransferJob) {
@@ -145,6 +243,7 @@ class MediaTransferWorker(
 
     companion object {
         const val KEY_JOB_ID = "job_id"
+        const val KEY_CHECKPOINT_BYTES = "checkpoint_bytes"
         const val KEY_ERROR = "error"
         const val KEY_COMPLETED_FILES = "completed_files"
         const val KEY_TOTAL_FILES = "total_files"

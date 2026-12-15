@@ -44,6 +44,7 @@ class MediaFileTransferTest {
         lateinit var outputFile: File
         lateinit var createdUri: Uri
         var availableBytes: Long? = null
+        var createCount = 0
         val deletedUris = mutableListOf<Uri>()
 
         /** The size this provider says the written document has. Null leaves the column out, as many providers do. */
@@ -85,18 +86,19 @@ class MediaFileTransferTest {
         override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?) = 0
 
         override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
-            return ParcelFileDescriptor.open(
-                outputFile,
-                ParcelFileDescriptor.MODE_WRITE_ONLY or
-                    ParcelFileDescriptor.MODE_CREATE or
-                    ParcelFileDescriptor.MODE_TRUNCATE
-            )
+            if (!outputFile.exists() && (mode == "r" || mode == "rw")) {
+                throw java.io.FileNotFoundException("Missing document: $uri")
+            }
+            return ParcelFileDescriptor.open(outputFile, ParcelFileDescriptor.parseMode(mode))
         }
 
         override fun call(method: String, arg: String?, extras: Bundle?): Bundle? {
             return when (method) {
-                "android:createDocument" -> Bundle().apply {
-                    putParcelable("uri", createdUri)
+                "android:createDocument" -> {
+                    createCount++
+                    Bundle().apply {
+                        putParcelable("uri", createdUri)
+                    }
                 }
 
                 "android:deleteDocument" -> {
@@ -134,6 +136,7 @@ class MediaFileTransferTest {
     class MediaStoreDestinationProvider : ContentProvider() {
         lateinit var outputFile: File
         var reportedSize: Long? = null
+        var insertCount = 0
         val published = mutableListOf<Uri>()
         val deleted = mutableListOf<Uri>()
 
@@ -144,7 +147,10 @@ class MediaFileTransferTest {
             }
 
         override fun getType(uri: Uri) = "video/mp4"
-        override fun insert(uri: Uri, values: ContentValues?): Uri = Uri.parse("content://media/external/video/media/55")
+        override fun insert(uri: Uri, values: ContentValues?): Uri {
+            insertCount++
+            return Uri.parse("content://media/external/video/media/55")
+        }
         override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?): Int {
             // IS_PENDING = 0 is what makes the video visible to every app.
             if (values?.getAsInteger("is_pending") == 0) published += uri
@@ -165,10 +171,12 @@ class MediaFileTransferTest {
         override fun call(method: String, arg: String?, extras: Bundle?): Bundle? =
             throw UnsupportedOperationException("Unsupported call: $method")
 
-        override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor = ParcelFileDescriptor.open(
-            outputFile,
-            ParcelFileDescriptor.MODE_WRITE_ONLY or ParcelFileDescriptor.MODE_CREATE or ParcelFileDescriptor.MODE_TRUNCATE
-        )
+        override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
+            if (!outputFile.exists() && (mode == "r" || mode == "rw")) {
+                throw java.io.FileNotFoundException("Missing pending row: $uri")
+            }
+            return ParcelFileDescriptor.open(outputFile, ParcelFileDescriptor.parseMode(mode))
+        }
     }
 
     @Before
@@ -455,5 +463,157 @@ class MediaFileTransferTest {
         assertTrue(cancelled)
         assertTrue("verified destination must stay on disk", destinationFile.exists())
         assertArrayEquals(bytes, destinationFile.readBytes())
+    }
+
+    // --- DATA-03 / DEC-016: long-transfer partial checkpointing and byte-offset resume ---
+
+    @Test
+    fun preemptedCopy_withRetainPartialOnCancel_flushesCheckpoint_truncatesTail_andResumesByteForByte() = runBlocking {
+        val source = temporaryFolder.newFile("large_resume.mkv")
+        val sourceBytes = ByteArray(320_000) { ((it * 31 + 7) % 251).toByte() }
+        source.writeBytes(sourceBytes)
+        val sourceUri = Uri.fromFile(source).toString()
+
+        var checkpointedUri: Uri? = null
+        var checkpointedBytes = 0L
+        var checkpointedSourceSize = 0L
+
+        val firstRun = launch {
+            MediaFileTransfer.copyIntoTree(
+                context = context,
+                sourceUris = listOf(sourceUri),
+                treeUri = treeDestination,
+                retainPartialOnCancel = true,
+                checkpointIntervalBytes = 64 * 1024L,
+                onPartialCheckpoint = { _, destUri, verified, expectedSize ->
+                    checkpointedUri = destUri
+                    checkpointedBytes = verified
+                    checkpointedSourceSize = expectedSize
+                }
+            )
+        }
+        while (checkpointedBytes < 128 * 1024L && firstRun.isActive) {
+            yield()
+        }
+        firstRun.cancel()
+        firstRun.join()
+
+        assertTrue("preempted run must flush and retain partial file", destinationFile.exists())
+        assertTrue("partial destination must not be deleted on preemption", provider.deletedUris.isEmpty())
+        assertTrue(
+            "checkpoint ($checkpointedBytes) must record partial progress before EOF",
+            checkpointedBytes in (128 * 1024L) until sourceBytes.size.toLong()
+        )
+        assertEquals(1, provider.createCount)
+
+        // Simulate un-checkpointed tail bytes written right before an abrupt OS kill.
+        destinationFile.appendBytes(byteArrayOf(0x7F, 0x6E, 0x5D, 0x4C))
+        assertEquals(checkpointedBytes + 4L, destinationFile.length())
+
+        val resumeResult = MediaFileTransfer.copyIntoTree(
+            context = context,
+            sourceUris = listOf(sourceUri),
+            treeUri = treeDestination,
+            resumePartial = PartialDestination(
+                sourceUri = sourceUri,
+                destinationUri = checkNotNull(checkpointedUri),
+                verifiedBytes = checkpointedBytes,
+                expectedSourceSize = checkpointedSourceSize
+            ),
+            retainPartialOnCancel = true,
+            checkpointIntervalBytes = 64 * 1024L
+        )
+
+        assertEquals("resumed run must finish the existing document without creating a duplicate", 1, provider.createCount)
+        assertEquals(1, resumeResult.copied)
+        assertTrue(resumeResult.failedUris.isEmpty())
+        assertArrayEquals("resumed file must match original byte for byte", sourceBytes, destinationFile.readBytes())
+    }
+
+    @Test
+    fun resumedCopy_whenPartialFileLostOrTruncated_deletesStalePartialAndCopiesFreshFromZero() = runBlocking {
+        val source = temporaryFolder.newFile("fallback_source.mp4")
+        val sourceBytes = ByteArray(150_000) { ((it * 17 + 3) % 253).toByte() }
+        source.writeBytes(sourceBytes)
+        val sourceUri = Uri.fromFile(source).toString()
+
+        // Partial file on disk holds fewer bytes (10 KB) than the recorded checkpoint (64 KB).
+        destinationFile.writeBytes(ByteArray(10_000))
+        val discardedSources = mutableListOf<String>()
+
+        val result = MediaFileTransfer.copyIntoTree(
+            context = context,
+            sourceUris = listOf(sourceUri),
+            treeUri = treeDestination,
+            resumePartial = PartialDestination(
+                sourceUri = sourceUri,
+                destinationUri = provider.createdUri,
+                verifiedBytes = 64 * 1024L,
+                expectedSourceSize = sourceBytes.size.toLong()
+            ),
+            onPartialDiscarded = { discardedSources += it }
+        )
+
+        assertEquals("corrupted/truncated partial must be deleted before fresh copy", listOf(provider.createdUri), provider.deletedUris)
+        assertEquals(listOf(sourceUri), discardedSources)
+        assertEquals(1, provider.createCount)
+        assertEquals(1, result.copied)
+        assertArrayEquals(sourceBytes, destinationFile.readBytes())
+    }
+
+    @Test
+    fun intoMediaStore_preemptedPendingCopy_resumesExistingPendingRowAndPublishesOnce() = runBlocking {
+        val source = temporaryFolder.newFile("mediastore_resume.mp4")
+        val sourceBytes = ByteArray(260_000) { ((it * 13 + 11) % 241).toByte() }
+        source.writeBytes(sourceBytes)
+        val sourceUri = Uri.fromFile(source).toString()
+        val mediaStore = Robolectric.setupContentProvider(MediaStoreDestinationProvider::class.java, "media")
+        val storedFile = temporaryFolder.newFile("pending_stored.mp4")
+        mediaStore.outputFile = storedFile
+
+        var checkpointedUri: Uri? = null
+        var checkpointedBytes = 0L
+
+        val firstRun = launch {
+            MediaFileTransfer.copyIntoMediaStore(
+                context = context,
+                sourceUris = listOf(sourceUri),
+                folderPath = "/storage/emulated/0/Movies",
+                retainPartialOnCancel = true,
+                checkpointIntervalBytes = 64 * 1024L,
+                onPartialCheckpoint = { _, destUri, verified, _ ->
+                    checkpointedUri = destUri
+                    checkpointedBytes = verified
+                }
+            )
+        }
+        while (checkpointedBytes < 64 * 1024L && firstRun.isActive) {
+            yield()
+        }
+        firstRun.cancel()
+        firstRun.join()
+
+        assertTrue("incomplete pending video must not be published on preemption", mediaStore.published.isEmpty())
+        assertTrue(mediaStore.deleted.isEmpty())
+        assertEquals(1, mediaStore.insertCount)
+
+        val result = MediaFileTransfer.copyIntoMediaStore(
+            context = context,
+            sourceUris = listOf(sourceUri),
+            folderPath = "/storage/emulated/0/Movies",
+            resumePartial = PartialDestination(
+                sourceUri = sourceUri,
+                destinationUri = checkNotNull(checkpointedUri),
+                verifiedBytes = checkpointedBytes,
+                expectedSourceSize = sourceBytes.size.toLong()
+            ),
+            retainPartialOnCancel = true,
+            checkpointIntervalBytes = 64 * 1024L
+        )
+
+        assertEquals("must resume the existing IS_PENDING row without a second insert", 1, mediaStore.insertCount)
+        assertEquals(1, result.copied)
+        assertEquals(1, mediaStore.published.size)
+        assertArrayEquals(sourceBytes, storedFile.readBytes())
     }
 }
