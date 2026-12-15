@@ -104,7 +104,12 @@ internal fun rememberMediaMoveFlow(onMoved: (uri: String) -> Unit, mover: InPlac
                         val newlyFailed = mutableListOf<String>()
                         withContext(Dispatchers.IO) {
                             for (uri in batch) {
-                                when (mover.moveInPlace(uri, destination)) {
+                                val outcome = try {
+                                    mover.moveInPlace(uri, destination)
+                                } catch (e: Exception) {
+                                    MoveOutcome.Failed(e.message ?: "Could not move this video.")
+                                }
+                                when (outcome) {
                                     MoveOutcome.Moved -> {
                                         newlyMoved += uri
                                         withContext(Dispatchers.Main) { currentOnMoved(uri) }
@@ -118,20 +123,19 @@ internal fun rememberMediaMoveFlow(onMoved: (uri: String) -> Unit, mover: InPlac
                         movedUris = movedUris + newlyMoved
                         failedUris = failedUris + newlyFailed
                         if (newlyMoved.isEmpty() && newlyFailed.isNotEmpty()) {
-                            withContext(Dispatchers.Main) {
-                                Toast.makeText(context, "Could not move files to destination.", Toast.LENGTH_SHORT).show()
-                            }
+                            showMainThreadToast(context, "Could not move files to destination.", Toast.LENGTH_SHORT)
                         }
-                        moveQueue = moveQueue.filterNot(batch.toSet()::contains)
                     } finally {
-                        // Even if a move throws: never leave the flow saying a move is still running.
+                        // Keep awaitingBatchConsent set while moveQueue drains, then clear it in finally so even an
+                        // unexpected exception never leaves the flow stuck or re-processes the batch via LaunchedEffect.
+                        moveQueue = moveQueue.filterNot(batch.toSet()::contains)
                         awaitingBatchConsent = emptyList()
                     }
                 }
             } else {
                 awaitingBatchConsent = emptyList()
                 failedUris = failedUris + batch
-                Toast.makeText(context, "Move cancelled. No files were modified.", Toast.LENGTH_SHORT).show()
+                showMainThreadToast(context, "Move cancelled. No files were modified.", Toast.LENGTH_SHORT)
                 moveQueue = moveQueue.filterNot(batch.toSet()::contains)
             }
             return@rememberLauncherForActivityResult
@@ -141,7 +145,7 @@ internal fun rememberMediaMoveFlow(onMoved: (uri: String) -> Unit, mover: InPlac
         if (uri == null) return@rememberLauncherForActivityResult
         if (result.resultCode != Activity.RESULT_OK) {
             failedUris = failedUris + uri
-            Toast.makeText(context, "Move cancelled. The file was not modified.", Toast.LENGTH_SHORT).show()
+            showMainThreadToast(context, "Move cancelled. The file was not modified.", Toast.LENGTH_SHORT)
             awaitingConsentUri = null
             moveQueue = moveQueue.dropWhile { it != uri }.drop(1)
         } else {
@@ -153,11 +157,11 @@ internal fun rememberMediaMoveFlow(onMoved: (uri: String) -> Unit, mover: InPlac
                     }
                     is MoveOutcome.Failed -> {
                         failedUris = failedUris + uri
-                        Toast.makeText(context, retry.message, Toast.LENGTH_LONG).show()
+                        showMainThreadToast(context, retry.message, Toast.LENGTH_LONG)
                     }
                     is MoveOutcome.NeedsConsent -> {
                         failedUris = failedUris + uri
-                        Toast.makeText(context, "Android did not allow modifying this video.", Toast.LENGTH_LONG).show()
+                        showMainThreadToast(context, "Android did not allow modifying this video.", Toast.LENGTH_LONG)
                     }
                 }
                 awaitingConsentUri = null
@@ -192,7 +196,7 @@ internal fun rememberMediaMoveFlow(onMoved: (uri: String) -> Unit, mover: InPlac
                     awaitingConsentUri = null
                     val newFailed = failedUris + uri
                     failedUris = newFailed
-                    Toast.makeText(context, "Could not request Android's move confirmation.", Toast.LENGTH_LONG).show()
+                    showMainThreadToast(context, "Could not request Android's move confirmation.", Toast.LENGTH_LONG)
                     val remaining = moveQueue.dropWhile { it != uri }.drop(1)
                     moveQueue = remaining
                     if (remaining.isEmpty()) {
@@ -204,7 +208,7 @@ internal fun rememberMediaMoveFlow(onMoved: (uri: String) -> Unit, mover: InPlac
             }
             is MoveOutcome.Failed -> {
                 failedUris = failedUris + uri
-                Toast.makeText(context, outcome.message, Toast.LENGTH_LONG).show()
+                showMainThreadToast(context, outcome.message, Toast.LENGTH_LONG)
                 moveQueue = moveQueue.drop(1)
             }
         }
@@ -213,7 +217,7 @@ internal fun rememberMediaMoveFlow(onMoved: (uri: String) -> Unit, mover: InPlac
     return remember(mover, consentLauncher) {
         MediaMoveFlow { uris, destinationFolder, onFinished ->
             if (moveQueue.isNotEmpty() || awaitingConsentUri != null || awaitingBatchConsent.isNotEmpty()) {
-                Toast.makeText(context, "A move operation is already in progress.", Toast.LENGTH_SHORT).show()
+                showMainThreadToast(context, "A move operation is already in progress.", Toast.LENGTH_SHORT)
                 onFinished?.invoke(MoveBatchResult(emptyList(), uris.distinct(), destinationFolder))
             } else {
                 val uniqueUris = uris.distinct()
@@ -244,7 +248,7 @@ internal fun rememberMediaMoveFlow(onMoved: (uri: String) -> Unit, mover: InPlac
                             val callback = completionCallback
                             completionCallback = null
                             callback?.invoke(MoveBatchResult(emptyList(), uniqueUris, destinationFolder))
-                            Toast.makeText(context, "Could not request Android's move confirmation.", Toast.LENGTH_LONG).show()
+                            showMainThreadToast(context, "Could not request Android's move confirmation.", Toast.LENGTH_LONG)
                             return@MediaMoveFlow
                         }
                     }

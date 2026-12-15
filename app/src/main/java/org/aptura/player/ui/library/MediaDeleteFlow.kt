@@ -122,7 +122,7 @@ internal fun rememberMediaDeleteFlow(
                 newDeleted = deletedUris
                 newFailed = failedUris + batch
                 failedUris = newFailed
-                Toast.makeText(context, "Deletion cancelled. The files were kept.", Toast.LENGTH_SHORT).show()
+                showMainThreadToast(context, "Deletion cancelled. The files were kept.", Toast.LENGTH_SHORT)
             }
             deleteQueue = deleteQueue.filterNot(batch.toSet()::contains)
             completionCallback?.invoke(DeleteBatchResult(newDeleted, newFailed))
@@ -134,7 +134,7 @@ internal fun rememberMediaDeleteFlow(
         if (result.resultCode != Activity.RESULT_OK) {
             val newFailed = failedUris + uri
             failedUris = newFailed
-            Toast.makeText(context, "Deletion cancelled. The file was kept.", Toast.LENGTH_SHORT).show()
+            showMainThreadToast(context, "Deletion cancelled. The file was kept.", Toast.LENGTH_SHORT)
             awaitingConsentUri = null
             val remaining = deleteQueue.dropWhile { it != uri }.drop(1)
             deleteQueue = remaining
@@ -157,12 +157,12 @@ internal fun rememberMediaDeleteFlow(
                     is DeleteOutcome.Failed -> {
                         updatedFailed = updatedFailed + uri
                         failedUris = updatedFailed
-                        Toast.makeText(context, retry.message, Toast.LENGTH_LONG).show()
+                        showMainThreadToast(context, retry.message, Toast.LENGTH_LONG)
                     }
                     is DeleteOutcome.NeedsConsent -> {
                         updatedFailed = updatedFailed + uri
                         failedUris = updatedFailed
-                        Toast.makeText(context, "Android did not allow the deletion.", Toast.LENGTH_LONG).show()
+                        showMainThreadToast(context, "Android did not allow the deletion.", Toast.LENGTH_LONG)
                     }
                 }
                 awaitingConsentUri = null
@@ -210,7 +210,7 @@ internal fun rememberMediaDeleteFlow(
                     awaitingConsentUri = null
                     val newFailed = failedUris + uri
                     failedUris = newFailed
-                    Toast.makeText(context, "Could not request Android's delete confirmation.", Toast.LENGTH_LONG).show()
+                    showMainThreadToast(context, "Could not request Android's delete confirmation.", Toast.LENGTH_LONG)
                     val remaining = deleteQueue.dropWhile { it != uri }.drop(1)
                     deleteQueue = remaining
                     if (remaining.isEmpty()) {
@@ -221,7 +221,7 @@ internal fun rememberMediaDeleteFlow(
             }
             is DeleteOutcome.Failed -> {
                 failedUris = failedUris + uri
-                Toast.makeText(context, outcome.message, Toast.LENGTH_LONG).show()
+                showMainThreadToast(context, outcome.message, Toast.LENGTH_LONG)
                 deleteQueue = deleteQueue.drop(1)
             }
         }
@@ -230,7 +230,7 @@ internal fun rememberMediaDeleteFlow(
     return remember(deleter, consentLauncher) {
         MediaDeleteFlow { uris, onFinished ->
             if (deleteQueue.isNotEmpty() || awaitingConsentUri != null || awaitingBatchConsent.isNotEmpty()) {
-                Toast.makeText(context, "A deletion is already in progress.", Toast.LENGTH_SHORT).show()
+                showMainThreadToast(context, "A deletion is already in progress.", Toast.LENGTH_SHORT)
                 onFinished?.invoke(DeleteBatchResult(deletedUris = emptyList(), failedUris = uris.distinct()))
             } else {
                 val uniqueUris = uris.distinct()
@@ -253,7 +253,7 @@ internal fun rememberMediaDeleteFlow(
                         failedUris = uniqueUris
                         completionCallback?.invoke(DeleteBatchResult(emptyList(), failedUris))
                         completionCallback = null
-                        Toast.makeText(context, "Could not request Android's delete confirmation.", Toast.LENGTH_LONG).show()
+                        showMainThreadToast(context, "Could not request Android's delete confirmation.", Toast.LENGTH_LONG)
                     }
                 } else {
                     deleteQueue = uniqueUris
@@ -283,14 +283,14 @@ fun rememberMediaTrashFlow(onTrashed: (List<String>) -> Unit): MediaTrashFlow {
         contract = contract
     ) { result ->
         if (result.resultCode == Activity.RESULT_OK) {
-            Toast.makeText(
+            showMainThreadToast(
                 context,
                 "Moved to Android trash.",
                 Toast.LENGTH_SHORT
-            ).show()
+            )
             currentOnTrashed(trashUris)
         } else {
-            Toast.makeText(context, "Items were not moved to trash.", Toast.LENGTH_SHORT).show()
+            showMainThreadToast(context, "Items were not moved to trash.", Toast.LENGTH_SHORT)
         }
         trashUris = emptyList()
     }
@@ -308,7 +308,7 @@ fun rememberMediaTrashFlow(onTrashed: (List<String>) -> Unit): MediaTrashFlow {
                     true
                 } catch (_: Exception) {
                     trashUris = emptyList()
-                    Toast.makeText(context, "Could not request Android's trash confirmation.", Toast.LENGTH_LONG).show()
+                    showMainThreadToast(context, "Could not request Android's trash confirmation.", Toast.LENGTH_LONG)
                     false
                 }
             }

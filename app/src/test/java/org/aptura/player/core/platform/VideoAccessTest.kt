@@ -6,10 +6,13 @@ import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ApplicationProvider
+import org.aptura.player.ObserveVideoAccessTransitions
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -110,5 +113,55 @@ class VideoAccessTest {
         val intent = appDetailsSettingsIntent(context)
         assertEquals(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, intent.action)
         assertEquals("package:${context.packageName}", intent.data.toString())
+    }
+
+    @Test
+    fun accessTransitions_skipInitialScan_triggerOnGrantAndUpgradeToFull_andResetAfterRevocation() {
+        var currentLevel by mutableStateOf(MediaAccessLevel.LIMITED)
+        val observedLevels = mutableListOf<MediaAccessLevel>()
+        var expandedScanCount = 0
+
+        composeRule.setContent {
+            ObserveVideoAccessTransitions(
+                videoAccessLevel = currentLevel,
+                onAccessLevelChanged = { observedLevels += it },
+                onAccessExpanded = { expandedScanCount++ }
+            )
+            Text("scans: $expandedScanCount")
+        }
+        composeRule.waitForIdle()
+
+        // First look: process-start scan already ran, so existing LIMITED access does not schedule another scan.
+        assertEquals(listOf(MediaAccessLevel.LIMITED), observedLevels)
+        assertEquals(0, expandedScanCount)
+
+        // Android 14+ upgrade in system settings: LIMITED -> FULL must schedule a scan so unselected videos appear.
+        composeRule.runOnIdle { currentLevel = MediaAccessLevel.FULL }
+        composeRule.waitForIdle()
+        assertEquals(listOf(MediaAccessLevel.LIMITED, MediaAccessLevel.FULL), observedLevels)
+        assertEquals(1, expandedScanCount)
+
+        // Revocation in system settings: FULL -> NONE updates the library level without triggering a grant scan.
+        composeRule.runOnIdle { currentLevel = MediaAccessLevel.NONE }
+        composeRule.waitForIdle()
+        assertEquals(
+            listOf(MediaAccessLevel.LIMITED, MediaAccessLevel.FULL, MediaAccessLevel.NONE),
+            observedLevels
+        )
+        assertEquals(1, expandedScanCount)
+
+        // Re-granting partial access: NONE -> LIMITED schedules a fresh scan.
+        composeRule.runOnIdle { currentLevel = MediaAccessLevel.LIMITED }
+        composeRule.waitForIdle()
+        assertEquals(
+            listOf(
+                MediaAccessLevel.LIMITED,
+                MediaAccessLevel.FULL,
+                MediaAccessLevel.NONE,
+                MediaAccessLevel.LIMITED
+            ),
+            observedLevels
+        )
+        assertEquals(2, expandedScanCount)
     }
 }

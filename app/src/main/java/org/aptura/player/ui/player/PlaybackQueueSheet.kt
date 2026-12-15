@@ -576,7 +576,7 @@ private fun QueueItemRow(
                         Icon(
                             imageVector = Icons.Default.Close,
                             contentDescription = "Remove $cleanTitle from queue",
-                            tint = ApturaColors.TextLowEmphasis,
+                            tint = ApturaColors.TextMediumEmphasis,
                             modifier = Modifier.size(18.dp)
                         )
                     }

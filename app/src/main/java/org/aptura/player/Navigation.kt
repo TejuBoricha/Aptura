@@ -317,14 +317,13 @@ private fun AppNavHost(
         }
     }
 
-    // The library follows the access, and a grant starts a scan, wherever the grant came from (the dialog, or the
+    // The library follows the access, and a grant or upgrade starts a scan, wherever it came from (the dialog, or the
     // system's settings). Not on the first look: the scan at process start covers an app that already had access.
-    var lastSeenAccess by remember { mutableStateOf(hasVideoAccess) }
-    LaunchedEffect(videoAccessLevel) {
-        libraryViewModel.setMediaAccessLevel(videoAccessLevel)
-        if (hasVideoAccess && !lastSeenAccess) MediaScanScheduler.scheduleScansAfterAccessGranted(context)
-        lastSeenAccess = hasVideoAccess
-    }
+    ObserveVideoAccessTransitions(
+        videoAccessLevel = videoAccessLevel,
+        onAccessLevelChanged = { libraryViewModel.setMediaAccessLevel(it) },
+        onAccessExpanded = { MediaScanScheduler.scheduleScansAfterAccessGranted(context) }
+    )
 
     var isExternalLaunch by rememberSaveable { mutableStateOf(initialLaunchUri != null) }
 
@@ -1004,3 +1003,25 @@ private fun AppNavHost(
         }
     )
 }
+
+@Composable
+internal fun ObserveVideoAccessTransitions(
+    videoAccessLevel: MediaAccessLevel,
+    onAccessLevelChanged: (MediaAccessLevel) -> Unit,
+    onAccessExpanded: () -> Unit
+) {
+    val currentOnAccessLevelChanged by androidx.compose.runtime.rememberUpdatedState(onAccessLevelChanged)
+    val currentOnAccessExpanded by androidx.compose.runtime.rememberUpdatedState(onAccessExpanded)
+    var lastSeenLevel by remember { mutableStateOf(videoAccessLevel) }
+    LaunchedEffect(videoAccessLevel) {
+        currentOnAccessLevelChanged(videoAccessLevel)
+        if (didVideoAccessExpand(previous = lastSeenLevel, current = videoAccessLevel)) {
+            currentOnAccessExpanded()
+        }
+        lastSeenLevel = videoAccessLevel
+    }
+}
+
+internal fun didVideoAccessExpand(previous: MediaAccessLevel, current: MediaAccessLevel): Boolean =
+    (previous == MediaAccessLevel.NONE && current != MediaAccessLevel.NONE) ||
+        (previous == MediaAccessLevel.LIMITED && current == MediaAccessLevel.FULL)

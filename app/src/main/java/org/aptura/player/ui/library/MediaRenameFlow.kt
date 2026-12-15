@@ -133,7 +133,7 @@ internal fun rememberMediaRenameFlow(
     }
 }
 
-private fun showMainThreadToast(context: Context, message: String, duration: Int) {
+internal fun showMainThreadToast(context: Context, message: String, duration: Int) {
     val mainLooper = Looper.getMainLooper()
     if (Looper.myLooper() == mainLooper) {
         Toast.makeText(context, message, duration).show()
@@ -147,7 +147,7 @@ private fun showMainThreadToast(context: Context, message: String, duration: Int
 internal fun openVideoInExternalApp(context: Context, uriString: String, mimeType: String?) {
     val parsed = uriString.toUri()
     if (parsed.scheme.equals("file", ignoreCase = true)) {
-        Toast.makeText(context, "Direct file paths cannot be opened by external apps", Toast.LENGTH_SHORT).show()
+        showMainThreadToast(context, "Direct file paths cannot be opened by external apps", Toast.LENGTH_SHORT)
         return
     }
     val viewIntent = Intent(Intent.ACTION_VIEW).apply {

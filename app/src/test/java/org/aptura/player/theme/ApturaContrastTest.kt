@@ -117,4 +117,29 @@ class ApturaContrastTest {
         val lightWarningRatio = contrast(lightP.statusWarning, lightP.surfaceElevated3)
         assertTrue("light statusWarning ($lightWarningRatio) on surfaceElevated3 must be >= 4.5:1", lightWarningRatio >= 4.5)
     }
+
+    @Test
+    fun everyAccent_satisfiesTextOnAccentAndElevatedSurfaceContrastInBothModes() {
+        AccentColor.entries.forEach { accent ->
+            listOf(true, false).forEach { dark ->
+                val p = ApturaPalettes.forMode(dark, accent)
+                val mode = if (dark) "dark" else "light"
+                val onAccentRatio = contrast(p.textOnAccent, p.accentPrimary)
+                assertTrue(
+                    "$mode ${accent.label} textOnAccent ($onAccentRatio) on accentPrimary must be >= 4.5:1",
+                    onAccentRatio >= 4.5
+                )
+                assertNone(
+                    "$mode ${accent.label} accentPrimary",
+                    3.0,
+                    failures(
+                        p,
+                        p.accentPrimary,
+                        3.0,
+                        listOf("base", "elevated 1", "elevated 2 (sheets)", "elevated 3")
+                    )
+                )
+            }
+        }
+    }
 }

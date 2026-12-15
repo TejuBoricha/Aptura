@@ -271,6 +271,25 @@ class MediaDeleteFlowTest {
         assertTrue(results.single().failedUris.isEmpty())
     }
 
+    @Test
+    fun directDelete_whenEngineFails_marshalsToastAndReportsFailedUri() {
+        val target = uris(1)
+        val engine = FakeDeleteEngine(shouldFail = true)
+        val deletedCallbacks = CopyOnWriteArrayList<String>()
+        val dialog = FakeConsentDialog()
+        val flow = show(engine, dialog) { deletedCallbacks += it }
+        val results = CopyOnWriteArrayList<DeleteBatchResult>()
+
+        composeRule.runOnUiThread { flow.deleteAll(target) { results += it } }
+        waitForReport(results)
+
+        assertFalse(dialog.isShowing)
+        assertTrue(deletedCallbacks.isEmpty())
+        assertEquals(1, results.size)
+        assertTrue(results.single().deletedUris.isEmpty())
+        assertEquals(target, results.single().failedUris)
+    }
+
     /**
      * The registry's request codes, read through its public save-state hook. A launcher that is registered
      * again is unmapped and then mapped to a new random code, so a changed code means "registered again".
