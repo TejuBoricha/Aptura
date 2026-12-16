@@ -5,7 +5,21 @@ package org.aptura.player.core.media
 import android.media.MediaCodecInfo
 import android.media.MediaCodecList
 import android.os.Build
+import androidx.annotation.VisibleForTesting
 import androidx.media3.decoder.ffmpeg.FfmpegLibrary
+import java.util.Locale
+
+/**
+ * Pre-playback compatibility assessment for a local media file against this device's decoders (audit PROD-G3).
+ * Never blocks Play (containers and OEM aliases can still surprise), and never guesses when inspection or the codec
+ * inventory is unavailable ([Unknown]).
+ */
+sealed interface MediaPlayability {
+    data object Unknown : MediaPlayability
+    data object Playable : MediaPlayability
+    data class VideoUnsupported(val codecLabel: String) : MediaPlayability
+    data class AudioUnsupported(val unsupportedCodecs: List<String>) : MediaPlayability
+}
 
 /** One MIME type the platform can decode, with the best decoder the device exposes for it. */
 data class CodecSupportEntry(
@@ -121,6 +135,107 @@ object DeviceCodecSupport {
     /** Human label for a MediaCodec MIME type, falling back to the subtype so unknown codecs stay readable. */
     internal fun labelFor(mime: String): String =
         labels[mime] ?: mime.substringAfter('/').replace('-', ' ').replaceFirstChar { it.uppercase() }
+
+    @Volatile
+    private var cachedSnapshot: CodecSupportReport? = null
+
+    /**
+     * Cached device decoder snapshot for repeated details-sheet checks; a device's platform codecs do not change
+     * within a running app process.
+     */
+    fun cachedReport(): CodecSupportReport {
+        cachedSnapshot?.let { return it }
+        return report().also { snapshot ->
+            if (snapshot.video.isNotEmpty() || snapshot.audio.isNotEmpty()) {
+                cachedSnapshot = snapshot
+            }
+        }
+    }
+
+    @VisibleForTesting
+    internal fun clearCacheForTesting() {
+        cachedSnapshot = null
+    }
+
+    private val bundledFfmpegAudioMimes = setOf(
+        "audio/alac",
+        "audio/ac3",
+        "audio/g711-alaw",
+        "audio/g711-mlaw"
+    )
+
+    private val nativePcmAudioMimes = setOf(
+        "audio/raw",
+        "audio/pcm"
+    )
+
+    private val videoMimeAliases: Map<String, Set<String>> = mapOf(
+        "video/wvc1" to setOf("video/wvc1", "video/vc1", "video/x-ms-wmv"),
+        "video/vc1" to setOf("video/vc1", "video/wvc1", "video/x-ms-wmv"),
+        "video/x-ms-wmv" to setOf("video/x-ms-wmv", "video/wvc1", "video/vc1"),
+        "video/mpeg" to setOf("video/mpeg", "video/mpeg2"),
+        "video/mpeg2" to setOf("video/mpeg2", "video/mpeg"),
+        "video/mp4" to setOf("video/mp4v-es", "video/avc"),
+        "video/xvid" to setOf("video/mp4v-es", "video/xvid"),
+        "video/divx" to setOf("video/mp4v-es", "video/divx", "video/x-divx"),
+        "video/x-divx" to setOf("video/mp4v-es", "video/x-divx", "video/divx")
+    )
+
+    private val audioMimeAliases: Map<String, Set<String>> = mapOf(
+        "audio/aac" to setOf("audio/mp4a-latm", "audio/aac"),
+        "audio/mp4a-latm" to setOf("audio/mp4a-latm", "audio/aac"),
+        "audio/dts" to setOf("audio/vnd.dts", "audio/dts"),
+        "audio/vnd.dts" to setOf("audio/vnd.dts", "audio/dts"),
+        "audio/mp3" to setOf("audio/mpeg", "audio/mp3"),
+        "audio/mpeg" to setOf("audio/mpeg", "audio/mp3"),
+        "audio/eac3-joc" to setOf("audio/eac3", "audio/eac3-joc")
+    )
+
+    fun isVideoMimeSupported(mime: String?, report: CodecSupportReport): Boolean {
+        val clean = mime?.trim()?.lowercase(Locale.US)?.takeIf { it.isNotEmpty() } ?: return true
+        if (report.video.isEmpty() && report.audio.isEmpty()) return true
+        val accepted = videoMimeAliases[clean] ?: setOf(clean)
+        return report.video.any { it.mime.lowercase(Locale.US) in accepted }
+    }
+
+    fun isAudioMimeSupported(mime: String?, report: CodecSupportReport): Boolean {
+        val clean = mime?.trim()?.lowercase(Locale.US)?.takeIf { it.isNotEmpty() } ?: return true
+        if (report.video.isEmpty() && report.audio.isEmpty()) return true
+        if (clean in nativePcmAudioMimes) return true
+        if (report.ffmpegVersion != null && clean in bundledFfmpegAudioMimes) return true
+        val accepted = audioMimeAliases[clean] ?: setOf(clean)
+        return report.audio.any { it.mime.lowercase(Locale.US) in accepted }
+    }
+
+    /**
+     * Evaluates whether [metadata] uses a video or audio codec absent from [report] (audit PROD-G3).
+     * Returns [MediaPlayability.Unknown] when the file could not be inspected or when the runtime exposes no codec list.
+     */
+    fun assessPlayability(metadata: MediaExtendedMetadata, report: CodecSupportReport): MediaPlayability {
+        if (!metadata.inspected) return MediaPlayability.Unknown
+        if (report.video.isEmpty() && report.audio.isEmpty()) return MediaPlayability.Unknown
+
+        val videoMime = metadata.videoMime?.takeIf { it.isNotBlank() }
+        if (videoMime != null && !isVideoMimeSupported(videoMime, report)) {
+            val label = metadata.videoCodec?.takeIf { it.isNotBlank() } ?: labelFor(videoMime)
+            return MediaPlayability.VideoUnsupported(label)
+        }
+
+        if (metadata.audioTracks.isNotEmpty() &&
+            metadata.audioTracks.none { isAudioMimeSupported(it.mime, report) }
+        ) {
+            val codecs = metadata.audioTracks
+                .map { track ->
+                    track.codec.takeIf { it.isNotBlank() }
+                        ?: track.mime?.let(::labelFor)
+                        ?: "Unknown"
+                }
+                .distinct()
+            return MediaPlayability.AudioUnsupported(codecs)
+        }
+
+        return MediaPlayability.Playable
+    }
 
     fun report(): CodecSupportReport = runCatching {
         val infos = MediaCodecList(MediaCodecList.ALL_CODECS).codecInfos

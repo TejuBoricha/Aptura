@@ -139,7 +139,9 @@ object SubtitleZipExtractor {
     ): ZipExtractionResult {
         val canonicalImportDir = importDir.canonicalPath + File.separator
         val buffer = ByteArray(8192)
+        val headerSample = ByteArray(16)
         var best: Candidate? = null
+        var sawBitmapSubtitle = false
         var entries = 0
         var unpacked = 0L
 
@@ -148,7 +150,11 @@ object SubtitleZipExtractor {
             if (++entries > MAX_ENTRIES) return ZipExtractionResult.Failure(TOO_MANY_ENTRIES)
 
             val fileName = entry.name.substringAfterLast("/").substringAfterLast("\\")
-            val mimeType = SUPPORTED_SUBTITLE_EXTENSIONS[fileName.substringAfterLast(".", "").lowercase()]
+            val ext = fileName.substringAfterLast(".", "").lowercase()
+            if (!entry.isDirectory && (ext == "sup" || ext == "pgs" || ext == "idx")) {
+                sawBitmapSubtitle = true
+            }
+            val mimeType = SUPPORTED_SUBTITLE_EXTENSIONS[ext]
             val wanted = !entry.isDirectory && mimeType != null
 
             var destination: File? = null
@@ -165,10 +171,16 @@ object SubtitleZipExtractor {
             // Never break early when a preferred language matches — remaining entries must still be checked against
             // MAX_ENTRIES and MAX_TOTAL_BYTES (audit SEC-02), and a later entry may match the exact episode (FEAT-08).
             var entryBytes = 0L
+            var headerLen = 0
             val out = destination?.let { FileOutputStream(it) }
             try {
                 var read = zis.read(buffer)
                 while (read >= 0) {
+                    if (headerLen < headerSample.size && read > 0) {
+                        val copyCount = minOf(read, headerSample.size - headerLen)
+                        System.arraycopy(buffer, 0, headerSample, headerLen, copyCount)
+                        headerLen += copyCount
+                    }
                     entryBytes += read
                     unpacked += read
                     if (unpacked > MAX_TOTAL_BYTES) return ZipExtractionResult.Failure(TOO_LARGE_UNPACKED)
@@ -181,8 +193,15 @@ object SubtitleZipExtractor {
             }
 
             if (wanted && destination != null) {
+                val isBinaryBitmapSub = ext == "sub" &&
+                    (SubtitleFileValidator.isVobSubMpegPack(headerSample, headerLen) ||
+                        SubtitleFileValidator.isPgsSupData(headerSample, headerLen))
                 if (entryBytes == 0L) {
                     // An empty 0-byte entry must never displace a valid subtitle (audit SHT-10).
+                    destination.delete()
+                } else if (isBinaryBitmapSub) {
+                    // A DVD VobSub binary .sub must never displace a valid text subtitle in the same archive (PROD-G5).
+                    sawBitmapSubtitle = true
                     destination.delete()
                 } else {
                     val candidateScore = scoreCandidate(
@@ -206,10 +225,17 @@ object SubtitleZipExtractor {
         }
 
         val chosen = best
-        return if (chosen != null) {
-            ZipExtractionResult.Success(extractedFile = chosen.file, entryName = chosen.name, mimeType = chosen.mimeType)
-        } else {
-            ZipExtractionResult.Failure("Zip archive contains no recognized subtitle files (.srt, .vtt, .ass)")
+        return when {
+            chosen != null ->
+                ZipExtractionResult.Success(extractedFile = chosen.file, entryName = chosen.name, mimeType = chosen.mimeType)
+            sawBitmapSubtitle ->
+                ZipExtractionResult.Failure(
+                    "Zip archive contains Blu-ray PGS or DVD VobSub image subtitles (.sup / .idx / .sub), which " +
+                        "cannot be imported as standalone external files. Embedded PGS and VobSub tracks inside " +
+                        "MKV or MP4 containers play automatically, or choose a text subtitle (.srt, .vtt, .ass)."
+                )
+            else ->
+                ZipExtractionResult.Failure("Zip archive contains no recognized subtitle files (.srt, .vtt, .ass)")
         }
     }
 

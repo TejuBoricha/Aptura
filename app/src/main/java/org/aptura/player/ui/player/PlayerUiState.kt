@@ -43,8 +43,21 @@ data class TrackInfo(
     val isSelected: Boolean = false,
     val isExternal: Boolean = false,
     /** False when the device has no decoder for this track: it is listed, but cannot be chosen (audit FUNC-10). */
-    val isSupported: Boolean = true
-)
+    val isSupported: Boolean = true,
+    val mimeType: String? = null
+) {
+    /** True for pre-rendered bitmap subtitle streams (Blu-ray PGS, DVD VobSub, DVB) where font/color styling does not apply. */
+    val isImageSubtitle: Boolean
+        get() = imageSubtitleFormatLabel != null
+
+    val imageSubtitleFormatLabel: String?
+        get() = when (mimeType?.lowercase(java.util.Locale.US)) {
+            "application/pgs" -> "Blu-ray PGS"
+            "application/vobsub" -> "DVD VobSub"
+            "application/dvbsubs" -> "DVB"
+            else -> null
+        }
+}
 
 /**
  * Algebraic sum type representing the currently active modal sheet or dialog on the player screen.

@@ -46,6 +46,7 @@ import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material3.AlertDialog
@@ -78,10 +79,13 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.CoroutineContext
+import org.aptura.player.core.media.CodecSupportReport
+import org.aptura.player.core.media.DeviceCodecSupport
 import org.aptura.player.core.media.MediaExtendedMetadata
 import org.aptura.player.core.media.MediaLanguageLabels
 import org.aptura.player.core.media.MediaMetadataInspector
 import org.aptura.player.core.media.MediaPathResolver
+import org.aptura.player.core.media.MediaPlayability
 import org.aptura.player.domain.model.DomainMediaItem
 import org.aptura.player.theme.ApturaColors
 import org.aptura.player.theme.ApturaTypography
@@ -117,6 +121,13 @@ import org.aptura.player.domain.usecase.ResumeRules
  * view hierarchy can touch its views".
  */
 internal val LocalDetailsLookupContext = staticCompositionLocalOf<CoroutineContext> { Dispatchers.IO }
+internal val LocalDetailsCodecReport = staticCompositionLocalOf<CodecSupportReport?> { null }
+internal val LocalDetailsMetadataOverride = staticCompositionLocalOf<MediaExtendedMetadata?> { null }
+
+private data class DetailsInspection(
+    val metadata: MediaExtendedMetadata,
+    val codecReport: CodecSupportReport
+)
 
 /**
  * Media Details Content (FR-LIB-013, R-A02, R-A09).
@@ -146,23 +157,44 @@ fun MediaDetailsContent(
     val context = LocalContext.current
     // Both lookups touch the file system / MediaStore, so they run off the main thread. `null` = still loading.
     val lookupContext = LocalDetailsLookupContext.current
+    val metadataOverride = LocalDetailsMetadataOverride.current
+    val codecReportOverride = LocalDetailsCodecReport.current
     val resolvedPath by produceState<DetailLookup<String>?>(null, item.uri) {
         value = DetailLookup(withContext(lookupContext) { MediaPathResolver.resolve(context, item.uri) })
     }
-    val inspection by produceState<MediaExtendedMetadata?>(null, item.uri, item.isMissing) {
+    val inspection by produceState<DetailsInspection?>(
+        null,
+        item.uri,
+        item.isMissing,
+        metadataOverride,
+        codecReportOverride
+    ) {
         value = if (item.isMissing) {
-            MediaExtendedMetadata(inspected = false)
+            DetailsInspection(
+                metadata = MediaExtendedMetadata(inspected = false),
+                codecReport = codecReportOverride ?: CodecSupportReport("", emptyList(), emptyList())
+            )
         } else {
             withContext(lookupContext) {
-                try {
+                val meta = metadataOverride ?: try {
                     MediaMetadataInspector.inspect(context, item.uri.toUri())
                 } catch (_: Exception) {
                     MediaExtendedMetadata(inspected = false)
                 }
+                val codecs = codecReportOverride ?: DeviceCodecSupport.cachedReport()
+                DetailsInspection(metadata = meta, codecReport = codecs)
             }
         }
     }
-    val extended: MediaExtendedMetadata? = inspection
+    val extended: MediaExtendedMetadata? = inspection?.metadata
+    val codecReport: CodecSupportReport? = inspection?.codecReport
+    val playability: MediaPlayability = remember(item.isMissing, extended, codecReport) {
+        if (item.isMissing || extended == null || codecReport == null) {
+            MediaPlayability.Unknown
+        } else {
+            DeviceCodecSupport.assessPlayability(extended, codecReport)
+        }
+    }
     val storagePath: String? = resolvedPath?.value
     val storagePathLabel = when {
         resolvedPath == null -> "Locating file…"
@@ -253,6 +285,11 @@ fun MediaDetailsContent(
                     SpecChip(MediaFormatters.formatContainer(item.mimeType, item.title).substringBefore(' '))
                     MediaFormatters.qualityLabel(item.width, item.height)?.let { SpecChip(it) }
                     SpecChip(MediaFormatters.formatFileSize(item.sizeBytes))
+                    when (playability) {
+                        is MediaPlayability.VideoUnsupported -> WarningSpecChip("May not play here")
+                        is MediaPlayability.AudioUnsupported -> WarningSpecChip("Audio may not play here")
+                        MediaPlayability.Unknown, MediaPlayability.Playable -> Unit
+                    }
                 }
             }
         }
@@ -263,6 +300,11 @@ fun MediaDetailsContent(
         if (item.isMissing) {
             MissingVideoNotice(onRemoveMissingClick = onRemoveMissingClick)
         } else {
+            PlayabilityNotice(
+                playability = playability,
+                canOpenInExternalApp = !item.uri.startsWith("file:", ignoreCase = true),
+                onOpenWithClick = onOpenWithClick
+            )
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 ApturaButton(
                     // "Resume" only when the player will: the same rule it uses, so the button never promises a resume that then
@@ -410,9 +452,17 @@ fun MediaDetailsContent(
                     val sampleRateStr = MediaMetadataInspector.formatSampleRate(track.sampleRate)
                     val brStr = if (track.bitrate != null && track.bitrate > 0L) " · ${MediaMetadataInspector.formatBitrate(track.bitrate)}" else ""
                     val langStr = MediaLanguageLabels.displayName(track.language)?.let { " ($it)" } ?: ""
+                    val supportSuffix = if (
+                        codecReport != null &&
+                        !DeviceCodecSupport.isAudioMimeSupported(track.mime, codecReport)
+                    ) {
+                        " · Not supported on this device"
+                    } else {
+                        ""
+                    }
                     MetadataRow(
                         label = if (extended.audioTracks.size > 1) "Track ${idx + 1}$langStr" else "Stream$langStr",
-                        value = "${track.codec} · $channelStr · $sampleRateStr$brStr"
+                        value = "${track.codec} · $channelStr · $sampleRateStr$brStr$supportSuffix"
                     )
                 }
             } else {
@@ -482,6 +532,56 @@ private fun SpecChip(text: String) {
             .background(ApturaColors.SurfaceElevated3, RoundedCornerShape(6.dp))
             .padding(horizontal = 7.dp, vertical = 3.dp)
     )
+}
+
+/** Warning compatibility badge shown when the file requires a codec this device lacks (audit PROD-G3). */
+@Composable
+private fun WarningSpecChip(text: String) {
+    val shape = RoundedCornerShape(6.dp)
+    Text(
+        text = text,
+        style = ApturaTypography.labelMedium,
+        color = ApturaColors.StatusWarning,
+        maxLines = 1,
+        modifier = Modifier
+            .background(ApturaColors.SurfaceElevated3, shape)
+            .border(1.dp, ApturaColors.StatusWarning.copy(alpha = 0.4f), shape)
+            .padding(horizontal = 7.dp, vertical = 3.dp)
+    )
+}
+
+@Composable
+private fun PlayabilityNotice(
+    playability: MediaPlayability,
+    canOpenInExternalApp: Boolean,
+    onOpenWithClick: () -> Unit
+) {
+    val (title, message) = when (playability) {
+        is MediaPlayability.VideoUnsupported ->
+            "May not play here" to
+                "This device has no ${playability.codecLabel} video decoder. Aptura uses your device's built-in video decoders only."
+        is MediaPlayability.AudioUnsupported -> {
+            val codecs = playability.unsupportedCodecs.joinToString(", ")
+            "Audio may not play here" to
+                "This device has no decoder for $codecs audio. Video may play without sound."
+        }
+        MediaPlayability.Unknown, MediaPlayability.Playable -> return
+    }
+    NoticeBanner(
+        icon = Icons.Default.WarningAmber,
+        title = title,
+        message = message,
+        tint = ApturaColors.StatusWarning
+    ) {
+        if (canOpenInExternalApp) {
+            ApturaTextButton(
+                text = "Open in another player",
+                onClick = onOpenWithClick,
+                tone = ApturaTone.Accent
+            )
+        }
+    }
+    Spacer(Modifier.height(14.dp))
 }
 
 /** An icon over a short label: the secondary actions as one even row instead of a wall of outlined buttons. */

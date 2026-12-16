@@ -253,4 +253,59 @@ class SubtitleSystemStyleTest {
         composeRule.onNodeWithText("Bottom offset").assertExists()
         composeRule.onNodeWithText("14%").assertExists()
     }
+
+    @Test
+    fun subtitleSheet_bitmapTracks_discloseImageBadgeAndStyleTabLimitation() {
+        val pgsTrack = TrackInfo(
+            id = "pgs-1",
+            index = 0,
+            label = "English",
+            language = "en",
+            isSelected = true,
+            isSupported = true,
+            mimeType = "application/pgs"
+        )
+        val vobsubTrack = TrackInfo(
+            id = "vob-2",
+            index = 1,
+            label = "Director Commentary",
+            language = "fr",
+            isSelected = false,
+            isSupported = true,
+            mimeType = "application/vobsub"
+        )
+
+        composeRule.setContent {
+            ApturaTheme {
+                SubtitleSheet(
+                    uiState = PlayerUiState(
+                        activeSheet = PlayerSheet.Subtitle,
+                        subtitleTracks = listOf(pgsTrack, vobsubTrack),
+                        selectedSubtitleTrackIndex = 0
+                    ),
+                    onDismissRequest = {},
+                    onSubtitleTrackSelected = {},
+                    onSubtitleDelayChanged = {},
+                    onImportSubtitleClick = {},
+                    onSubtitleFontSizeChanged = {},
+                    onSubtitleTextColorChanged = {},
+                    onSubtitleBackgroundChanged = {},
+                    initialTab = 0
+                )
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Embedded - English · Blu-ray PGS (Image)").assertExists()
+        composeRule.onNodeWithText("Embedded - French · DVD VobSub (Image)").assertExists()
+
+        // Switch to Style tab and verify image-based subtitle disclosure banner renders
+        composeRule.onNodeWithText("Style").performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Image subtitles active").assertExists()
+        composeRule.onNodeWithText(
+            "Blu-ray PGS tracks contain pre-rendered bitmap images. Font size, colors, background, and character set apply only to text subtitles."
+        ).assertExists()
+    }
 }

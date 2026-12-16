@@ -151,6 +151,9 @@ object SubtitleFileValidator {
                     return SubtitleValidationResult.Invalid("Selected subtitle file ($resolvedName) is empty.")
                 }
                 val checkLen = minOf(bytes.size, 512)
+                bitmapSubtitleImportNotice(bytes, checkLen, extension, resolvedName)?.let { notice ->
+                    return SubtitleValidationResult.Invalid(notice)
+                }
                 if (isBinaryOrImage(bytes, checkLen)) {
                     return SubtitleValidationResult.Invalid("Selected file ($resolvedName) contains binary or image data, not valid subtitle text.")
                 }
@@ -228,6 +231,45 @@ object SubtitleFileValidator {
         }
 
         return "External Subtitle"
+    }
+
+    internal fun isPgsSupData(buffer: ByteArray, length: Int, extension: String = ""): Boolean {
+        if (extension == "sup" || extension == "pgs") return true
+        // Blu-ray PGS segments begin with "PG" (0x50 0x47), 8 bytes of PTS/DTS, and a segment type (0x14..0x17 or 0x80).
+        if (length >= 13 && buffer[0] == 0x50.toByte() && buffer[1] == 0x47.toByte()) {
+            val segType = buffer[10].toInt() and 0xFF
+            return segType == 0x14 || segType == 0x15 || segType == 0x16 || segType == 0x17 || segType == 0x80
+        }
+        return false
+    }
+
+    internal fun isVobSubIdxData(buffer: ByteArray, length: Int, extension: String = ""): Boolean {
+        if (extension == "idx") return true
+        if (length < 18) return false
+        val prefix = String(buffer, 0, minOf(length, 64), Charsets.US_ASCII).trimStart('\uFEFF', ' ', '\t')
+        return prefix.startsWith("# VobSub index file", ignoreCase = true)
+    }
+
+    internal fun isVobSubMpegPack(buffer: ByteArray, length: Int): Boolean =
+        length >= 4 &&
+            buffer[0] == 0x00.toByte() &&
+            buffer[1] == 0x00.toByte() &&
+            buffer[2] == 0x01.toByte() &&
+            buffer[3] == 0xBA.toByte()
+
+    internal fun bitmapSubtitleImportNotice(
+        buffer: ByteArray,
+        length: Int,
+        extension: String,
+        displayName: String
+    ): String? = when {
+        isPgsSupData(buffer, length, extension) ->
+            "Blu-ray PGS ($displayName) is an image-based subtitle format and cannot be imported as a standalone file. " +
+                "Embedded PGS tracks inside MKV containers play automatically, or choose a text subtitle (.srt, .vtt, .ass)."
+        isVobSubIdxData(buffer, length, extension) || (extension == "sub" && isVobSubMpegPack(buffer, length)) ->
+            "DVD VobSub ($displayName) is an image-based subtitle format (.idx/.sub) and cannot be imported as a standalone file. " +
+                "Embedded VobSub tracks inside MKV or MP4 containers play automatically, or choose a text subtitle (.srt, .vtt, .ass)."
+        else -> null
     }
 
     fun isBinaryOrImage(buffer: ByteArray, length: Int): Boolean {
