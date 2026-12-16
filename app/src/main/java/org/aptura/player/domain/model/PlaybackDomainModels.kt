@@ -110,7 +110,9 @@ data class DomainTrackInfo(
     val isSelected: Boolean = false,
     val isExternal: Boolean = false,
     /** False when the device has no decoder for this track: it is listed, but cannot be played (audit FUNC-10). */
-    val isSupported: Boolean = true
+    val isSupported: Boolean = true,
+    /** Effective sample/codec MIME type (for example `application/pgs`, `application/vobsub`, `application/x-subrip`). */
+    val mimeType: String? = null
 )
 
 data class DomainExternalSubtitle(

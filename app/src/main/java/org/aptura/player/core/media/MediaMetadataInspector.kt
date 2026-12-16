@@ -21,6 +21,7 @@ import java.util.concurrent.TimeUnit
  */
 data class MediaExtendedMetadata(
     val videoCodec: String? = null,
+    val videoMime: String? = null,
     val videoProfile: String? = null,
     val videoBitrate: Long? = null,
     val colorStandard: String? = null,
@@ -41,7 +42,8 @@ data class AudioTrackMetadata(
     val sampleRate: Int,
     val bitrate: Long? = null,
     val language: String? = null,
-    val name: String? = null
+    val name: String? = null,
+    val mime: String? = null
 )
 
 data class SubtitleTrackMetadata(
@@ -57,6 +59,7 @@ object MediaMetadataInspector {
         val audioTracks = mutableListOf<AudioTrackMetadata>()
         val subtitleTracks = mutableListOf<SubtitleTrackMetadata>()
         var videoCodec: String? = null
+        var videoMime: String? = null
         var videoProfile: String? = null
         var videoBitrate: Long? = null
         var isHdr = false
@@ -101,6 +104,7 @@ object MediaMetadataInspector {
                 if (mime.startsWith("video/")) {
                     if (videoCodec == null) {
                         videoCodec = formatMimeToCodecName(mime)
+                        videoMime = mime
                         if (format.containsKey(MediaFormat.KEY_BIT_RATE)) {
                             videoBitrate = format.getInteger(MediaFormat.KEY_BIT_RATE).toLong()
                         }
@@ -149,7 +153,8 @@ object MediaMetadataInspector {
                             sampleRate = sampleRate,
                             bitrate = br,
                             language = lang,
-                            name = "Audio Track ${audioTracks.size + 1}"
+                            name = "Audio Track ${audioTracks.size + 1}",
+                            mime = mime
                         )
                     )
                 } else if (isSubtitleMime(mime)) {
@@ -192,6 +197,7 @@ object MediaMetadataInspector {
 
                     if (mime.startsWith("video/") && videoCodec == null) {
                         videoCodec = formatMimeToCodecName(mime)
+                        videoMime = mime
                         if (format.bitrate > 0) {
                             videoBitrate = format.bitrate.toLong()
                         }
@@ -220,7 +226,8 @@ object MediaMetadataInspector {
                                 sampleRate = format.sampleRate.takeIf { it > 0 } ?: 0,
                                 bitrate = format.bitrate.takeIf { it > 0 }?.toLong(),
                                 language = format.language,
-                                name = format.label?.takeIf { it.isNotBlank() } ?: "Audio Track ${audioTracks.size + 1}"
+                                name = format.label?.takeIf { it.isNotBlank() } ?: "Audio Track ${audioTracks.size + 1}",
+                                mime = mime
                             )
                         )
                     } else if (
@@ -257,6 +264,7 @@ object MediaMetadataInspector {
 
         return MediaExtendedMetadata(
             videoCodec = videoCodec,
+            videoMime = videoMime,
             videoProfile = videoProfile,
             videoBitrate = videoBitrate,
             colorStandard = colorStandardStr,

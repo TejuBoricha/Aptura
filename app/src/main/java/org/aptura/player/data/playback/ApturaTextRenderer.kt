@@ -22,7 +22,7 @@ import androidx.media3.exoplayer.text.TextRenderer
 class ApturaTextRenderer(
     output: TextOutput,
     outputLooper: Looper?,
-    decoderFactory: SubtitleDecoderFactory = SubtitleDecoderFactory.DEFAULT,
+    decoderFactory: SubtitleDecoderFactory = ApturaSubtitleParserFactory.asDecoderFactory(),
     private val delegate: TextRenderer = TextRenderer(output, outputLooper, decoderFactory)
 ) : Renderer by delegate {
 

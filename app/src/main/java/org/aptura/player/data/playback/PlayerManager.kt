@@ -76,6 +76,8 @@ object PlayerManager {
             controllerInstance?.currentDecoderStrategy ?: 0
         }
         var textRendererRef: ApturaTextRenderer? = null
+        val subtitleParserFactory = ApturaSubtitleParserFactory()
+        val subtitleDecoderFactory = ApturaSubtitleParserFactory.asDecoderFactory(subtitleParserFactory)
         val audioDelayProcessor = AudioDelayProcessor()
         val renderersFactory = object : DefaultRenderersFactory(appContext) {
             override fun buildTextRenderers(
@@ -85,7 +87,7 @@ object PlayerManager {
                 extensionRendererMode: Int,
                 out: java.util.ArrayList<androidx.media3.exoplayer.Renderer>
             ) {
-                val renderer = ApturaTextRenderer(output, outputLooper)
+                val renderer = ApturaTextRenderer(output, outputLooper, subtitleDecoderFactory)
                 textRendererRef = renderer
                 out.add(renderer)
             }
@@ -110,6 +112,7 @@ object PlayerManager {
             .setConstantBitrateSeekingEnabled(true)
             .setConstantBitrateSeekingAlwaysEnabled(true)
             .setTsExtractorTimestampSearchBytes(1500 * TsExtractor.TS_PACKET_SIZE)
+            .setSubtitleParserFactory(subtitleParserFactory)
 
         // Offline-only DataSource boundary (DEC-012, SEC-09): network playback throws IOException immediately.
         val offlineBaseDataSourceFactory = DataSource.Factory {
@@ -124,11 +127,13 @@ object PlayerManager {
             }
         }
         val localDataSourceFactory = DefaultDataSource.Factory(appContext, offlineBaseDataSourceFactory)
+        val mediaSourceFactory = DefaultMediaSourceFactory(localDataSourceFactory, extractorsFactory)
+            .setSubtitleParserFactory(subtitleParserFactory)
 
         val player = ExoPlayer.Builder(appContext, renderersFactory)
             .setLooper(android.os.Looper.getMainLooper())
             .setWakeMode(C.WAKE_MODE_LOCAL)
-            .setMediaSourceFactory(DefaultMediaSourceFactory(localDataSourceFactory, extractorsFactory))
+            .setMediaSourceFactory(mediaSourceFactory)
             .setAudioAttributes(
                 AudioAttributes.Builder()
                     .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)

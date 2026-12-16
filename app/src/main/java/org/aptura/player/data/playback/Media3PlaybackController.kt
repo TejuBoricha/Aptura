@@ -1413,7 +1413,8 @@ class Media3PlaybackController(
                                 isSelected = isSelected,
                                 // Exceeding the device's capabilities still plays (ExoPlayer selects such tracks by
                                 // default); "unsupported" means there is no decoder for it at all (audit FUNC-10).
-                                isSupported = group.isTrackSupported(i, /* allowExceedsCapabilities = */ true)
+                                isSupported = group.isTrackSupported(i, /* allowExceedsCapabilities = */ true),
+                                mimeType = format.sampleMimeType
                             )
                         )
                     }
@@ -1423,6 +1424,15 @@ class Media3PlaybackController(
                             selectedSubtitleIndex = index
                         }
                         val isExternal = externalSubtitleLabels.contains(label)
+                        val rawSubtitleMime = format.sampleMimeType.orEmpty()
+                        val effectiveSubtitleMime = if (
+                            rawSubtitleMime.equals("application/x-media3-cues", ignoreCase = true) &&
+                            !format.codecs.isNullOrBlank()
+                        ) {
+                            format.codecs
+                        } else {
+                            rawSubtitleMime.takeIf { it.isNotBlank() }
+                        }
                         subtitleTracks.add(
                             DomainTrackInfo(
                                 id = id,
@@ -1431,7 +1441,8 @@ class Media3PlaybackController(
                                 language = language,
                                 isSelected = isSelected,
                                 isExternal = isExternal,
-                                isSupported = group.isTrackSupported(i, /* allowExceedsCapabilities = */ true)
+                                isSupported = group.isTrackSupported(i, /* allowExceedsCapabilities = */ true),
+                                mimeType = effectiveSubtitleMime
                             )
                         )
                     }

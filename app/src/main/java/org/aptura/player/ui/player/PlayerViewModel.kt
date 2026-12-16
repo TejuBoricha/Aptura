@@ -650,7 +650,8 @@ class PlayerViewModel(
                                 label = track.label,
                                 language = track.language,
                                 isSelected = track.isSelected,
-                                isSupported = track.isSupported
+                                isSupported = track.isSupported,
+                                mimeType = track.mimeType
                             )
                         },
                         subtitleTracks = selection.availableSubtitleTracks.map { track ->
@@ -661,7 +662,8 @@ class PlayerViewModel(
                                 language = track.language,
                                 isSelected = track.isSelected,
                                 isExternal = track.isExternal,
-                                isSupported = track.isSupported
+                                isSupported = track.isSupported,
+                                mimeType = track.mimeType
                             )
                         },
                         selectedAudioTrackIndex = selection.selectedAudioTrackIndex,

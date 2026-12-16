@@ -72,4 +72,98 @@ class DeviceCodecSupportTest {
         assertEquals("FFmpeg audio extension: loaded (libavcodec 63.1.102)", loaded.ffmpegStatusLine())
         assertTrue(loaded.toPlainText().contains("loaded (libavcodec 63.1.102)"))
     }
+
+    // --- PROD-G3: pre-playback codec playability assessment ---
+
+    private fun sampleReport(ffmpegVersion: String? = "Lavc63.1.102") = CodecSupportReport(
+        deviceLabel = "Pixel - Android 35",
+        video = listOf(
+            CodecSupportEntry("video/avc", "H.264 / AVC", "c2.exynos.h264.decoder", hardware = true),
+            CodecSupportEntry("video/hevc", "H.265 / HEVC", "c2.exynos.hevc.decoder", hardware = true)
+        ),
+        audio = listOf(
+            CodecSupportEntry("audio/mp4a-latm", "AAC", "c2.android.aac.decoder", hardware = false),
+            CodecSupportEntry("audio/opus", "Opus", "c2.android.opus.decoder", hardware = false)
+        ),
+        ffmpegVersion = ffmpegVersion
+    )
+
+    @Test
+    fun assessPlayability_returnsUnknownWhenUninspectedOrCodecInventoryEmpty() {
+        val report = sampleReport()
+        assertEquals(
+            MediaPlayability.Unknown,
+            DeviceCodecSupport.assessPlayability(MediaExtendedMetadata(inspected = false, videoMime = "video/wvc1"), report)
+        )
+        assertEquals(
+            MediaPlayability.Unknown,
+            DeviceCodecSupport.assessPlayability(
+                MediaExtendedMetadata(inspected = true, videoMime = "video/wvc1"),
+                CodecSupportReport("robolectric", emptyList(), emptyList())
+            )
+        )
+    }
+
+    @Test
+    fun assessPlayability_identifiesUnsupportedVideoAndUnsupportedAudioAndBundledFfmpegFallbacks() {
+        val withFfmpeg = sampleReport(ffmpegVersion = "Lavc63.1.102")
+        val withoutFfmpeg = sampleReport(ffmpegVersion = null)
+
+        // Supported H.264 + AAC
+        val h264Aac = MediaExtendedMetadata(
+            videoCodec = "H.264 / AVC",
+            videoMime = "video/avc",
+            audioTracks = listOf(AudioTrackMetadata(1, "AAC", 2, 48_000, mime = "audio/aac")),
+            inspected = true
+        )
+        assertEquals(MediaPlayability.Playable, DeviceCodecSupport.assessPlayability(h264Aac, withFfmpeg))
+
+        // Unsupported VC-1 / WMV video
+        val vc1 = MediaExtendedMetadata(
+            videoCodec = "VC-1 / WMV",
+            videoMime = "video/wvc1",
+            audioTracks = listOf(AudioTrackMetadata(1, "AAC", 2, 48_000, mime = "audio/mp4a-latm")),
+            inspected = true
+        )
+        assertEquals(MediaPlayability.VideoUnsupported("VC-1 / WMV"), DeviceCodecSupport.assessPlayability(vc1, withFfmpeg))
+
+        // Unsupported DTS audio on a device with no OEM DTS decoder
+        val dtsOnly = MediaExtendedMetadata(
+            videoCodec = "H.265 / HEVC",
+            videoMime = "video/hevc",
+            audioTracks = listOf(AudioTrackMetadata(1, "DTS", 6, 48_000, mime = "audio/vnd.dts")),
+            inspected = true
+        )
+        assertEquals(
+            MediaPlayability.AudioUnsupported(listOf("DTS")),
+            DeviceCodecSupport.assessPlayability(dtsOnly, withFfmpeg)
+        )
+
+        // AC-3 is playable when bundled FFmpeg audio extension loaded, and unsupported when not loaded & absent on device
+        val ac3 = MediaExtendedMetadata(
+            videoCodec = "H.264 / AVC",
+            videoMime = "video/avc",
+            audioTracks = listOf(AudioTrackMetadata(1, "Dolby Digital (AC-3)", 6, 48_000, mime = "audio/ac3")),
+            inspected = true
+        )
+        assertEquals(MediaPlayability.Playable, DeviceCodecSupport.assessPlayability(ac3, withFfmpeg))
+        assertEquals(
+            MediaPlayability.AudioUnsupported(listOf("Dolby Digital (AC-3)")),
+            DeviceCodecSupport.assessPlayability(ac3, withoutFfmpeg)
+        )
+
+        // Multi-track MKV (TrueHD unsupported + AC-3 supported via FFmpeg): overall file is Playable
+        val dualTrack = MediaExtendedMetadata(
+            videoCodec = "H.265 / HEVC",
+            videoMime = "video/hevc",
+            audioTracks = listOf(
+                AudioTrackMetadata(1, "Dolby TrueHD", 8, 48_000, mime = "audio/true-hd"),
+                AudioTrackMetadata(2, "Dolby Digital (AC-3)", 6, 48_000, mime = "audio/ac3")
+            ),
+            inspected = true
+        )
+        assertEquals(MediaPlayability.Playable, DeviceCodecSupport.assessPlayability(dualTrack, withFfmpeg))
+        assertFalse(DeviceCodecSupport.isAudioMimeSupported("audio/true-hd", withFfmpeg))
+        assertTrue(DeviceCodecSupport.isAudioMimeSupported("audio/ac3", withFfmpeg))
+    }
 }

@@ -8,6 +8,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import org.aptura.player.ui.components.ApturaTextButton
 import org.aptura.player.ui.components.ApturaOutlinedButton
 import org.aptura.player.ui.components.ApturaButton
+import org.aptura.player.ui.components.NoticeBanner
 import org.aptura.player.ui.components.bottomSheetScrollInterceptor
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -87,6 +88,7 @@ import org.aptura.player.theme.ApturaColors
 import org.aptura.player.theme.ApturaTypography
 
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
@@ -195,22 +197,29 @@ fun SubtitleSheet(
                         subtitleDelayMs = uiState.subtitleDelayMs,
                         onSubtitleDelayChanged = onSubtitleDelayChanged
                     )
-                    2 -> SubtitleStyleTab(
-                        useSystemStyle = uiState.subtitleUseSystemStyle,
-                        onUseSystemStyleChanged = onSubtitleUseSystemStyleChanged,
-                        subtitleEncoding = uiState.subtitleEncoding,
-                        onSubtitleEncodingChanged = onSubtitleEncodingChanged,
-                        fontSizeSp = uiState.subtitleFontSizeSp,
-                        textColorHex = uiState.subtitleTextColorHex,
-                        backgroundEnabled = uiState.subtitleBackgroundEnabled,
-                        backgroundOpacityPercent = uiState.subtitleBackgroundOpacityPercent,
-                        bottomOffsetPercent = uiState.subtitleBottomOffsetPercent,
-                        onFontSizeChanged = onSubtitleFontSizeChanged,
-                        onTextColorChanged = onSubtitleTextColorChanged,
-                        onBackgroundChanged = onSubtitleBackgroundChanged,
-                        onBackgroundOpacityChanged = onSubtitleBackgroundOpacityChanged,
-                        onBottomOffsetChanged = onSubtitleBottomOffsetChanged
-                    )
+                    2 -> {
+                        val activeTrack = uiState.subtitleTracks.firstOrNull {
+                            it.index == uiState.selectedSubtitleTrackIndex
+                        }
+                        SubtitleStyleTab(
+                            useSystemStyle = uiState.subtitleUseSystemStyle,
+                            onUseSystemStyleChanged = onSubtitleUseSystemStyleChanged,
+                            subtitleEncoding = uiState.subtitleEncoding,
+                            onSubtitleEncodingChanged = onSubtitleEncodingChanged,
+                            fontSizeSp = uiState.subtitleFontSizeSp,
+                            textColorHex = uiState.subtitleTextColorHex,
+                            backgroundEnabled = uiState.subtitleBackgroundEnabled,
+                            backgroundOpacityPercent = uiState.subtitleBackgroundOpacityPercent,
+                            bottomOffsetPercent = uiState.subtitleBottomOffsetPercent,
+                            isActiveTrackImageSubtitle = activeTrack?.isImageSubtitle == true,
+                            activeImageSubtitleFormatLabel = activeTrack?.imageSubtitleFormatLabel,
+                            onFontSizeChanged = onSubtitleFontSizeChanged,
+                            onTextColorChanged = onSubtitleTextColorChanged,
+                            onBackgroundChanged = onSubtitleBackgroundChanged,
+                            onBackgroundOpacityChanged = onSubtitleBackgroundOpacityChanged,
+                            onBottomOffsetChanged = onSubtitleBottomOffsetChanged
+                        )
+                    }
                 }
             }
         }
@@ -372,19 +381,31 @@ private fun SubtitleTracksTab(
                 val title = if (hasFileHint) track.label.substring(0, splitAt) else track.label
                 val fileHint = if (hasFileHint) track.label.substring(splitAt + 2, track.label.length - 1) else null
                 val isSupported = track.isSupported
-                val subtitle = when {
+                val imageFormat = track.imageSubtitleFormatLabel
+                val baseSubtitle = when {
                     !isSupported -> "Not supported on this device"
                     fileHint != null -> fileHint
                     track.isExternal -> "Imported file"
                     language != null -> "Embedded - $language"
                     else -> "Embedded"
                 }
+                val subtitle = if (isSupported && imageFormat != null) {
+                    "$baseSubtitle · $imageFormat (Image)"
+                } else {
+                    baseSubtitle
+                }
+                val badge = when {
+                    !isSupported -> "Unsupported"
+                    track.isExternal -> "External"
+                    imageFormat != null -> "Image"
+                    else -> null
+                }
                 TrackOptionCard(
                     selected = uiState.selectedSubtitleTrackIndex == track.index,
                     icon = Icons.Default.Subtitles,
                     title = title,
                     subtitle = subtitle,
-                    badge = if (!isSupported) "Unsupported" else if (track.isExternal) "External" else null,
+                    badge = badge,
                     enabled = isSupported,
                     onClick = {
                         if (isSupported) {
@@ -768,6 +789,8 @@ private fun SubtitleStyleTab(
     backgroundEnabled: Boolean,
     backgroundOpacityPercent: Int = 70,
     bottomOffsetPercent: Int = 9,
+    isActiveTrackImageSubtitle: Boolean = false,
+    activeImageSubtitleFormatLabel: String? = null,
     onFontSizeChanged: (Int) -> Unit,
     onTextColorChanged: (String) -> Unit,
     onBackgroundChanged: (Boolean) -> Unit,
@@ -786,6 +809,16 @@ private fun SubtitleStyleTab(
     val previewBoxAlpha = (backgroundOpacityPercent.coerceIn(25, 100) / 100f)
 
     Column(verticalArrangement = Arrangement.spacedBy(22.dp)) {
+        if (isActiveTrackImageSubtitle) {
+            val formatName = activeImageSubtitleFormatLabel ?: "Image"
+            NoticeBanner(
+                icon = Icons.Default.Info,
+                title = "Image subtitles active",
+                message = "$formatName tracks contain pre-rendered bitmap images. Font size, colors, background, and " +
+                    "character set apply only to text subtitles.",
+                tint = ApturaColors.StatusInfo
+            ) {}
+        }
         // A frame-like preview: the subtitle sits where it will on the video, over a picture-like gradient.
         Box(
             modifier = Modifier
