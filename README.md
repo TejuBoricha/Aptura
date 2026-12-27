@@ -68,7 +68,7 @@ External handoffs remain your choice: subtitle search opens your browser, and sh
 
 ## Build & install
 
-Use **JDK 17** and **Android SDK Platform 37.0** (`platforms;android-37.0`). The app targets API 36 and runs on API 26 or newer. Gradle is supplied by the wrapper; first-build dependency and FFmpeg-bundle downloads require network access on the development machine.
+Use **JDK 17** and **Android SDK Platform 37.1** (`platforms;android-37.1`). The app targets API 36 and runs on API 26 or newer. Gradle is supplied by the wrapper; first-build dependency and FFmpeg-bundle downloads require network access on the development machine.
 
 ```bash
 git clone https://github.com/TejuBoricha/Aptura.git

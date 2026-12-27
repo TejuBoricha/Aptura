@@ -5,8 +5,8 @@
 | Tool | Version |
 |---|---|
 | JDK | 17 |
-| Android SDK | Platform 37.0 (`platforms;android-37.0`) for compilation; target API 36 |
-| Gradle | 9.9.1 via the checked-in wrapper |
+| Android SDK | Platform 37.1 (`platforms;android-37.1`) for compilation; target API 36 |
+| Gradle | 9.9.4 via the checked-in wrapper |
 | Android Studio | A version compatible with the AGP pinned in `gradle/libs.versions.toml`, or the command line |
 
 `minSdk` is 26 (Android 8.0). The build needs no network permission in the app; Gradle itself downloads dependencies on the first run.
