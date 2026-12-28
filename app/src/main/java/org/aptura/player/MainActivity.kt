@@ -372,7 +372,13 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun launchUriFrom(intent: Intent?): String? = acceptedViewUri(intent, privateDirectories())
+    private fun launchUriFrom(intent: Intent?): String? {
+        val accepted = acceptedViewUri(intent, privateDirectories())
+        if (accepted == null && intent?.action == Intent.ACTION_VIEW && intent.data != null) {
+            Toast.makeText(this, REFUSED_VIEW_URI_MESSAGE, Toast.LENGTH_LONG).show()
+        }
+        return accepted
+    }
 
     /** The app's own storage: a video is never opened from here, and a sender has no business pointing at it. */
     private fun privateDirectories(): List<java.io.File> = listOfNotNull(
@@ -430,5 +436,6 @@ class MainActivity : ComponentActivity() {
         }
 
         private const val STATE_LAUNCH_CONSUMED = "aptura.launch_consumed"
+        internal const val REFUSED_VIEW_URI_MESSAGE = "This link or file cannot be opened by Aptura"
     }
 }

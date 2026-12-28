@@ -8,6 +8,7 @@ import android.os.Build
 import android.util.LruCache
 import androidx.annotation.VisibleForTesting
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
 /**
@@ -38,16 +39,38 @@ object ScrubPreviewCoordinator {
         context: Context,
         videoUri: Uri,
         positionMs: Long
+    ): Bitmap? = loadPreviewFrame(context, videoUri, positionMs) { ctx, uri, posMs ->
+        extractFrameFromRetriever(ctx, uri, posMs)
+    }
+
+    @VisibleForTesting
+    internal suspend fun loadPreviewFrame(
+        context: Context,
+        videoUri: Uri,
+        positionMs: Long,
+        extractor: (Context, Uri, Long) -> Bitmap?
     ): Bitmap? = withContext(Dispatchers.IO) {
         val uriString = videoUri.toString()
         val key = cacheKey(uriString, positionMs)
         cache.get(key)?.let { return@withContext it }
+        coroutineContext.ensureActive()
 
+        val bitmap = extractor(context, videoUri, positionMs) ?: return@withContext null
+        coroutineContext.ensureActive()
+        cache.put(key, bitmap)
+        bitmap
+    }
+
+    private fun extractFrameFromRetriever(
+        context: Context,
+        videoUri: Uri,
+        positionMs: Long
+    ): Bitmap? {
         val retriever = MediaMetadataRetriever()
-        try {
+        return try {
             retriever.setDataSource(context, videoUri)
             val timeUs = positionMs.coerceAtLeast(0L) * 1000L
-            val bitmap = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
                 retriever.getScaledFrameAtTime(
                     timeUs,
                     MediaMetadataRetriever.OPTION_CLOSEST_SYNC,
@@ -56,10 +79,7 @@ object ScrubPreviewCoordinator {
                 ) ?: retriever.getFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
             } else {
                 retriever.getFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
-            } ?: return@withContext null
-
-            cache.put(key, bitmap)
-            bitmap
+            }
         } catch (_: Throwable) {
             null
         } finally {

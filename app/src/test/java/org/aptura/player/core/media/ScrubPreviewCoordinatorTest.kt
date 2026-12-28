@@ -38,21 +38,46 @@ class ScrubPreviewCoordinatorTest {
     }
 
     @Test
-    fun cache_storesAndRetrievesBitmaps_andClearsCorrectly() {
+    fun cache_storesAndRetrievesBitmaps_evictsOldestBeyondCap_andClearsCorrectly() = runTest {
         val uri = "content://media/external/video/media/99"
         val dummy = Bitmap.createBitmap(160, 90, Bitmap.Config.ARGB_8888)
+        var extractions = 0
 
-        // Given empty cache
+        // Empty cache before load
         assertNull(ScrubPreviewCoordinator.getCachedFrame(uri, 5000L))
 
-        // When loadPreviewFrame returns null for non-existent video, it does not crash
-        runTest {
-            val result = ScrubPreviewCoordinator.loadPreviewFrame(context, Uri.parse(uri), 5000L)
-            assertNull(result)
+        // First load invokes extractor and caches result
+        val loaded = ScrubPreviewCoordinator.loadPreviewFrame(context, Uri.parse(uri), 5000L) { _, _, _ ->
+            extractions++
+            dummy
         }
+        assertEquals(dummy, loaded)
+        assertEquals(1, extractions)
+        assertEquals(dummy, ScrubPreviewCoordinator.getCachedFrame(uri, 5500L))
+
+        // Second load inside same 2-second bucket hits cache without extracting again
+        val cached = ScrubPreviewCoordinator.loadPreviewFrame(context, Uri.parse(uri), 5900L) { _, _, _ ->
+            extractions++
+            null
+        }
+        assertEquals(dummy, cached)
+        assertEquals(1, extractions)
+
+        // Filling 40 more buckets evicts the oldest entry (MAX_CACHE_ENTRIES = 40)
+        for (bucket in 1..40) {
+            val frame = Bitmap.createBitmap(16, 9, Bitmap.Config.ARGB_8888)
+            ScrubPreviewCoordinator.loadPreviewFrame(context, Uri.parse(uri), 5000L + bucket * 2000L) { _, _, _ ->
+                frame
+            }
+        }
+        assertNull(ScrubPreviewCoordinator.getCachedFrame(uri, 5000L))
+        assertNotNull(ScrubPreviewCoordinator.getCachedFrame(uri, 5000L + 40 * 2000L))
+
+        // Default retriever path returns null safely for non-existent URI
+        assertNull(ScrubPreviewCoordinator.loadPreviewFrame(context, Uri.parse(uri), 5000L))
 
         // Test clear
         ScrubPreviewCoordinator.clear()
-        assertNull(ScrubPreviewCoordinator.getCachedFrame(uri, 5000L))
+        assertNull(ScrubPreviewCoordinator.getCachedFrame(uri, 5000L + 40 * 2000L))
     }
 }
