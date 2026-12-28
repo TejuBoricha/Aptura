@@ -243,4 +243,29 @@ class SafTreeScannerTest {
             assertEquals("Movies/Season1", s01e01.folderPath)
             assertTrue("New SAF item must receive negative synthetic ID", s01e01.mediaStoreId < 0L)
         }
+
+    @Test
+    fun scanTree_thirdPartyDocumentsProvider_indexesVideosEvenWhenMetadataDescriptorFails() = runTest {
+        val authority = "com.example.cifs.documents"
+        val provider = Robolectric.setupContentProvider(FakeSafDocumentsProvider::class.java, authority)
+        val rootDocId = "share:NAS/Shows"
+        val treeUri = DocumentsContract.buildTreeDocumentUri(authority, rootDocId)
+        val docId = "share:NAS/Shows/pilot.mkv"
+
+        provider.displayNames[rootDocId] = "Shows"
+        provider.childrenByParentId[rootDocId] = listOf(
+            FakeDocEntry(docId, "pilot.mkv", "video/x-matroska", 120_000_000L, 1_700_000_500_000L)
+        )
+
+        val scanner = SafTreeScanner(context, ioDispatcher = kotlinx.coroutines.test.StandardTestDispatcher(testScheduler))
+        val discovered = scanner.scanTree(treeUri)
+
+        assertEquals(1, discovered.size)
+        val pilot = discovered.single()
+        assertEquals(DocumentsContract.buildDocumentUriUsingTree(treeUri, docId).toString(), pilot.uri)
+        assertEquals("pilot", pilot.title)
+        assertEquals("Shows", pilot.folderPath)
+        assertEquals(120_000_000L, pilot.sizeBytes)
+        assertEquals(0L, pilot.durationMs)
+    }
 }

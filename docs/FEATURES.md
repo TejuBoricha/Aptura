@@ -52,6 +52,6 @@ These links open larger native UI crops without marketing copy. Most are Compose
 
 Device codecs determine which video and audio streams play. Aptura does not bundle a software video decoder or promise universal format support. The self-built LGPL audio extension supplies **ALAC, AC-3 and G.711 A-law/mu-law** when the device has no decoder of its own for them. Other formats, including E-AC-3, DTS and TrueHD, remain the device's responsibility. Settings includes a device-specific codec report.
 
-No SMB/NAS/DLNA streaming, casting, cloud synchronisation or online metadata catalogue. Files and folders must be available through Android's local storage/provider access. There is no iOS build.
+No built-in SMB/NAS/DLNA streaming client, casting, cloud synchronisation or online metadata catalogue. Aptura has no internet permission; files and folders must come from Android's local storage or a user-installed Storage Access Framework `DocumentsProvider` (third-party SMB/CIFS providers have not been tested on physical hardware by this project). There is no iOS build.
 
 The [device checklist](DEVICE_CHECKLIST.md) and [active audit](audits/CURRENT_AUDIT.md) distinguish tested behaviour from remaining hardware work. Bluetooth, TalkBack, HDR output and recent physical-device regression checks remain part of release readiness.

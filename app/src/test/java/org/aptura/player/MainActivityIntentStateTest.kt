@@ -22,6 +22,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowToast
 import java.io.File
 
 /**
@@ -44,6 +45,55 @@ class MainActivityIntentStateTest {
 
         // Launch URI was not consumed by Compose navigation yet, so recreation must preserve it.
         assertFalse(savedState.getBoolean("aptura.launch_consumed", true))
+        assertNull(ShadowToast.getTextOfLatestToast())
+        controller.destroy()
+    }
+
+    @Test
+    fun onCreate_withRefusedActionViewScheme_doesNotQueueLaunchAndShowsToast() {
+        ShadowToast.reset()
+        val intent = Intent(Intent.ACTION_VIEW).apply {
+            data = Uri.parse("https://example.com/movie.mp4")
+        }
+        val controller = Robolectric.buildActivity(MainActivity::class.java, intent)
+        controller.create()
+
+        val savedState = Bundle()
+        controller.saveInstanceState(savedState)
+
+        assertTrue(savedState.getBoolean("aptura.launch_consumed", false))
+        assertEquals(MainActivity.REFUSED_VIEW_URI_MESSAGE, ShadowToast.getTextOfLatestToast())
+        controller.destroy()
+    }
+
+    @Test
+    fun onNewIntent_withPrivateStorageFileUri_doesNotQueueLaunchAndShowsToast() {
+        ShadowToast.reset()
+        val controller = Robolectric.buildActivity(MainActivity::class.java).create()
+        val privateDb = File(controller.get().dataDir, "databases/aptura.db")
+        val privateIntent = Intent(Intent.ACTION_VIEW).apply {
+            data = Uri.fromFile(privateDb)
+        }
+
+        controller.newIntent(privateIntent)
+
+        val savedState = Bundle()
+        controller.saveInstanceState(savedState)
+        assertTrue(savedState.getBoolean("aptura.launch_consumed", false))
+        assertEquals(MainActivity.REFUSED_VIEW_URI_MESSAGE, ShadowToast.getTextOfLatestToast())
+        controller.destroy()
+    }
+
+    @Test
+    fun onCreate_withActionViewMissingData_doesNotShowRefusedToast() {
+        ShadowToast.reset()
+        val intent = Intent(Intent.ACTION_VIEW)
+        val controller = Robolectric.buildActivity(MainActivity::class.java, intent).create()
+
+        val savedState = Bundle()
+        controller.saveInstanceState(savedState)
+        assertTrue(savedState.getBoolean("aptura.launch_consumed", false))
+        assertNull(ShadowToast.getTextOfLatestToast())
         controller.destroy()
     }
 
