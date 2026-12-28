@@ -30,7 +30,7 @@ jobs:
           ./gradlew bundleRelease --stacktrace
           ./gradlew writeReleaseRuntimeDependencies --stacktrace
 
-      - name: Stage release artifacts and generate SHA256SUMS.txt
+      - name: Stage release artifacts, generate SBOM and SHA256SUMS.txt
         run: |
           mkdir -p release-out
           cp app/build/outputs/apk/release/*.apk release-out/
@@ -39,6 +39,19 @@ jobs:
           cp app/build/invariants/release-apk-check.txt release-out/release-apk-check.txt
           cp app/build/invariants/release-bundle-check.txt release-out/release-bundle-check.txt
           cp app/build/invariants/release-runtime-dependencies.txt release-out/release-runtime-dependencies.txt
+          APP_VERSION="${GITHUB_REF_NAME#v}"
+          if [ -z "$APP_VERSION" ] || [ "$GITHUB_REF_TYPE" != "tag" ]; then
+            APP_VERSION="$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts | head -n 1)"
+          fi
+          if [ -z "$APP_VERSION" ]; then
+            echo "Could not determine app version for SBOM." >&2
+            exit 1
+          fi
+          python3 tools/security/generate_sbom.py \
+            release-out/release-runtime-dependencies.txt \
+            --ffmpeg-bundle gradle/ffmpeg-bundle.properties \
+            --app-version "$APP_VERSION" \
+            --output release-out/sbom.cdx.json
           (cd release-out && sha256sum * > SHA256SUMS.txt)
           cat release-out/SHA256SUMS.txt
 
@@ -57,4 +70,4 @@ jobs:
           gh release create "$TAG" release-out/* \
             --title "Aptura $TAG (pre-release)" \
             --prerelease \
-            --notes 'Automated release verification build (`verifyReleaseApk` + `verifyReleaseBundle`). Unsigned unless Play App Signing / upload keystore is configured locally. See `SHA256SUMS.txt` and `release-runtime-dependencies.txt`.'
+            --notes 'Automated release verification build (`verifyReleaseApk` + `verifyReleaseBundle`). Unsigned unless Play App Signing / upload keystore is configured locally. See `SHA256SUMS.txt`, `sbom.cdx.json`, and `release-runtime-dependencies.txt`.'
