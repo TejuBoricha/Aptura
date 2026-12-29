@@ -32,7 +32,6 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.focusable
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -973,7 +972,7 @@ fun PlayerScreen(
                                 val isLeftBrightness = !currentSwapSwipeGestures
                                 val isGestureActive = if (isLeftBrightness) currentBrightnessGestureEnabled else currentVolumeGestureEnabled
                                 if (isGestureActive) {
-                                    detectVerticalDragGestures(
+                                    detectVerticalDragsAwayFromEdges(
                                         onDragStart = {
                                             if (isLeftBrightness) currentStartBrightnessGesture() else currentStartVolumeGesture()
                                         },
@@ -1056,7 +1055,7 @@ fun PlayerScreen(
                                 val isRightVolume = !currentSwapSwipeGestures
                                 val isGestureActive = if (isRightVolume) currentVolumeGestureEnabled else currentBrightnessGestureEnabled
                                 if (isGestureActive) {
-                                    detectVerticalDragGestures(
+                                    detectVerticalDragsAwayFromEdges(
                                         onDragStart = {
                                             if (isRightVolume) currentStartVolumeGesture() else currentStartBrightnessGesture()
                                         },
@@ -1790,18 +1789,20 @@ fun PlayerScreen(
                             val activeChapter = uiState.currentChapter
                             Row(
                                 modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(bottom = 6.dp),
+                                    .fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
+                                // The clickable Surface has a 48 dp touch area around the smaller chip. A long title
+                                // gives way to the two buttons.
                                 Surface(
+                                    onClick = { onChaptersSheetVisible(true) },
                                     shape = RoundedCornerShape(12.dp),
                                     color = ApturaColors.SurfaceElevated2.copy(alpha = 0.85f),
                                     border = BorderStroke(1.dp, ApturaColors.BorderSubtle),
                                     modifier = Modifier
+                                        .weight(1f, fill = false)
                                         .testTag("CurrentChapterChip")
-                                        .clickable { onChaptersSheetVisible(true) }
                                 ) {
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
@@ -1837,27 +1838,27 @@ fun PlayerScreen(
                                     IconButton(
                                         onClick = onSeekToPreviousChapter,
                                         modifier = Modifier
-                                            .size(28.dp)
+                                            .size(48.dp)
                                             .testTag("PreviousChapterButton")
                                     ) {
                                         Icon(
                                             imageVector = Icons.Filled.SkipPrevious,
                                             contentDescription = "Previous chapter",
                                             tint = ApturaColors.TextMediumEmphasis,
-                                            modifier = Modifier.size(18.dp)
+                                            modifier = Modifier.size(22.dp)
                                         )
                                     }
                                     IconButton(
                                         onClick = onSeekToNextChapter,
                                         modifier = Modifier
-                                            .size(28.dp)
+                                            .size(48.dp)
                                             .testTag("NextChapterButton")
                                     ) {
                                         Icon(
                                             imageVector = Icons.Filled.SkipNext,
                                             contentDescription = "Next chapter",
                                             tint = ApturaColors.TextMediumEmphasis,
-                                            modifier = Modifier.size(18.dp)
+                                            modifier = Modifier.size(22.dp)
                                         )
                                     }
                                 }
