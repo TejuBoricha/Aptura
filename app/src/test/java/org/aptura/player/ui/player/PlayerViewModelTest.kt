@@ -1087,6 +1087,7 @@ class PlayerViewModelTest {
         assertEquals(AspectRatioMode.FIT, viewModel.uiState.value.resizeMode)
 
         viewModel.toggleResizeMode()
+        assertEquals("Aspect ratio: ${viewModel.uiState.value.resizeMode.label}", viewModel.uiState.value.autoPairedSubtitleToast)
         assertEquals(AspectRatioMode.FILL, viewModel.uiState.value.resizeMode)
 
         viewModel.toggleResizeMode()
@@ -1298,6 +1299,7 @@ class PlayerViewModelTest {
         runCurrent()
         assertEquals(PlayMode.REPEAT_ALL, viewModel.uiState.value.playMode)
         assertEquals(PlayMode.REPEAT_ALL, controller.playbackQueue.value.playMode)
+        assertEquals("the icon alone does not say it", "Repeat all", viewModel.uiState.value.autoPairedSubtitleToast)
 
         viewModel.togglePlayMode()
         runCurrent()

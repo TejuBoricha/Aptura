@@ -87,6 +87,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.media3.ui.CaptionStyleCompat
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.AspectRatio
@@ -1237,7 +1239,7 @@ fun PlayerScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Subtitles,
+                                imageVector = Icons.Filled.Info, // the message is not always about subtitles
                                 contentDescription = null,
                                 tint = ApturaColors.AccentPrimary,
                                 modifier = Modifier.size(18.dp)
@@ -1960,7 +1962,7 @@ fun PlayerScreen(
                                             PlayMode.REPEAT_ONE -> Icons.Filled.RepeatOne
                                             PlayMode.REPEAT_ALL -> Icons.Filled.Repeat
                                             PlayMode.SHUFFLE -> Icons.Filled.Shuffle
-                                            PlayMode.NORMAL -> Icons.Filled.PlayArrow
+                                            PlayMode.NORMAL -> Icons.AutoMirrored.Filled.ArrowForward // not the Play triangle beside it
                                         },
                                         contentDescription = "Play mode: " + when (uiState.playMode) {
                                             PlayMode.NORMAL -> "play in order"
