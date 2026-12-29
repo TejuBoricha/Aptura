@@ -212,6 +212,13 @@ jobs:
           emulator-options: -no-window -no-snapshot -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: ./gradlew connectedDebugAndroidTest --stacktrace
 
+      # Gradle only says that a test failed; this says which one and why, without downloading the report.
+      - name: Show the failed instrumented tests
+        if: failure()
+        run: |
+          results=app/build/outputs/androidTest-results/connected
+          grep -rh --include='*.xml' -B1 -A15 '<failure' "$results" || echo "No failed test is recorded in $results"
+
       - name: Upload instrumented reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
