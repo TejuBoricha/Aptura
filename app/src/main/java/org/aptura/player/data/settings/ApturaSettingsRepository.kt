@@ -521,6 +521,50 @@ class ApturaSettingsRepository(private val context: Context) : AudioEffectsStore
     }
 
     /**
+     * Writes every setting a backup carries in one step, so a failure leaves all of them as they were. Folder access,
+     * the welcome guide, audio effects and supporter status are not part of a restore.
+     */
+    suspend fun restoreFromBackup(settings: ApturaSettings) {
+        context.dataStore.edit { preferences ->
+            preferences[PreferencesKeys.DEFAULT_PLAYBACK_SPEED] = settings.defaultPlaybackSpeed
+            preferences[PreferencesKeys.DEFAULT_RESIZE_MODE] = settings.defaultResizeMode
+            preferences[PreferencesKeys.SEEK_DELTA_SECONDS] = settings.seekDeltaSeconds
+            preferences[PreferencesKeys.BACKGROUND_AUDIO_ENABLED] = settings.backgroundAudioEnabled
+            preferences[PreferencesKeys.THEME_MODE] = settings.themeMode.name
+            preferences[PreferencesKeys.ACCENT_COLOR] = settings.accentColor.name
+            preferences[PreferencesKeys.AUTO_ADVANCE_COUNTDOWN] = settings.autoAdvanceCountdownSeconds
+            preferences[PreferencesKeys.SUBTITLE_FONT_SIZE_SP] = settings.subtitleFontSizeSp
+            preferences[PreferencesKeys.SUBTITLE_TEXT_COLOR_HEX] = settings.subtitleTextColorHex
+            preferences[PreferencesKeys.SUBTITLE_BACKGROUND_ENABLED] = settings.subtitleBackgroundEnabled
+            preferences[PreferencesKeys.SUBTITLE_BACKGROUND_OPACITY_PERCENT] = settings.subtitleBackgroundOpacityPercent
+            preferences[PreferencesKeys.SUBTITLE_BOTTOM_OFFSET_PERCENT] = settings.subtitleBottomOffsetPercent
+            preferences[PreferencesKeys.SUBTITLE_USE_SYSTEM_STYLE] = settings.subtitleUseSystemStyle
+            preferences[PreferencesKeys.DEFAULT_DECODER_STRATEGY] = settings.defaultDecoderStrategy
+            preferences[PreferencesKeys.DEFAULT_AUDIO_DELAY_MS] = settings.defaultAudioDelayMs
+            preferences[PreferencesKeys.LIBRARY_LAYOUT] = settings.libraryLayout.name
+            preferences[PreferencesKeys.LIBRARY_DENSITY] = settings.libraryDensity.name
+            preferences[PreferencesKeys.LIBRARY_DETAIL] = settings.libraryDetail.name
+            preferences[PreferencesKeys.FOLDER_LAYOUT] = settings.folderLayout.name
+            preferences[PreferencesKeys.PRIVATE_MODE_ENABLED] = settings.isPrivateMode
+            preferences[PreferencesKeys.SWAP_SWIPE_GESTURES] = settings.swapSwipeGestures
+            preferences[PreferencesKeys.VOLUME_GESTURE_ENABLED] = settings.volumeGestureEnabled
+            preferences[PreferencesKeys.BRIGHTNESS_GESTURE_ENABLED] = settings.brightnessGestureEnabled
+            preferences[PreferencesKeys.SWIPE_TO_SEEK_ENABLED] = settings.swipeToSeekEnabled
+            preferences[PreferencesKeys.DOUBLE_TAP_TO_SEEK_ENABLED] = settings.doubleTapToSeekEnabled
+            preferences[PreferencesKeys.HOLD_FOR_2X_SPEED_ENABLED] = settings.holdFor2xSpeedEnabled
+            preferences[PreferencesKeys.HOLD_TO_UNLOCK_ENABLED] = settings.holdToUnlockEnabled
+            preferences[PreferencesKeys.MATCH_VIDEO_ORIENTATION] = settings.matchVideoOrientation
+            preferences[PreferencesKeys.SKIP_SILENCE_ENABLED] = settings.skipSilenceEnabled
+            settings.subtitleEncoding
+                ?.let { preferences[PreferencesKeys.SUBTITLE_ENCODING] = it }
+                ?: preferences.remove(PreferencesKeys.SUBTITLE_ENCODING)
+            settings.librarySortName
+                ?.let { preferences[PreferencesKeys.LIBRARY_SORT] = it }
+                ?: preferences.remove(PreferencesKeys.LIBRARY_SORT)
+        }
+    }
+
+    /**
      * Clears the corruption reset notice flag and ensures any recovered SAF folder permissions
      * are permanently saved to preferences (DATA-07).
      */

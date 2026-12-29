@@ -8,10 +8,13 @@ import kotlinx.coroutines.runBlocking
 import org.aptura.player.data.database.ApturaDatabase
 import org.aptura.player.data.database.BookmarkEntity
 import org.aptura.player.data.database.MediaItemEntity
+import org.aptura.player.data.scanner.MediaScanWorker
 import org.aptura.player.data.settings.ApturaSettings
 import org.aptura.player.data.settings.ApturaSettingsRepository
+import org.aptura.player.domain.model.LibraryLayout
 import org.aptura.player.theme.AccentColor
 import org.aptura.player.theme.ThemeMode
+import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -25,6 +28,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import java.io.IOException
+import java.io.InputStream
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -46,6 +51,22 @@ class ApturaBackupCoordinatorTest {
     @After
     fun tearDown() {
         db.close()
+    }
+
+    /** A scan that finds these files as they are on the storage: without anything the person saved. */
+    private suspend fun scanFinds(files: List<MediaItemEntity>) {
+        val found = files.map {
+            MediaItemEntity(
+                mediaStoreId = it.mediaStoreId,
+                uri = it.uri,
+                title = it.title,
+                displayName = it.displayName,
+                durationMs = it.durationMs,
+                sizeBytes = it.sizeBytes,
+                mimeType = it.mimeType
+            )
+        }
+        MediaScanWorker.persistScan(db, found, db.mediaItemDao().getAllVideosRaw(), hasStorage = true)
     }
 
     @Test
@@ -101,7 +122,7 @@ class ApturaBackupCoordinatorTest {
         val json = JSONObject(jsonString)
 
         assertEquals("aptura_backup", json.getString("format"))
-        assertEquals(1, json.getInt("version"))
+        assertEquals(2, json.getInt("version"))
 
         val settingsObj = json.getJSONObject("settings")
         assertEquals("DARK", settingsObj.getString("themeMode"))
@@ -113,6 +134,8 @@ class ApturaBackupCoordinatorTest {
         val item0 = itemsArray.getJSONObject(0)
         assertEquals("content://media/external/video/media/1", item0.getString("uri"))
         assertEquals(45000L, item0.getLong("playbackPositionMs"))
+        assertEquals(1000L, item0.getLong("sizeBytes"))
+        assertEquals(60000L, item0.getLong("durationMs"))
 
         val bookmarksArray = json.getJSONArray("bookmarks")
         assertEquals(1, bookmarksArray.length())
@@ -174,7 +197,10 @@ class ApturaBackupCoordinatorTest {
         assertEquals(1, summary.bookmarksRestored)
         assertTrue(summary.settingsRestored)
 
-        // Verify DB media item restored
+        assertEquals("the library is empty, so its file is still to be found", 1, summary.videosWaiting)
+
+        // Verify DB media item restored once a scan finds the file
+        scanFinds(media)
         val restoredVideo = db.mediaItemDao().getVideoByUri("content://media/test/1")
         assertNotNull(restoredVideo)
         assertEquals(99000L, restoredVideo!!.playbackPositionMs)
@@ -187,6 +213,7 @@ class ApturaBackupCoordinatorTest {
         assertEquals(1, restoredBookmarks.size)
         assertEquals("Test Bookmark", restoredBookmarks[0].note)
         assertEquals(15000L, restoredBookmarks[0].timestampMs)
+        assertEquals("content://media/test/1", restoredBookmarks[0].mediaUri)
 
         // Verify settings restored
         val restoredSettings = settingsRepo.settingsFlow.first()
@@ -234,6 +261,7 @@ class ApturaBackupCoordinatorTest {
         )
         assertEquals(1, summary.videosRestored)
 
+        scanFinds(media)
         val restored = db.mediaItemDao().getVideoByUri("content://media/test/explicit_defaults")
         assertNotNull(restored)
         assertEquals("FIT", restored!!.resizeMode)
@@ -254,5 +282,116 @@ class ApturaBackupCoordinatorTest {
         val input = ByteArrayInputStream(invalidJson.toByteArray())
         ApturaBackupCoordinator.restoreFromStream(input, settingsRepo, db)
         Unit
+    }
+
+    private fun backupJson(edit: JSONObject.() -> Unit): ByteArrayInputStream =
+        ByteArrayInputStream(
+            JSONObject().put("format", "aptura_backup").put("version", 2).apply(edit).toString().toByteArray()
+        )
+
+    private fun assertRejected(input: InputStream) {
+        val error = runCatching { runBlocking { ApturaBackupCoordinator.readBackup(input) } }.exceptionOrNull()
+        assertTrue("expected InvalidBackupException, got $error", error is InvalidBackupException)
+    }
+
+    @Test
+    fun readBackup_rejectsWhatItCannotUse() {
+        fun oneVideo(key: String, value: Any) = backupJson {
+            val video = JSONObject().put("uri", "content://media/1").put("displayName", "a.mp4").put(key, value)
+            put("mediaItems", JSONArray().put(video))
+        }
+        assertRejected(ByteArrayInputStream(ByteArray(0)))
+        assertRejected(ByteArrayInputStream("not json".toByteArray()))
+        assertRejected(ByteArrayInputStream("[".repeat(200_000).toByteArray()))
+        assertRejected(backupJson { put("version", 3) })
+        assertRejected(backupJson { put("mediaItems", "none") })
+        assertRejected(oneVideo("playbackPositionMs", -1))
+        assertRejected(oneVideo("playbackPositionMs", "soon"))
+        assertRejected(oneVideo("playbackSpeed", 0))
+        assertRejected(backupJson { put("bookmarks", JSONArray().put(JSONObject().put("mediaUri", "content://media/1"))) })
+        assertRejected(backupJson { put("settings", JSONObject().put("subtitleTextColorHex", "purple-ish")) })
+    }
+
+    @Test
+    fun readBackup_stopsAtTheSizeLimit() {
+        assertRejected(object : InputStream() {
+            override fun read(): Int = ' '.code
+        })
+    }
+
+    @Test
+    fun aFileThatCannotBeOpened_isAFailureBothWays() {
+        val export = runCatching {
+            runBlocking { ApturaBackupCoordinator.exportToStream(null, ApturaSettings(), emptyList(), emptyList()) }
+        }
+        val restore = runCatching { runBlocking { ApturaBackupCoordinator.readBackup(null) } }
+
+        assertTrue(export.exceptionOrNull() is IOException)
+        assertTrue(restore.exceptionOrNull() is IOException)
+    }
+
+    @Test
+    fun restore_bringsBackTheLibraryLayoutAndLimitsOddValues() = runBlocking {
+        val input = backupJson {
+            put("settings", JSONObject().put("libraryLayout", "LIST").put("subtitleFontSizeSp", 9_000).put("themeMode", "PLAID"))
+        }
+
+        ApturaBackupCoordinator.restoreFromStream(input, settingsRepo, db)
+
+        val restored = settingsRepo.settingsFlow.first()
+        assertEquals(LibraryLayout.LIST, restored.libraryLayout)
+        assertEquals(96, restored.subtitleFontSizeSp)
+    }
+
+    @Test
+    fun restore_reportsBookmarksItCannotPlace() = runBlocking {
+        val input = backupJson {
+            put("bookmarks", JSONArray().put(JSONObject().put("mediaUri", "content://media/1").put("timestampMs", 5)))
+        }
+
+        val summary = ApturaBackupCoordinator.restoreFromStream(input, settingsRepo, db)
+
+        assertEquals(0, summary.bookmarksRestored)
+        assertEquals(1, summary.bookmarksSkipped)
+        assertEquals(0, db.bookmarkDao().getAllBookmarksRaw().size)
+    }
+
+    private val fourth = MediaItemEntity(
+        mediaStoreId = 4L,
+        uri = "content://media/4",
+        title = "Four",
+        displayName = "four.mp4",
+        durationMs = 60000L,
+        sizeBytes = 400L,
+        mimeType = "video/mp4"
+    )
+
+    private suspend fun backUp(items: List<MediaItemEntity>, bookmarks: List<BookmarkEntity> = emptyList()) =
+        ByteArrayOutputStream()
+            .also { ApturaBackupCoordinator.exportToStream(it, ApturaSettings(), items, bookmarks) }
+            .let { ByteArrayInputStream(it.toByteArray()) }
+
+    @Test
+    fun aBookmarkOnlyVideo_keepsTheProgressMadeSinceTheBackup() = runBlocking {
+        val backup = backUp(listOf(fourth), listOf(BookmarkEntity(mediaUri = fourth.uri, timestampMs = 5L)))
+        db.mediaItemDao().insertOrUpdate(fourth.copy(playbackPositionMs = 30000L))
+
+        ApturaBackupCoordinator.restoreFromStream(backup, settingsRepo, db)
+
+        assertEquals(30000L, db.mediaItemDao().getVideoByUri(fourth.uri)!!.playbackPositionMs)
+        assertEquals(1, db.bookmarkDao().getAllBookmarksRaw().size)
+    }
+
+    @Test
+    fun aRestoredVideoStillWaiting_survivesAnotherBackup() = runBlocking {
+        val first = backUp(listOf(fourth.copy(playbackPositionMs = 30000L)))
+        ApturaBackupCoordinator.restoreFromStream(first, settingsRepo, db)
+
+        val second = backUp(db.mediaItemDao().getAllVideosRaw())
+        ApturaBackupCoordinator.restoreFromStream(second, settingsRepo, db)
+        assertEquals(1, db.mediaItemDao().getAllVideosRaw().size)
+
+        scanFinds(listOf(fourth))
+        assertEquals(30000L, db.mediaItemDao().getAllVideosRaw().single().playbackPositionMs)
     }
 }
