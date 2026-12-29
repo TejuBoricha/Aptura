@@ -822,7 +822,15 @@ fun SettingsScreen(
                                 )
                             }
                         )
-                        PanelDivider()
+                    }
+                }
+            }
+
+            // What Aptura keeps about what was watched, and a copy of it
+            item(key = "data", contentType = "section") {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SectionLabel("History & backup")
+                    SettingsPanel {
                         // Watch History Management (audit DATA-09)
                         ActionRow(
                             icon = Icons.Default.History,
@@ -907,10 +915,10 @@ fun SettingsScreen(
                         )
                         PanelDivider()
                         ActionRow(
-                            icon = Icons.Default.Memory,
-                            title = "Codec support",
-                            subtitle = "Which video and audio formats this device can decode",
-                            onClick = { activeDialog = SettingsDialog.CODEC_SUPPORT },
+                            icon = Icons.Default.Security,
+                            title = "Privacy policy",
+                            subtitle = "Zero data collection, 100% offline guarantee",
+                            onClick = { activeDialog = SettingsDialog.PRIVACY_POLICY },
                             trailing = { NavigationChevron() }
                         )
                         PanelDivider()
@@ -933,7 +941,15 @@ fun SettingsScreen(
                             tint = ApturaColors.StatusError,
                             onClick = { activeDialog = SettingsDialog.DELETE_DIAGNOSTICS }
                         )
-                        PanelDivider()
+                    }
+                }
+            }
+
+            // Help & About (launch audit IMP-10): none of these is a privacy setting
+            item(key = "about", contentType = "section") {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SectionLabel("Help & about")
+                    SettingsPanel {
                         ActionRow(
                             icon = Icons.Default.Info,
                             title = "Welcome guide",
@@ -980,10 +996,10 @@ fun SettingsScreen(
                         )
                         PanelDivider()
                         ActionRow(
-                            icon = Icons.Default.Security,
-                            title = "Privacy policy",
-                            subtitle = "Zero data collection, 100% offline guarantee",
-                            onClick = { activeDialog = SettingsDialog.PRIVACY_POLICY },
+                            icon = Icons.Default.Memory,
+                            title = "Codec support",
+                            subtitle = "Which video and audio formats this device can decode",
+                            onClick = { activeDialog = SettingsDialog.CODEC_SUPPORT },
                             trailing = { NavigationChevron() }
                         )
                         PanelDivider()
