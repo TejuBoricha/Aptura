@@ -265,6 +265,12 @@ class PlayerViewModel(
         }
     }
 
+    /** A restored backup wrote new effects: take them over, or this view model would save its own over them later. */
+    fun reloadAudioEffects() {
+        val store = audioEffectsStore ?: return
+        viewModelScope.launch(dispatcher + errorHandler) { audioEnhancementController.restore(store.load()) }
+    }
+
     /** Equalizer / bass / virtualizer / loudness survive restarts: load them first, then save every later change. */
     @OptIn(kotlinx.coroutines.FlowPreview::class)
     private fun restoreAndPersistAudioEffects() {

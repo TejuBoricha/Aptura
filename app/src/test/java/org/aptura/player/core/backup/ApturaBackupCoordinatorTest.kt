@@ -11,6 +11,11 @@ import org.aptura.player.data.database.MediaItemEntity
 import org.aptura.player.data.scanner.MediaScanWorker
 import org.aptura.player.data.settings.ApturaSettings
 import org.aptura.player.data.settings.ApturaSettingsRepository
+import org.aptura.player.domain.model.AudioEffectsSettings
+import org.aptura.player.domain.model.EqualizerPreset
+import org.aptura.player.domain.model.FolderLayout
+import org.aptura.player.domain.model.LibraryDensity
+import org.aptura.player.domain.model.LibraryDetail
 import org.aptura.player.domain.model.LibraryLayout
 import org.aptura.player.theme.AccentColor
 import org.aptura.player.theme.ThemeMode
@@ -30,6 +35,7 @@ import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
+import java.lang.reflect.Modifier
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -282,6 +288,80 @@ class ApturaBackupCoordinatorTest {
         val input = ByteArrayInputStream(invalidJson.toByteArray())
         ApturaBackupCoordinator.restoreFromStream(input, settingsRepo, db)
         Unit
+    }
+
+    /**
+     * Launch audit BUG-11. Every setting here differs from its default, and the check on the fields fails when a new
+     * setting is added: put it in the backup, or name it as one that stays on the phone.
+     */
+    @Test
+    fun everySetting_comesBack_exceptThoseThatBelongToThePhone() = runBlocking {
+        val defaults = ApturaSettings()
+        val saved = ApturaSettings(
+            defaultPlaybackSpeed = 1.25f,
+            defaultResizeMode = 2,
+            seekDeltaSeconds = 20,
+            backgroundAudioEnabled = true,
+            themeMode = ThemeMode.LIGHT,
+            accentColor = AccentColor.BLUE,
+            autoAdvanceCountdownSeconds = 5,
+            subtitleFontSizeSp = 24,
+            subtitleTextColorHex = "#FFFF00",
+            subtitleBackgroundEnabled = true,
+            subtitleBackgroundOpacityPercent = 85,
+            subtitleBottomOffsetPercent = 18,
+            subtitleUseSystemStyle = false,
+            subtitleEncoding = "windows-1251",
+            defaultDecoderStrategy = 1,
+            defaultAudioDelayMs = 150L,
+            audioEffects = AudioEffectsSettings(
+                enabled = true,
+                preset = EqualizerPreset.entries.last(),
+                bandLevelsMb = listOf(300, -200, 0, 100, 500),
+                bassBoostPercent = 40,
+                virtualizerPercent = 30,
+                loudnessBoostPercent = 20
+            ),
+            libraryLayout = LibraryLayout.entries.first { it != defaults.libraryLayout },
+            libraryDensity = LibraryDensity.entries.first { it != defaults.libraryDensity },
+            libraryDetail = LibraryDetail.entries.first { it != defaults.libraryDetail },
+            folderLayout = FolderLayout.entries.first { it != defaults.folderLayout },
+            librarySortName = "TITLE_ASC",
+            isPrivateMode = true,
+            swapSwipeGestures = true,
+            volumeGestureEnabled = false,
+            brightnessGestureEnabled = false,
+            swipeToSeekEnabled = false,
+            doubleTapToSeekEnabled = false,
+            holdFor2xSpeedEnabled = false,
+            holdToUnlockEnabled = false,
+            matchVideoOrientation = false,
+            skipSilenceEnabled = true
+        )
+        val staysOnThePhone = setOf(
+            "onboardingCompleted", "lastSeenGuideVersion", "persistedSafFolders", "wasResetByCorruption", "isSupporter"
+        )
+        val sameAsDefault = ApturaSettings::class.java.declaredFields
+            .filterNot { Modifier.isStatic(it.modifiers) || it.isSynthetic }
+            .onEach { it.isAccessible = true }
+            .filter { it.get(saved) == it.get(defaults) }
+            .map { it.name }
+            .toSet()
+        assertEquals("settings this test does not cover", staysOnThePhone, sameAsDefault)
+
+        val before = settingsRepo.settingsFlow.first()
+        val out = ByteArrayOutputStream()
+        ApturaBackupCoordinator.exportToStream(out, saved, emptyList(), emptyList())
+        ApturaBackupCoordinator.restoreFromStream(ByteArrayInputStream(out.toByteArray()), settingsRepo, db)
+
+        val expected = saved.copy(
+            onboardingCompleted = before.onboardingCompleted,
+            lastSeenGuideVersion = before.lastSeenGuideVersion,
+            persistedSafFolders = before.persistedSafFolders,
+            wasResetByCorruption = before.wasResetByCorruption,
+            isSupporter = before.isSupporter
+        )
+        assertEquals(expected, settingsRepo.settingsFlow.first())
     }
 
     private fun backupJson(edit: JSONObject.() -> Unit): ByteArrayInputStream =

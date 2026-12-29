@@ -687,6 +687,7 @@ private fun AppNavHost(
                             coroutineScope.launch {
                                 try {
                                     val summary = ApturaBackupCoordinator.restore(backup, settingsRepository, database)
+                                    if (summary.settingsRestored) playerViewModel.reloadAudioEffects()
                                     if (summary.videosWaiting > 0) MediaScanScheduler.scheduleImmediateScan(context)
                                     showMainThreadToast(context, restoreSummaryText(summary), Toast.LENGTH_LONG)
                                 } catch (e: CancellationException) {

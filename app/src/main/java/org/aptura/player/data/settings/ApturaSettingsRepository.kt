@@ -5,6 +5,7 @@ import android.provider.DocumentsContract
 import androidx.compose.runtime.Immutable
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -489,13 +490,17 @@ class ApturaSettingsRepository(private val context: Context) : AudioEffectsStore
 
     suspend fun updateAudioEffects(effects: AudioEffectsSettings) {
         context.dataStore.edit { preferences ->
-            preferences[PreferencesKeys.FX_ENABLED] = effects.enabled
-            preferences[PreferencesKeys.FX_PRESET] = effects.preset.name
-            preferences[PreferencesKeys.FX_BAND_LEVELS] = effects.bandLevelsMb.joinToString(",")
-            preferences[PreferencesKeys.FX_BASS] = effects.bassBoostPercent
-            preferences[PreferencesKeys.FX_VIRTUALIZER] = effects.virtualizerPercent
-            preferences[PreferencesKeys.FX_LOUDNESS] = effects.loudnessBoostPercent
+            preferences.putAudioEffects(effects)
         }
+    }
+
+    private fun MutablePreferences.putAudioEffects(effects: AudioEffectsSettings) {
+        this[PreferencesKeys.FX_ENABLED] = effects.enabled
+        this[PreferencesKeys.FX_PRESET] = effects.preset.name
+        this[PreferencesKeys.FX_BAND_LEVELS] = effects.bandLevelsMb.joinToString(",")
+        this[PreferencesKeys.FX_BASS] = effects.bassBoostPercent
+        this[PreferencesKeys.FX_VIRTUALIZER] = effects.virtualizerPercent
+        this[PreferencesKeys.FX_LOUDNESS] = effects.loudnessBoostPercent
     }
 
     suspend fun addSafFolder(treeUri: String) {
@@ -522,7 +527,7 @@ class ApturaSettingsRepository(private val context: Context) : AudioEffectsStore
 
     /**
      * Writes every setting a backup carries in one step, so a failure leaves all of them as they were. Folder access,
-     * the welcome guide, audio effects and supporter status are not part of a restore.
+     * the welcome guide and supporter status are not part of a restore.
      */
     suspend fun restoreFromBackup(settings: ApturaSettings) {
         context.dataStore.edit { preferences ->
@@ -555,6 +560,7 @@ class ApturaSettingsRepository(private val context: Context) : AudioEffectsStore
             preferences[PreferencesKeys.HOLD_TO_UNLOCK_ENABLED] = settings.holdToUnlockEnabled
             preferences[PreferencesKeys.MATCH_VIDEO_ORIENTATION] = settings.matchVideoOrientation
             preferences[PreferencesKeys.SKIP_SILENCE_ENABLED] = settings.skipSilenceEnabled
+            preferences.putAudioEffects(settings.audioEffects)
             settings.subtitleEncoding
                 ?.let { preferences[PreferencesKeys.SUBTITLE_ENCODING] = it }
                 ?: preferences.remove(PreferencesKeys.SUBTITLE_ENCODING)
