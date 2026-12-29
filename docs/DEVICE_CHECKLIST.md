@@ -117,6 +117,13 @@ Use one video with several audio tracks, one sidecar `.srt`, and Bluetooth headp
       A title that only differs in spelling is not (`cafes` finds nothing). *(Not run on a phone; tested on the JVM with
       a fake library. Search speed on a library of several thousand videos was not measured.)*
 
+- [ ] **Restore on another phone (`LB-01` to `LB-03`):** watch part of a few videos and add a bookmark, then Settings,
+      `Back up data`. Copy the backup and the same videos to another phone (or clear the app's data), and `Restore
+      data` there: Aptura says what is in the file and asks first. After the scan every video has its own progress and
+      bookmark, and no other video has any. Restoring the same file again adds nothing. Picking a photo or a text file
+      says that nothing was changed. *(Not run on a phone; tested on the JVM with a real database and a simulated
+      scan.)*
+
 - [ ] **Subtitle zip import (`SEC-02`):** in the player, open the subtitle sheet and tap `Import Subtitle File`, then pick a
       `.zip` with a few subtitles in it (one named `.en.`): the English one loads, the player does not freeze while it
       works, and the toast names the file. Pick a zip with a large unrelated file in it (more than 64 MB unpacked): it

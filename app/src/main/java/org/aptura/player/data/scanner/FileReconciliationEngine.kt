@@ -93,7 +93,9 @@ object FileReconciliationEngine {
 
         // Pass 2: Heuristic Matching for Renamed / Moved Files (FR-LIB-018)
         // Matches by identical file size and duration within ±1000ms
-        for (existing in unmatchedExisting) {
+        // Videos restored from a backup wait for their file under a stand-in URI and are matched after this, more strictly.
+        val (pendingRestores, unmatchedKnown) = unmatchedExisting.partition { it.isPendingRestore }
+        for (existing in unmatchedKnown) {
             val sizeBucket = if (existing.sizeBytes > 0L) remainingBySize[existing.sizeBytes] else null
             val candidateIndex = sizeBucket?.indexOfFirst { candidate ->
                 abs(candidate.durationMs - existing.durationMs) <= 1000L
@@ -134,6 +136,18 @@ object FileReconciliationEngine {
                 }
             }
         }
+
+        // Pass 3b: Give each new file the progress a restored backup holds for it (launch audit LB-02). A restored video
+        // without a file here stays as it is, already marked missing.
+        val restoredFiles = SavedVideoMatcher(remainingScanned).match(pendingRestores)
+        for (pending in pendingRestores) {
+            val file = restoredFiles[pending.uri] ?: continue
+            restoredCount++
+            itemsToUpsert.add(file.withUserDataFrom(pending).copy(isMissing = false))
+            uriRemaps[pending.uri] = file.uri
+        }
+        val restoredFileUris = restoredFiles.values.mapTo(HashSet()) { it.uri }
+        remainingScanned.removeAll { it.uri in restoredFileUris }
 
         // Pass 4: Remaining scanned items are genuinely brand new files
         for (scanned in remainingScanned) {

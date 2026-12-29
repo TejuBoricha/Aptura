@@ -1,22 +1,21 @@
 package org.aptura.player.core.backup
 
+import androidx.room.withTransaction
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import org.aptura.player.data.database.ApturaDatabase
+import org.aptura.player.data.database.BookmarkDao
 import org.aptura.player.data.database.BookmarkEntity
 import org.aptura.player.data.database.MediaItemEntity
+import org.aptura.player.data.scanner.SavedVideoMatcher
+import org.aptura.player.data.scanner.hasUserData
+import org.aptura.player.data.scanner.isPendingRestore
 import org.aptura.player.data.settings.ApturaSettings
 import org.aptura.player.data.settings.ApturaSettingsRepository
-import org.aptura.player.domain.model.AudioEffectsSettings
-import org.aptura.player.domain.model.EqualizerPreset
-import org.aptura.player.domain.model.FolderLayout
-import org.aptura.player.domain.model.LibraryDensity
-import org.aptura.player.domain.model.LibraryDetail
-import org.aptura.player.domain.model.LibraryLayout
-import org.aptura.player.theme.AccentColor
-import org.aptura.player.theme.ThemeMode
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.text.SimpleDateFormat
@@ -30,7 +29,8 @@ import java.util.Locale
  */
 object ApturaBackupCoordinator {
 
-    const val BACKUP_VERSION = 1
+    /** Version 2 added each video's size and length, which tell it apart from another video with the same URI. */
+    const val BACKUP_VERSION = 2
     const val BACKUP_FORMAT = "aptura_backup"
 
     fun defaultBackupFileName(date: Date = Date()): String {
@@ -88,20 +88,18 @@ object ApturaBackupCoordinator {
         root.put("settings", settingsObj)
 
         // 2. Media Items (playback progress, per-video settings)
+        val bookmarkedUris = bookmarks.mapTo(HashSet()) { it.mediaUri }
         val itemsArray = JSONArray()
         mediaItems.forEach { item ->
-            // Only export items with user state
-            if (item.playbackPositionMs > 0 || item.isCompleted || item.customTitle != null ||
-                item.speedOverridden || item.playbackSpeed != 1.0f ||
-                item.resizeModeOverridden || item.resizeMode != "FIT" ||
-                item.decoderOverridden || item.decoderStrategy != 0 ||
-                item.audioDelayOverridden || item.audioDelayMs != 0L ||
-                item.subtitleDelayMs != 0L || item.isHidden || item.isFavorite
-            ) {
+            // Only videos with something to restore. One with only bookmarks counts: without its name and size here, the
+            // bookmarks could not be given to the right file on another phone.
+            if (item.hasUserData() || item.uri in bookmarkedUris) {
                 val itemObj = JSONObject().apply {
                     put("uri", item.uri)
                     put("title", item.title)
                     put("displayName", item.displayName)
+                    put("sizeBytes", item.sizeBytes)
+                    put("durationMs", item.durationMs)
                     put("playbackPositionMs", item.playbackPositionMs)
                     put("isCompleted", item.isCompleted)
                     put("lastPlayedTimestamp", item.lastPlayedTimestamp)
@@ -139,222 +137,122 @@ object ApturaBackupCoordinator {
         root.toString(2)
     }
 
+    /** Writes a backup. A null [outputStream] is what a file app returns when it cannot open the file: a failure. */
     suspend fun exportToStream(
-        outputStream: OutputStream,
+        outputStream: OutputStream?,
         settings: ApturaSettings,
         mediaItems: List<MediaItemEntity>,
         bookmarks: List<BookmarkEntity>
     ) = withContext(Dispatchers.IO) {
-        val json = createBackupJson(settings, mediaItems, bookmarks)
-        outputStream.bufferedWriter(Charsets.UTF_8).use { it.write(json) }
+        val stream = outputStream ?: throw IOException("The backup file could not be opened")
+        stream.use {
+            val json = createBackupJson(settings, mediaItems, bookmarks)
+            it.write(json.toByteArray(Charsets.UTF_8))
+            it.flush()
+        }
+    }
+
+    /** Reads and checks a backup without changing anything, so the person can confirm before it is applied. */
+    suspend fun readBackup(inputStream: InputStream?): BackupFile = withContext(Dispatchers.IO) {
+        val stream = inputStream ?: throw IOException("The backup file could not be opened")
+        stream.use { BackupFile.read(it) }
     }
 
     data class RestoreSummary(
+        /** Every video of the backup, those in [videosWaiting] included. */
         val videosRestored: Int,
         val bookmarksRestored: Int,
-        val settingsRestored: Boolean
+        val settingsRestored: Boolean,
+        /** Videos whose file is not on this phone yet. Their data is kept and attached when a scan finds the file. */
+        val videosWaiting: Int = 0,
+        /** Bookmarks of a video the backup does not describe, so nothing says which file they belong to. */
+        val bookmarksSkipped: Int = 0
     )
 
     suspend fun restoreFromStream(
-        inputStream: InputStream,
+        inputStream: InputStream?,
+        settingsRepo: ApturaSettingsRepository,
+        database: ApturaDatabase
+    ): RestoreSummary = restore(readBackup(inputStream), settingsRepo, database)
+
+    /** Applies [backup] completely or, if anything fails, not at all (launch audit LB-03). */
+    suspend fun restore(
+        backup: BackupFile,
         settingsRepo: ApturaSettingsRepository,
         database: ApturaDatabase
     ): RestoreSummary = withContext(Dispatchers.IO) {
-        val content = inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-        val root = JSONObject(content)
+        val settings = backup.settingsOnto(settingsRepo.settingsFlow.first())
+        database.withTransaction {
+            val library = database.mediaItemDao().getAllVideosRaw()
+            val matches = SavedVideoMatcher(library.filterNot { it.isPendingRestore })
+                .match(backup.videos.map { it.identity })
 
-        val format = root.optString("format")
-        require(format == BACKUP_FORMAT) { "Unrecognised backup format: '$format'" }
+            restoreVideos(backup, library, matches, database)
+            val bookmarksRestored = restoreBookmarks(backup, library, matches, database.bookmarkDao())
 
-        // 1. Restore Settings
-        var settingsRestored = false
-        if (root.has("settings")) {
-            val s = root.getJSONObject("settings")
-            s.optString("themeMode").takeIf { it.isNotBlank() }?.let { name ->
-                try { settingsRepo.updateThemeMode(ThemeMode.valueOf(name)) } catch (_: Exception) {}
-            }
-            s.optString("accentColor").takeIf { it.isNotBlank() }?.let { name ->
-                try { settingsRepo.updateAccentColor(AccentColor.valueOf(name)) } catch (_: Exception) {}
-            }
-            if (s.has("defaultPlaybackSpeed")) {
-                settingsRepo.updateDefaultPlaybackSpeed(s.getDouble("defaultPlaybackSpeed").toFloat())
-            }
-            if (s.has("defaultResizeMode")) {
-                settingsRepo.updateDefaultResizeMode(s.getInt("defaultResizeMode"))
-            }
-            if (s.has("seekDeltaSeconds")) {
-                settingsRepo.updateSeekDeltaSeconds(s.getInt("seekDeltaSeconds"))
-            }
-            if (s.has("backgroundAudioEnabled")) {
-                settingsRepo.updateBackgroundAudioEnabled(s.getBoolean("backgroundAudioEnabled"))
-            }
-            if (s.has("autoAdvanceCountdownSeconds")) {
-                settingsRepo.updateAutoAdvanceCountdown(s.getInt("autoAdvanceCountdownSeconds"))
-            }
-            if (s.has("subtitleFontSizeSp")) {
-                settingsRepo.updateSubtitleFontSize(s.getInt("subtitleFontSizeSp"))
-            }
-            if (s.has("subtitleTextColorHex")) {
-                settingsRepo.updateSubtitleTextColor(s.getString("subtitleTextColorHex"))
-            }
-            if (s.has("subtitleBackgroundEnabled")) {
-                settingsRepo.updateSubtitleBackground(s.getBoolean("subtitleBackgroundEnabled"))
-            }
-            if (s.has("subtitleBackgroundOpacityPercent")) {
-                settingsRepo.updateSubtitleBackgroundOpacityPercent(s.getInt("subtitleBackgroundOpacityPercent"))
-            }
-            if (s.has("subtitleBottomOffsetPercent")) {
-                settingsRepo.updateSubtitleBottomOffsetPercent(s.getInt("subtitleBottomOffsetPercent"))
-            }
-            if (s.has("subtitleUseSystemStyle")) {
-                settingsRepo.updateSubtitleUseSystemStyle(s.getBoolean("subtitleUseSystemStyle"))
-            }
-            if (s.has("subtitleEncoding")) {
-                settingsRepo.updateSubtitleEncoding(s.optString("subtitleEncoding").takeIf { it.isNotBlank() })
-            }
-            if (s.has("defaultDecoderStrategy")) {
-                settingsRepo.updateDefaultDecoderStrategy(s.getInt("defaultDecoderStrategy"))
-            }
-            if (s.has("defaultAudioDelayMs")) {
-                settingsRepo.updateDefaultAudioDelayMs(s.getLong("defaultAudioDelayMs"))
-            }
-            if (s.has("isPrivateMode")) {
-                settingsRepo.updatePrivateMode(s.getBoolean("isPrivateMode"))
-            }
-            if (s.has("swapSwipeGestures")) {
-                settingsRepo.updateSwapSwipeGestures(s.getBoolean("swapSwipeGestures"))
-            }
-            if (s.has("volumeGestureEnabled")) {
-                settingsRepo.updateVolumeGestureEnabled(s.getBoolean("volumeGestureEnabled"))
-            }
-            if (s.has("brightnessGestureEnabled")) {
-                settingsRepo.updateBrightnessGestureEnabled(s.getBoolean("brightnessGestureEnabled"))
-            }
-            if (s.has("swipeToSeekEnabled")) {
-                settingsRepo.updateSwipeToSeekEnabled(s.getBoolean("swipeToSeekEnabled"))
-            }
-            if (s.has("doubleTapToSeekEnabled")) {
-                settingsRepo.updateDoubleTapToSeekEnabled(s.getBoolean("doubleTapToSeekEnabled"))
-            }
-            if (s.has("holdFor2xSpeedEnabled")) {
-                settingsRepo.updateHoldFor2xSpeedEnabled(s.getBoolean("holdFor2xSpeedEnabled"))
-            }
-            if (s.has("holdToUnlockEnabled")) {
-                settingsRepo.updateHoldToUnlockEnabled(s.getBoolean("holdToUnlockEnabled"))
-            }
-            if (s.has("matchVideoOrientation")) {
-                settingsRepo.updateMatchVideoOrientation(s.getBoolean("matchVideoOrientation"))
-            }
-            if (s.has("skipSilenceEnabled")) {
-                settingsRepo.updateSkipSilenceEnabled(s.getBoolean("skipSilenceEnabled"))
-            }
-            settingsRestored = true
+            // Last, and one single write: if it fails, the transaction undoes the videos and bookmarks too.
+            settings?.let { settingsRepo.restoreFromBackup(it) }
+
+            RestoreSummary(
+                videosRestored = backup.videoCount,
+                bookmarksRestored = bookmarksRestored,
+                settingsRestored = settings != null,
+                videosWaiting = backup.videoCount - matches.size,
+                bookmarksSkipped = backup.bookmarkCount - bookmarksRestored
+            )
         }
-
-        // 2. Restore Media Items
-        var videosRestored = 0
-        if (root.has("mediaItems")) {
-            val itemsArray = root.getJSONArray("mediaItems")
-            val mediaDao = database.mediaItemDao()
-            for (i in 0 until itemsArray.length()) {
-                val itemObj = itemsArray.getJSONObject(i)
-                val uri = itemObj.getString("uri")
-                val existing = mediaDao.getVideoByUri(uri)
-                if (existing != null) {
-                    val restoredResize = itemObj.optString("resizeMode", existing.resizeMode)
-                    val restoredSpeed = itemObj.optDouble("playbackSpeed", existing.playbackSpeed.toDouble()).toFloat()
-                    val restoredDecoder = itemObj.optInt("decoderStrategy", existing.decoderStrategy)
-                    val updated = existing.copy(
-                        playbackPositionMs = itemObj.optLong("playbackPositionMs", existing.playbackPositionMs),
-                        isCompleted = itemObj.optBoolean("isCompleted", existing.isCompleted),
-                        lastPlayedTimestamp = itemObj.optLong("lastPlayedTimestamp", existing.lastPlayedTimestamp),
-                        resizeMode = restoredResize,
-                        resizeModeOverridden = if (itemObj.has("resizeModeOverridden")) {
-                            itemObj.optBoolean("resizeModeOverridden")
-                        } else {
-                            restoredResize != "FIT" || existing.resizeModeOverridden
-                        },
-                        playbackSpeed = restoredSpeed,
-                        speedOverridden = if (itemObj.has("speedOverridden")) {
-                            itemObj.optBoolean("speedOverridden")
-                        } else {
-                            kotlin.math.abs(restoredSpeed - 1.0f) > 0.001f || existing.speedOverridden
-                        },
-                        decoderStrategy = restoredDecoder,
-                        decoderOverridden = if (itemObj.has("decoderOverridden")) {
-                            itemObj.optBoolean("decoderOverridden")
-                        } else {
-                            restoredDecoder != 0 || existing.decoderOverridden
-                        },
-                        audioDelayMs = itemObj.optLong("audioDelayMs", existing.audioDelayMs),
-                        audioDelayOverridden = itemObj.optBoolean("audioDelayOverridden", existing.audioDelayOverridden),
-                        subtitleDelayMs = itemObj.optLong("subtitleDelayMs", existing.subtitleDelayMs),
-                        customTitle = if (itemObj.has("customTitle")) itemObj.optString("customTitle") else existing.customTitle,
-                        isHidden = itemObj.optBoolean("isHidden", existing.isHidden),
-                        isFavorite = itemObj.optBoolean("isFavorite", existing.isFavorite)
-                    )
-                    mediaDao.insertOrUpdate(updated)
-                    videosRestored++
-                } else {
-                    val restoredResize = itemObj.optString("resizeMode", "FIT")
-                    val restoredSpeed = itemObj.optDouble("playbackSpeed", 1.0).toFloat()
-                    val restoredDecoder = itemObj.optInt("decoderStrategy", 0)
-                    val newEntity = MediaItemEntity(
-                        mediaStoreId = 0L,
-                        uri = uri,
-                        displayName = itemObj.optString("displayName", ""),
-                        title = itemObj.optString("title", ""),
-                        customTitle = if (itemObj.has("customTitle")) itemObj.optString("customTitle") else null,
-                        durationMs = 0L,
-                        sizeBytes = 0L,
-                        dateModifiedSec = 0L,
-                        dateAddedSec = 0L,
-                        mimeType = "video/*",
-                        folderPath = "",
-                        playbackPositionMs = itemObj.optLong("playbackPositionMs", 0L),
-                        isCompleted = itemObj.optBoolean("isCompleted", false),
-                        lastPlayedTimestamp = itemObj.optLong("lastPlayedTimestamp", 0L),
-                        resizeMode = restoredResize,
-                        resizeModeOverridden = itemObj.optBoolean("resizeModeOverridden", restoredResize != "FIT"),
-                        playbackSpeed = restoredSpeed,
-                        speedOverridden = itemObj.optBoolean("speedOverridden", kotlin.math.abs(restoredSpeed - 1.0f) > 0.001f),
-                        decoderStrategy = restoredDecoder,
-                        decoderOverridden = itemObj.optBoolean("decoderOverridden", restoredDecoder != 0),
-                        audioDelayMs = itemObj.optLong("audioDelayMs", 0L),
-                        audioDelayOverridden = itemObj.optBoolean("audioDelayOverridden", false),
-                        subtitleDelayMs = itemObj.optLong("subtitleDelayMs", 0L),
-                        isHidden = itemObj.optBoolean("isHidden", false),
-                        isFavorite = itemObj.optBoolean("isFavorite", false),
-                        isMissing = true
-                    )
-                    mediaDao.insertOrUpdate(newEntity)
-                    videosRestored++
-                }
-            }
-        }
-
-        // 3. Restore Bookmarks
-        var bookmarksRestored = 0
-        if (root.has("bookmarks")) {
-            val bookmarksArray = root.getJSONArray("bookmarks")
-            val bookmarkDao = database.bookmarkDao()
-            for (i in 0 until bookmarksArray.length()) {
-                val bmObj = bookmarksArray.getJSONObject(i)
-                val entity = BookmarkEntity(
-                    mediaUri = bmObj.getString("mediaUri"),
-                    timestampMs = bmObj.getLong("timestampMs"),
-                    note = bmObj.optString("note", ""),
-                    createdAtSec = bmObj.optLong("createdAtSec", System.currentTimeMillis() / 1000L)
-                )
-                bookmarkDao.insertBookmark(entity)
-                bookmarksRestored++
-            }
-        }
-
-        RestoreSummary(
-            videosRestored = videosRestored,
-            bookmarksRestored = bookmarksRestored,
-            settingsRestored = settingsRestored
-        )
     }
+
+    private suspend fun restoreVideos(
+        backup: BackupFile,
+        library: List<MediaItemEntity>,
+        matches: Map<String, MediaItemEntity>,
+        database: ApturaDatabase
+    ) {
+        val waiting = library.filter { it.isPendingRestore }.associateBy { it.uri }
+        val restored = backup.videos.map { video ->
+            val waitingUri = video.identity.uri
+            val file = matches[waitingUri]
+            if (file != null && waitingUri in waiting) {
+                // An earlier restore left this video waiting, and its file is here now.
+                database.mediaItemDao().deleteByUri(waitingUri)
+                database.bookmarkDao().remapMediaUri(waitingUri, file.uri)
+            }
+            video.restoreOnto(file ?: waiting[waitingUri] ?: video.identity)
+        }
+        database.mediaItemDao().insertOrUpdateAll(restored)
+    }
+
+    /** Returns how many of the backup's bookmarks are now in the library, those that already were included. */
+    private suspend fun restoreBookmarks(
+        backup: BackupFile,
+        library: List<MediaItemEntity>,
+        matches: Map<String, MediaItemEntity>,
+        dao: BookmarkDao
+    ): Int {
+        val libraryUris = library.mapTo(HashSet()) { it.uri }
+        val restoredUris = backup.videos.associate { video ->
+            video.backupUri to (matches[video.identity.uri]?.uri ?: video.identity.uri)
+        }
+
+        // Older backups leave out videos that only had bookmarks. Their URI can be trusted only when the backup's other
+        // videos show that it was written on this phone, with this media index.
+        val known = backup.videos.filter { it.backupUri in libraryUris }
+        val isFromThisLibrary = known.isNotEmpty() && known.all { restoredUris[it.backupUri] == it.backupUri }
+
+        val existing = dao.getAllBookmarksRaw().mapTo(HashSet()) { Triple(it.mediaUri, it.timestampMs, it.note) }
+        var restored = 0
+        for (bookmark in backup.bookmarks) {
+            val uri = restoredUris[bookmark.mediaUri]
+                ?: bookmark.mediaUri.takeIf { it in libraryUris && (isFromThisLibrary || !it.startsWith(MEDIA_STORE)) }
+                ?: continue
+            if (existing.add(Triple(uri, bookmark.timestampMs, bookmark.note))) {
+                dao.insertBookmark(bookmark.copy(mediaUri = uri))
+            }
+            restored++
+        }
+        return restored
+    }
+
+    private const val MEDIA_STORE = "content://media/"
 }

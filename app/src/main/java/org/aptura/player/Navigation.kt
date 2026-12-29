@@ -34,10 +34,12 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.core.net.toUri
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.aptura.player.core.backup.ApturaBackupCoordinator
+import org.aptura.player.core.backup.BackupFile
 import org.aptura.player.core.diagnostics.ApturaDiagnostics
 import org.aptura.player.core.diagnostics.DiagnosticStore
 import org.aptura.player.core.diagnostics.EventCode
@@ -67,7 +69,10 @@ import org.aptura.player.ui.onboarding.OnboardingScreen
 import org.aptura.player.ui.player.PlayerScreen
 import org.aptura.player.ui.player.PlayerViewModel
 import org.aptura.player.ui.settings.LicensesScreen
+import org.aptura.player.ui.settings.RestoreBackupDialog
 import org.aptura.player.ui.settings.SettingsScreen
+import org.aptura.player.ui.settings.restoreFailureText
+import org.aptura.player.ui.settings.restoreSummaryText
 import org.aptura.player.theme.AccentColor
 import org.aptura.player.theme.ApturaTheme
 import org.aptura.player.theme.ApturaWindowChrome
@@ -617,9 +622,9 @@ private fun AppNavHost(
                                 val mediaItems = withContext(Dispatchers.IO) { database.mediaItemDao().getAllVideosRaw() }
                                 val bookmarks = withContext(Dispatchers.IO) { database.bookmarkDao().getAllBookmarksRaw() }
                                 withContext(Dispatchers.IO) {
-                                    context.contentResolver.openOutputStream(uri)?.use { os ->
-                                        ApturaBackupCoordinator.exportToStream(os, settings, mediaItems, bookmarks)
-                                    }
+                                    // "wt" empties the file first, so a longer old backup leaves no tail behind.
+                                    val stream = context.contentResolver.openOutputStream(uri, "wt")
+                                    ApturaBackupCoordinator.exportToStream(stream, settings, mediaItems, bookmarks)
                                 }
                                 Toast.makeText(context, "Backup exported successfully", Toast.LENGTH_SHORT).show()
                             } catch (e: Exception) {
@@ -634,6 +639,16 @@ private fun AppNavHost(
                     }
                 }
 
+                // Picking a file only reads and checks it. Nothing changes until the person confirms.
+                var backupToConfirm by remember { mutableStateOf<BackupFile?>(null) }
+                val onRestoreFailed: (Exception) -> Unit = { e ->
+                    ApturaDiagnostics.logEvent(
+                        code = EventCode.EV_006,
+                        payload = mapOf("action" to "restoreBackup", "error" to e.javaClass.simpleName)
+                    )
+                    Toast.makeText(context, restoreFailureText(e), Toast.LENGTH_LONG).show()
+                }
+
                 val restoreBackupContract = remember { ActivityResultContracts.OpenDocument() }
                 val restoreBackupLauncher = rememberLauncherForActivityResult(
                     contract = restoreBackupContract
@@ -641,28 +656,40 @@ private fun AppNavHost(
                     if (uri != null) {
                         coroutineScope.launch {
                             try {
-                                val summary = withContext(Dispatchers.IO) {
-                                    context.contentResolver.openInputStream(uri)?.use { inputStream ->
-                                        ApturaBackupCoordinator.restoreFromStream(inputStream, settingsRepository, database)
-                                    }
+                                backupToConfirm = withContext(Dispatchers.IO) {
+                                    ApturaBackupCoordinator.readBackup(context.contentResolver.openInputStream(uri))
                                 }
-                                if (summary != null) {
-                                    Toast.makeText(
-                                        context,
-                                        "Restored: ${summary.videosRestored} videos, ${summary.bookmarksRestored} bookmarks",
-                                        Toast.LENGTH_LONG
-                                    ).show()
-                                }
+                            } catch (e: CancellationException) {
+                                throw e
                             } catch (e: Exception) {
-                                ApturaDiagnostics.logEvent(
-                                    code = EventCode.EV_006,
-                                    payload = mapOf("action" to "restoreBackup", "error" to e.javaClass.simpleName)
-                                )
-
-                                Toast.makeText(context, "Restore failed", Toast.LENGTH_LONG).show()
+                                onRestoreFailed(e)
                             }
                         }
                     }
+                }
+
+                backupToConfirm?.let { backup ->
+                    RestoreBackupDialog(
+                        videoCount = backup.videoCount,
+                        bookmarkCount = backup.bookmarkCount,
+                        hasSettings = backup.hasSettings,
+                        exportedAtMs = backup.exportedAtMs,
+                        onConfirm = {
+                            backupToConfirm = null
+                            coroutineScope.launch {
+                                try {
+                                    val summary = ApturaBackupCoordinator.restore(backup, settingsRepository, database)
+                                    if (summary.videosWaiting > 0) MediaScanScheduler.scheduleImmediateScan(context)
+                                    Toast.makeText(context, restoreSummaryText(summary), Toast.LENGTH_LONG).show()
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (e: Exception) {
+                                    onRestoreFailed(e)
+                                }
+                            }
+                        },
+                        onDismiss = { backupToConfirm = null }
+                    )
                 }
 
                 val hiddenVideoCount by libraryViewModel.hiddenVideoCount.collectAsStateWithLifecycle()
