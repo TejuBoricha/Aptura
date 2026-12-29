@@ -24,7 +24,6 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.Player
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.CaptionStyleCompat
-import androidx.media3.ui.PlayerView
 import org.aptura.player.R
 import org.aptura.player.domain.model.PictureAdjustmentState
 
@@ -89,7 +88,7 @@ fun PlayerVideoSurface(
                 } else {
                     R.layout.aptura_player_view_surface
                 }
-                (LayoutInflater.from(ctx).inflate(layout, null, false) as PlayerView).apply {
+                (LayoutInflater.from(ctx).inflate(layout, null, false) as ApturaPlayerView).apply {
                     useController = false
                     layoutParams = ViewGroup.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
@@ -109,6 +108,12 @@ fun PlayerVideoSurface(
                     (videoSize.width.toFloat() * sar) / videoSize.height.toFloat()
                 } else 16f / 9f
 
+                // Set before the frame below: the view reapplies it when the video size arrives later.
+                playerView.fixedAspectRatio = when (resizeMode) {
+                    AspectRatioMode.FIXED_16_9 -> 16f / 9f
+                    AspectRatioMode.FIXED_4_3 -> 4f / 3f
+                    else -> null
+                }
                 when (resizeMode) {
                     AspectRatioMode.FIT -> {
                         playerView.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
