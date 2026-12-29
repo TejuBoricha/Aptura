@@ -6,6 +6,16 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.InputModeManager
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -51,9 +61,11 @@ class PlayerAccessibilityTest {
         calls: Calls = Calls(),
         title: String = "Show.S01E01",
         queueItems: List<DomainMediaItem> = queue,
-        speed: Float = 1.0f
+        speed: Float = 1.0f,
+        inputMode: InputModeManager? = null
     ): Calls {
         composeRule.setContent {
+            CompositionLocalProvider(LocalInputModeManager provides (inputMode ?: LocalInputModeManager.current)) {
             ApturaTheme {
                 PlayerScreen(
                     uiState = PlayerUiState(
@@ -88,6 +100,7 @@ class PlayerAccessibilityTest {
                     onRetryPlayback = {}
                 )
             }
+            }
         }
         return calls
     }
@@ -99,6 +112,25 @@ class PlayerAccessibilityTest {
         composeRule.onAllNodes(hasContentDescription(description)).fetchSemanticsNodes().size
 
     // ---- seek bar ----------------------------------------------------------------------------------------------
+
+    /** Launch audit IMP-07: with a button focused, the arrows go to the next button and leave the video alone. */
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun withAKeyboard_theArrowsMoveBetweenTheButtons() {
+        val keyboard = object : InputModeManager {
+            override val inputMode = InputMode.Keyboard
+            override fun requestInputMode(inputMode: InputMode) = true
+        }
+        val calls = show(inputMode = keyboard)
+        val aspectRatio = composeRule.onNodeWithContentDescription("Aspect ratio")
+        aspectRatio.performSemanticsAction(SemanticsActions.RequestFocus)
+        aspectRatio.assertIsFocused()
+
+        aspectRatio.performKeyInput { pressKey(Key.DirectionLeft) }
+
+        aspectRatio.assertIsNotFocused()
+        assertEquals("the video does not jump", emptyList<Long>(), calls.relativeSeeks)
+    }
 
     @Test
     fun seekBar_reportsItsRangeAndPositionToTalkBack() {

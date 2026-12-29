@@ -925,6 +925,7 @@ private fun AppNavHost(
                             onScrubMove = playerViewModel::onScrubMove,
                             onScrubEnd = playerViewModel::onScrubEnd,
                             onControlsVisibilityToggle = playerViewModel::toggleControlsVisibility,
+                            onKeyboardNavigation = playerViewModel::showControls,
                             onLockToggle = playerViewModel::toggleLock,
                             onSpeedSelected = playerViewModel::setPlaybackSpeed,
                             onResetSpeedToDefault = playerViewModel::resetSpeedToDefault,
