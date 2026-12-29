@@ -68,4 +68,20 @@ class ClearMissingVideosTest {
         assertEquals(kept, db.mediaItemDao().getAllVideosRaw().map { it.title }.sorted())
         assertEquals(kept, db.bookmarkDao().getAllBookmarksRaw().map { it.note }.sorted())
     }
+
+    /** Launch audit BUG-13: the bookmarks of a removed folder used to stay behind, attached to nothing. */
+    @Test
+    fun removingAFolder_removesItsBookmarksToo_andNoOthers() = runBlocking {
+        val folder = "content://com.android.externalstorage.documents/tree/primary%3AMovies"
+        store("in the folder", 1L) { copy(uri = "$folder/document/1") }
+        store("in a similar folder", 2L) { copy(uri = "${folder}2/document/2") }
+        db.bookmarkDao().insertBookmark(BookmarkEntity(mediaUri = "$folder/document/1", timestampMs = 2L, note = "gone"))
+        db.bookmarkDao().insertBookmark(BookmarkEntity(mediaUri = "${folder}2/document/2", timestampMs = 2L, note = "kept"))
+
+        repository.removeVideosByUriPrefix(folder)
+
+        assertEquals(listOf("in a similar folder"), db.mediaItemDao().getAllVideosRaw().map { it.title })
+        val notes = db.bookmarkDao().getAllBookmarksRaw().map { it.note }
+        assertEquals("kept" to false, notes.first { it == "kept" } to ("gone" in notes))
+    }
 }

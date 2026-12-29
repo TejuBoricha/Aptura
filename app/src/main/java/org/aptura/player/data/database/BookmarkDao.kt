@@ -31,6 +31,13 @@ interface BookmarkDao {
     @Query("DELETE FROM bookmarks WHERE mediaUri = :mediaUri")
     suspend fun deleteBookmarksForMedia(mediaUri: String)
 
+    /** The bookmarks of the videos that [MediaItemDao.deleteByUriPrefix] deletes, by the same comparison. */
+    @Query(
+        "DELETE FROM bookmarks WHERE mediaUri = :uriPrefix " +
+            "OR (substr(mediaUri, 1, length(:uriPrefix)) = :uriPrefix AND substr(mediaUri, length(:uriPrefix) + 1, 1) = '/')"
+    )
+    suspend fun deleteBookmarksByUriPrefix(uriPrefix: String)
+
     /** Keeps bookmarks attached when a file moves/renames and its URI changes (SAF documents). */
     @Query("UPDATE bookmarks SET mediaUri = :newUri WHERE mediaUri = :oldUri")
     suspend fun remapMediaUri(oldUri: String, newUri: String)

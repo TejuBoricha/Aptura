@@ -250,7 +250,10 @@ class MediaRepositoryImpl(
 
     override suspend fun removeVideosByUriPrefix(uriPrefix: String): Unit = withContext(ioDispatcher) {
         if (uriPrefix.isNotBlank()) {
-            mediaItemDao.deleteByUriPrefix(uriPrefix)
+            runAtomically {
+                mediaItemDao.deleteByUriPrefix(uriPrefix)
+                bookmarkDao?.deleteBookmarksByUriPrefix(uriPrefix)
+            }
         }
     }
 

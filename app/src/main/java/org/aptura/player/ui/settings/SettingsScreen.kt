@@ -370,7 +370,7 @@ fun SettingsScreen(
             },
             icon = Icons.Default.Folder,
             title = "Remove folder from library?",
-            message = "Videos in '${folderDisplayName(folder)}' will be removed from your library. Your files and folders on disk will not be deleted.",
+            message = "Videos in '${folderDisplayName(folder)}' will be removed from your library, together with their progress, favorites and bookmarks. Adding the folder again does not bring those back. Your files will not be deleted.",
             confirmLabel = "Remove",
             confirmTone = ApturaTone.Destructive,
             onConfirm = {
