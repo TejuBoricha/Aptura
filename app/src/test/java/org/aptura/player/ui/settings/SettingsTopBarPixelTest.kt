@@ -58,8 +58,10 @@ class SettingsTopBarPixelTest {
         }
     }
 
-    private fun scrollToTheBottomOfTheTitle(): CapturedScreen {
-        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Default aspect ratio"))
+    private fun scrollPastTheTitle(): CapturedScreen {
+        // Far enough that the large title is gone. A setting near the top can be reached with little or no scrolling,
+        // and then the bar has rightly not faded in yet.
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Rescan library"))
         return composeRule.captureScreen()
     }
 
@@ -71,7 +73,7 @@ class SettingsTopBarPixelTest {
 
     private fun assertOpaque(mode: ThemeMode) {
         show(mode)
-        val screen = scrollToTheBottomOfTheTitle()
+        val screen = scrollPastTheTitle()
 
         val bar = composeRule.onNodeWithTag("settings_compact_bar")
             .getUnclippedBoundsInRoot()
