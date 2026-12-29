@@ -18,6 +18,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
+import org.aptura.player.domain.model.PlayMode
 import org.aptura.player.domain.model.AudioEffectsSettings
 import org.aptura.player.domain.model.EqualizerPreset
 import org.aptura.player.domain.model.FolderLayout
@@ -73,6 +74,7 @@ internal object PreferencesKeys {
     val HOLD_TO_UNLOCK_ENABLED = booleanPreferencesKey("hold_to_unlock_enabled")
     val MATCH_VIDEO_ORIENTATION = booleanPreferencesKey("match_video_orientation")
     val SKIP_SILENCE_ENABLED = booleanPreferencesKey("skip_silence_enabled")
+    val PLAY_MODE = stringPreferencesKey("play_mode")
     val SUBTITLE_BOTTOM_OFFSET_PERCENT = intPreferencesKey("subtitle_bottom_offset_percent")
     val SUBTITLE_BACKGROUND_OPACITY_PERCENT = intPreferencesKey("subtitle_background_opacity_percent")
 }
@@ -180,7 +182,9 @@ data class ApturaSettings(
     /** When true, automatically orients the player window to match the video aspect ratio (FEAT-06, FR-CTRL-008). */
     val matchVideoOrientation: Boolean = true,
     /** When true, trims silent pauses and dead air during playback (FEAT-14). */
-    val skipSilenceEnabled: Boolean = false
+    val skipSilenceEnabled: Boolean = false,
+    /** The order the player starts with: the last one chosen, except "repeat this video" (launch audit ADD-05). */
+    val playMode: PlayMode = PlayMode.NORMAL
 ) {
     companion object {
         const val DEFAULT_SEEK_DELTA_SECONDS = 10
@@ -264,7 +268,8 @@ class ApturaSettingsRepository(private val context: Context) : AudioEffectsStore
                 holdFor2xSpeedEnabled = preferences[PreferencesKeys.HOLD_FOR_2X_SPEED_ENABLED] ?: true,
                 holdToUnlockEnabled = preferences[PreferencesKeys.HOLD_TO_UNLOCK_ENABLED] ?: true,
                 matchVideoOrientation = preferences[PreferencesKeys.MATCH_VIDEO_ORIENTATION] ?: true,
-                skipSilenceEnabled = preferences[PreferencesKeys.SKIP_SILENCE_ENABLED] ?: false
+                skipSilenceEnabled = preferences[PreferencesKeys.SKIP_SILENCE_ENABLED] ?: false,
+                playMode = preferences.enumOr(PreferencesKeys.PLAY_MODE, PlayMode.NORMAL)
             )
         }
 
@@ -370,6 +375,15 @@ class ApturaSettingsRepository(private val context: Context) : AudioEffectsStore
             preferences[PreferencesKeys.MATCH_VIDEO_ORIENTATION] = true
             preferences[PreferencesKeys.SKIP_SILENCE_ENABLED] = false
         }
+    }
+
+    /**
+     * Remembers the play order for the next time the player starts. "Repeat this video" is about the video on screen,
+     * so it is not kept: weeks later it would look as if the player were stuck on one video.
+     */
+    suspend fun updatePlayMode(mode: PlayMode) {
+        if (mode == PlayMode.REPEAT_ONE) return
+        context.dataStore.edit { it[PreferencesKeys.PLAY_MODE] = mode.name }
     }
 
     suspend fun updateSkipSilenceEnabled(enabled: Boolean) {
@@ -560,6 +574,7 @@ class ApturaSettingsRepository(private val context: Context) : AudioEffectsStore
             preferences[PreferencesKeys.HOLD_TO_UNLOCK_ENABLED] = settings.holdToUnlockEnabled
             preferences[PreferencesKeys.MATCH_VIDEO_ORIENTATION] = settings.matchVideoOrientation
             preferences[PreferencesKeys.SKIP_SILENCE_ENABLED] = settings.skipSilenceEnabled
+            preferences[PreferencesKeys.PLAY_MODE] = settings.playMode.name
             preferences.putAudioEffects(settings.audioEffects)
             settings.subtitleEncoding
                 ?.let { preferences[PreferencesKeys.SUBTITLE_ENCODING] = it }

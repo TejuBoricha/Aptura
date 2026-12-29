@@ -5,6 +5,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import org.aptura.player.domain.model.PlayMode
 import org.aptura.player.data.database.ApturaDatabase
 import org.aptura.player.data.database.BookmarkEntity
 import org.aptura.player.data.database.MediaItemEntity
@@ -336,7 +337,8 @@ class ApturaBackupCoordinatorTest {
             holdFor2xSpeedEnabled = false,
             holdToUnlockEnabled = false,
             matchVideoOrientation = false,
-            skipSilenceEnabled = true
+            skipSilenceEnabled = true,
+            playMode = PlayMode.SHUFFLE
         )
         val staysOnThePhone = setOf(
             "onboardingCompleted", "lastSeenGuideVersion", "persistedSafFolders", "wasResetByCorruption", "isSupporter"

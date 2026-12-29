@@ -81,6 +81,7 @@ object ApturaBackupCoordinator {
             put("holdToUnlockEnabled", settings.holdToUnlockEnabled)
             put("matchVideoOrientation", settings.matchVideoOrientation)
             put("skipSilenceEnabled", settings.skipSilenceEnabled)
+            put("playMode", settings.playMode.name)
             put("audioEffects", JSONObject().apply {
                 val effects = settings.audioEffects
                 put("enabled", effects.enabled)

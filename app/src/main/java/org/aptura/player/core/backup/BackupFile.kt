@@ -234,6 +234,7 @@ private fun withSavedSettings(current: ApturaSettings, json: JSONObject): Aptura
     holdToUnlockEnabled = json.boolean("holdToUnlockEnabled", current.holdToUnlockEnabled),
     matchVideoOrientation = json.boolean("matchVideoOrientation", current.matchVideoOrientation),
     skipSilenceEnabled = json.boolean("skipSilenceEnabled", current.skipSilenceEnabled),
+    playMode = json.enumOr("playMode", current.playMode),
     audioEffects = if (json.isNull("audioEffects")) {
         current.audioEffects // older backups do not have it
     } else {

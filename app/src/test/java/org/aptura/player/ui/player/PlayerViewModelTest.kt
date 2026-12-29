@@ -1288,6 +1288,24 @@ class PlayerViewModelTest {
     }
 
     @Test
+    fun choosingAPlayMode_savesIt() = runTest(testDispatcher) {
+        val saved = mutableListOf<PlayMode>()
+        val viewModel = PlayerViewModel(
+            playbackController = FakePlaybackController(),
+            mediaRepository = FakeMediaRepository(),
+            dispatcher = testDispatcher,
+            savePlayMode = { saved += it }
+        )
+
+        viewModel.togglePlayMode()
+        viewModel.setPlayMode(PlayMode.SHUFFLE)
+        runCurrent()
+
+        assertEquals(listOf(PlayMode.REPEAT_ALL, PlayMode.SHUFFLE), saved)
+        viewModel.clearForTesting()
+    }
+
+    @Test
     fun togglePlayMode_cyclesAndUpdatesController() = runTest(testDispatcher) {
         val controller = FakePlaybackController()
         val repository = FakeMediaRepository()
