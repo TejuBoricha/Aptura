@@ -35,12 +35,12 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Equalizer
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.RepeatOne
@@ -211,7 +211,7 @@ fun PlaybackQueueContent(
                 ) {
                     // PlayMode Chip (SCR-010f)
                     val modeIcon: ImageVector = when (playMode) {
-                        PlayMode.NORMAL -> Icons.Default.PlayArrow
+                        PlayMode.NORMAL -> Icons.AutoMirrored.Filled.ArrowForward
                         PlayMode.REPEAT_ALL -> Icons.Default.Repeat
                         PlayMode.REPEAT_ONE -> Icons.Default.RepeatOne
                         PlayMode.SHUFFLE -> Icons.Default.Shuffle

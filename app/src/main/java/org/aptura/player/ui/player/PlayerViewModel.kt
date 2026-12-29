@@ -1296,6 +1296,8 @@ class PlayerViewModel(
         _uiState.update {
             it.copy(resizeMode = it.resizeMode.next(), resizeModeOverridden = true)
         }
+        // One tap on an unlabelled icon: say what it chose (launch audit IMP-04).
+        setAutoPairedSubtitleToast("Aspect ratio: ${_uiState.value.resizeMode.label}")
         persistPlaybackPreferences()
         scheduleAutoHide()
     }
@@ -1328,6 +1330,14 @@ class PlayerViewModel(
         viewModelScope.launch(dispatcher + errorHandler) {
             playbackController.setPlayMode(nextMode)
             _uiState.update { it.copy(playMode = nextMode) }
+            setAutoPairedSubtitleToast(
+                when (nextMode) {
+                    PlayMode.NORMAL -> "Play in order"
+                    PlayMode.REPEAT_ALL -> "Repeat all"
+                    PlayMode.REPEAT_ONE -> "Repeat this video"
+                    PlayMode.SHUFFLE -> "Shuffle"
+                }
+            )
             scheduleAutoHide()
         }
     }
