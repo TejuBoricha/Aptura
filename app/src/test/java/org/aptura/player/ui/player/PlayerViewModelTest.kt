@@ -58,7 +58,9 @@ class PlayerViewModelTest {
      * `inner` so its sleep timer runs on this test's scheduler: the timer belongs to the controller (it outlives the
      * screen), so the fake owns a real one, wired to the fake player like Media3PlaybackController wires its own.
      */
-    private inner class FakePlaybackController : PlaybackController {
+    private inner class FakePlaybackController(
+        override val appliesItemSettings: Boolean = false
+    ) : PlaybackController {
         val _playbackState = MutableStateFlow<DomainPlaybackState>(DomainPlaybackState.Idle)
         override val playbackState: StateFlow<DomainPlaybackState> = _playbackState.asStateFlow()
 
@@ -3376,6 +3378,26 @@ class PlayerViewModelTest {
             assertNull(controller.lastSpeed)
             viewModel.clearForTesting()
         }
+
+    /** Launch audit BUG-04: the real player reads each video's settings itself; sending them again could undo a seek. */
+    @Test
+    fun withAPlayerThatAppliesEachVideosSettings_theScreenOnlyShowsThem() = runTest(testDispatcher) {
+        val controller = FakePlaybackController(appliesItemSettings = true)
+        val repository = FakeMediaRepository()
+        repository.items[sampleVideo.uri] =
+            sampleVideo.copy(playbackPositionMs = 50_000L, playbackSpeed = 1.5f, speedOverridden = true, audioDelayMs = 300L)
+
+        val viewModel = PlayerViewModel(controller, repository, testDispatcher)
+        viewModel.loadAndPlay(sampleVideo.uri)
+        runCurrent()
+
+        assertEquals(300L, viewModel.uiState.value.audioDelayMs)
+        assertTrue(viewModel.uiState.value.speedOverridden)
+        assertNull(controller.lastSeekPosition)
+        assertNull(controller.lastSpeed)
+        assertNull(controller.lastAudioDelay)
+        viewModel.clearForTesting()
+    }
 
     @Test
     fun theRouteLoadingItsOwnVideo_leavesALivePlayerAlone_evenBeforeTheScreenHasCaughtUp() = runTest(testDispatcher) {

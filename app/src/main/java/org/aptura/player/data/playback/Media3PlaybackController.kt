@@ -17,6 +17,7 @@ import androidx.media3.exoplayer.SeekParameters
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.source.ShuffleOrder.DefaultShuffleOrder
 import org.aptura.player.domain.model.PlaybackStatsInfo
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -49,6 +50,7 @@ import org.aptura.player.domain.model.PlayMode
 import org.aptura.player.domain.model.cleanDisplayTitle
 import org.aptura.player.domain.repository.PlaybackController
 import org.aptura.player.domain.repository.SidecarSubtitleResolver
+import org.aptura.player.domain.usecase.ItemStartSettings
 import org.aptura.player.domain.usecase.PlaybackNavigationRules
 import org.aptura.player.domain.usecase.PreviousActionOutcome
 import org.aptura.player.domain.usecase.SleepTimer
@@ -90,6 +92,8 @@ class Media3PlaybackController(
     var audioDelayProcessor: AudioDelayProcessor? = null,
     private val isPrivateMode: () -> Boolean = { false },
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    /** Reads how a video starts (its own settings and resume position) from the library; null leaves that to the caller. */
+    private val itemSettings: (suspend (item: DomainMediaItem) -> ItemStartSettings)? = null,
     /** Monotonic clock for the sleep timer's deadline. */
     elapsedRealtime: () -> Long = { android.os.SystemClock.elapsedRealtime() }
 ) : PlaybackController {
@@ -97,6 +101,13 @@ class Media3PlaybackController(
     @Volatile
     var currentDecoderStrategy: Int = initialDecoderStrategy
         private set
+
+    /**
+     * The decoder that was asked for, by the person or by Settings. [currentDecoderStrategy] is the one in use: the
+     * automatic fallback changes only that, so one failed video does not move the rest of the queue to the software
+     * decoder (launch audit BUG-07).
+     */
+    private var chosenDecoderStrategy: Int = initialDecoderStrategy
 
     private var hasAttemptedSoftwareFallback = false
     private var hasAttemptedAudioTrackFallback = false
@@ -225,6 +236,14 @@ class Media3PlaybackController(
     private var currentMediaId: String? = null
     private var currentQueueIndex: Int = -1
 
+    override val appliesItemSettings: Boolean get() = itemSettings != null
+
+    /** Counts the videos started, so settings that load late are never applied to a later video. */
+    private var itemStartCount = 0
+
+    /** A seek asked for since the current video began: a resume position that loads late must not undo it. */
+    private var seekRequestedForItem = false
+
     /** True while an item has finished and the player is parked at its end waiting for the Up Next decision. */
     private var pausedAtItemEnd = false
 
@@ -312,6 +331,7 @@ class Media3PlaybackController(
                 enableSubtitlesFor(subs)
                 announceAutoPair(subs)
                 prefetchNeighbours()
+                startCurrentItemSettings(newIndex)
             }
             publishQueue()
             updatePlaybackState()
@@ -833,6 +853,53 @@ class Media3PlaybackController(
         }
     }
 
+    /** @return null when there is nothing to read them with, or reading failed: the video then plays with the defaults. */
+    private suspend fun loadItemSettings(item: DomainMediaItem): ItemStartSettings? {
+        val load = itemSettings ?: return null
+        return try {
+            withContext(ioDispatcher) { load(item) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    /**
+     * Gives the video the player has just moved to its own speed, sync, decoder and resume position. It happens here
+     * and not in the screen, because the queue also plays on after the screen is gone (launch audit BUG-04).
+     */
+    private fun startCurrentItemSettings(index: Int) {
+        val item = queueItems.getOrNull(index)
+        if (itemSettings == null || item == null) {
+            useDecoder(chosenDecoderStrategy)
+            return
+        }
+        applyWhenLoaded { loadItemSettings(item) }
+    }
+
+    private fun applyWhenLoaded(load: suspend () -> ItemStartSettings?) {
+        val start = itemStartCount
+        scope.launch(mainDispatcher) {
+            val settings = load()
+            if (start != itemStartCount) return@launch // another video has started meanwhile
+            if (settings == null) {
+                useDecoder(chosenDecoderStrategy)
+                return@launch
+            }
+            // The position first: a decoder change restarts the player from wherever it is.
+            settings.startPositionMs?.let { if (!seekRequestedForItem) seekTo(it) }
+            setDecoderStrategy(settings.decoderStrategy)
+            applySpeedAndSync(settings)
+        }
+    }
+
+    private suspend fun applySpeedAndSync(settings: ItemStartSettings) {
+        setPlaybackSpeed(settings.speed)
+        setAudioDelay(settings.audioDelayMs)
+        setSubtitleDelay(settings.subtitleDelayMs)
+    }
+
     private fun registerExternalLabels(subs: List<DomainExternalSubtitle>) {
         subs.forEach { externalSubtitleLabels.add(it.label) }
     }
@@ -884,6 +951,8 @@ class Media3PlaybackController(
 
     /** Everything that belongs to "the video that is playing" and must start fresh for each new item. */
     private fun resetPerItemState() {
+        itemStartCount++
+        seekRequestedForItem = false
         externalSubtitleLabels.clear()
         lastStepTargetMs = null
         apturaTextRenderer?.subtitleDelayMs = 0L
@@ -959,13 +1028,17 @@ class Media3PlaybackController(
         // start (the person can still add the subtitle by hand) and the overrun is logged.
         val subsLookup = scope.async(ioDispatcher) { resolveSidecars(target) }
         val artLookup = scope.async(ioDispatcher) { resolveArtwork(target) }
+        val settingsLookup = scope.async(ioDispatcher) { loadItemSettings(target) }
         withTimeoutOrNull(START_LOOKUP_BUDGET_MS) {
+            settingsLookup.join()
             subsLookup.join()
             artLookup.join()
         }
         val subtitles = if (subsLookup.isCompleted && !subsLookup.isCancelled) subsLookup.await() else emptyList()
         val artwork = if (artLookup.isCompleted && !artLookup.isCancelled) artLookup.await() else null
-        val lookupOverran = !subsLookup.isCompleted || !artLookup.isCompleted
+        val settingsReady = settingsLookup.isCompleted && !settingsLookup.isCancelled
+        val settings = if (settingsReady) settingsLookup.await() else null
+        val lookupOverran = !subsLookup.isCompleted || !artLookup.isCompleted || !settingsLookup.isCompleted
         val prepMs = (System.nanoTime() - requestedAt) / 1_000_000L
 
         pausedAtItemEnd = false
@@ -979,14 +1052,22 @@ class Media3PlaybackController(
         currentMediaId = target.uri
         currentQueueIndex = clampedIndex
 
+        settings?.let { chosenDecoderStrategy = it.decoderStrategy }
+        if (currentDecoderStrategy != chosenDecoderStrategy) {
+            // The player would keep the codec it has open for the next video; stopping makes it choose again.
+            currentDecoderStrategy = chosenDecoderStrategy
+            if (player.playbackState != Player.STATE_IDLE) player.stop()
+        }
         resetPerItemState()
+        settings?.let { applySpeedAndSync(it) }
         registerExternalLabels(subtitles)
         enableSubtitlesFor(subtitles)
 
         val mediaItems = items.mapIndexed { index, item ->
             if (index == clampedIndex) buildMediaItem(item, subtitles, artwork) else buildMediaItem(item, emptyList(), null)
         }
-        player.setMediaItems(mediaItems, clampedIndex, 0L)
+        // The player starts at the right place, instead of showing the opening and then jumping (launch audit BUG-08).
+        player.setMediaItems(mediaItems, clampedIndex, settings?.startPositionMs ?: 0L)
         applyPlayModeToPlayer()
         if (playMode == PlayMode.SHUFFLE) shuffleRemainingAfterCurrent()
         player.prepare()
@@ -1012,6 +1093,8 @@ class Media3PlaybackController(
         publishQueue()
         announceAutoPair(subtitles)
         prefetchNeighbours()
+        // A busy database must not hold the start back; what it has to say is applied as soon as it arrives.
+        if (itemSettings != null && !settingsReady) applyWhenLoaded { settingsLookup.await() }
     }
 
     override suspend fun play() {
@@ -1035,6 +1118,7 @@ class Media3PlaybackController(
             PlaybackNavigationRules.clampSeekPosition(positionMs, duration)
         }
         pausedAtItemEnd = false
+        seekRequestedForItem = true
         player.seekTo(clampedPosition)
     }
 
@@ -1042,6 +1126,7 @@ class Media3PlaybackController(
         if (!player.hasNextMediaItem()) return
         pausedAtItemEnd = false
         player.seekToNextMediaItem()
+        if (player.playbackState == Player.STATE_IDLE) player.prepare() // left over from a video that failed
         player.play()
     }
 
@@ -1053,6 +1138,7 @@ class Media3PlaybackController(
             PreviousActionOutcome.RestartCurrentItem -> player.seekTo(0L)
             PreviousActionOutcome.NavigateToPreviousItem -> {
                 player.seekToPreviousMediaItem()
+                if (player.playbackState == Player.STATE_IDLE) player.prepare()
                 player.play()
             }
         }
@@ -1497,6 +1583,12 @@ class Media3PlaybackController(
     }
 
     override suspend fun setDecoderStrategy(strategy: Int) {
+        chosenDecoderStrategy = strategy
+        useDecoder(strategy)
+    }
+
+    /** Switches the decoder in use, restarting the player only when it really changes. */
+    private fun useDecoder(strategy: Int) {
         if (currentDecoderStrategy == strategy) return
         currentDecoderStrategy = strategy
         _decoderStrategy.value = strategy

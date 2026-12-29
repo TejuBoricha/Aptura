@@ -111,5 +111,11 @@ interface PlaybackController {
     /** Enables or disables periodic 4 Hz stats refreshes while the stats overlay is visible (audit PERF-4). */
     fun setStatsObservationActive(active: Boolean) {}
 
+    /**
+     * True when the controller itself gives each video its saved speed, sync, decoder and resume position. A screen
+     * then only shows those settings, and must not send them again.
+     */
+    val appliesItemSettings: Boolean get() = false
+
     suspend fun release()
 }
