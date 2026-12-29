@@ -480,18 +480,13 @@ fun PlayerScreen(
     val videoWidth = observedVideoSize.width
     val videoHeight = observedVideoSize.height
 
-    // Auto Match-Video Orientation (FEAT-06, FR-CTRL-008)
-    LaunchedEffect(currentOrientationMode, uiState.matchVideoOrientation, videoWidth, videoHeight, orientationSupported) {
-        if (orientationSupported && currentOrientationMode == 0) {
-            if (uiState.matchVideoOrientation && videoWidth > 0 && videoHeight > 0) {
-                if (videoWidth >= videoHeight) {
-                    activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-                } else {
-                    activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
-                }
-            } else {
-                activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-            }
+    // The one place that asks the system for an orientation: the viewer's lock, or Match video (FEAT-06, FR-CTRL-008).
+    // It covers a lock restored with the saved state, because leaving the composition above releases the request: without
+    // this, a lock still showed as on, but did nothing, after the screen was recreated or a foldable was opened and closed.
+    LaunchedEffect(activity, currentOrientationMode, uiState.matchVideoOrientation, videoWidth, videoHeight, orientationSupported) {
+        if (orientationSupported) {
+            activity?.requestedOrientation =
+                playerOrientationRequest(currentOrientationMode, uiState.matchVideoOrientation, videoWidth, videoHeight)
         }
     }
 
@@ -1509,28 +1504,14 @@ fun PlayerScreen(
                                 1 -> if (isCurrentlyLandscape) 0 else 2
                                 else -> if (isCurrentlyLandscape) 1 else 0
                             }
-                            when (currentOrientationMode) {
-                                1 -> {
-                                    activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-                                    orientationToastMessage = "Landscape locked"
-                                }
-                                2 -> {
-                                    activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
-                                    orientationToastMessage = "Portrait locked"
-                                }
-                                else -> {
-                                    if (uiState.matchVideoOrientation && videoWidth > 0 && videoHeight > 0) {
-                                        if (videoWidth >= videoHeight) {
-                                            activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-                                            orientationToastMessage = "Auto (Landscape)"
-                                        } else {
-                                            activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
-                                            orientationToastMessage = "Auto (Portrait)"
-                                        }
-                                    } else {
-                                        activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-                                        orientationToastMessage = "Auto-rotate"
-                                    }
+                            // The effect that follows currentOrientationMode makes the request; this only names it.
+                            orientationToastMessage = when (currentOrientationMode) {
+                                1 -> "Landscape locked"
+                                2 -> "Portrait locked"
+                                else -> when (playerOrientationRequest(0, uiState.matchVideoOrientation, videoWidth, videoHeight)) {
+                                    ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE -> "Auto (Landscape)"
+                                    ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT -> "Auto (Portrait)"
+                                    else -> "Auto-rotate"
                                 }
                             }
                         }

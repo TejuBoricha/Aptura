@@ -162,6 +162,16 @@ Use one video with several audio tracks, one sidecar `.srt`, and Bluetooth headp
       `Increase brightness` and `Decrease brightness` are there and each changes the screen by a step. Leaving the
       player puts the brightness back. *(Not run on a phone or with TalkBack. Tested on the JVM with Robolectric against
       the window's brightness value.)*
+- [ ] **Edge-to-edge and the camera cut-out (Play Console, #222):** on Android 15 or newer, open the library, Settings, a
+      sheet and the player, upright and sideways, with gesture navigation and again with three buttons. No text or control
+      sits under the status bar, the navigation bar or the camera. *(not run)*
+- [ ] **Rotation lock on a phone (`UX-08`):** lock the player to landscape and turn the phone: the picture stays. Switch the
+      system between light and dark from Quick Settings with the lock on, then turn the phone again: it still stays. Leaving
+      the player releases it. *(not run; the request to the system is tested on the JVM)*
+- [ ] **Tablet and foldable on Android 16 (`UX-08`):** play a video in both orientations and in split screen. There is no
+      `Screen orientation` control full screen, the picture turns with the device, and the controls, subtitles and seek bar
+      fit. On a foldable, lock landscape on the outer screen, open it (the lock is released), then close it: the lock holds
+      again. *(not run: no such device was available)*
 - [x] **Font scale:** at 200%, the sleep chips wrap without clipping and every target stays at least 48 dp. *(PASS on Galaxy S24)*
 - [x] **Light theme:** with the app in Light, the player and every player sheet stay dark. *(PASS on Galaxy S24)*
 

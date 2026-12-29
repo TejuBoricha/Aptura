@@ -51,6 +51,7 @@ All notable changes to Aptura are recorded here. The format follows [Keep a Chan
 
 ### Fixed
 
+- **The player's rotation lock survives a fold or a restarted screen:** after a foldable was opened and closed, or the player's screen was recreated (for example when the phone switched to dark mode), the lock still showed as on but no longer held the picture. The player now asks for the locked orientation again. Tablets and open foldables still have no lock, because Android 16 ignores it there. Not checked on a phone or a foldable yet.
 - **Bottom sheet boundary fling jitter and violent screen oscillation loops:** Intercepted unconsumed upward boundary scroll deltas and leftover fling velocity in bottom sheets (`FolderBrowserSheet`, `FolderDestinationSheet`, `ViewOptionsSheet`), eliminating violent oscillation loops with Android stretch overscroll.
 - **Help & feedback email prefill:** Fixed empty email drafts by properly encoding and prefilling the diagnostic subject and body in the mailto URI intent.
 - **Move dialog destination selection & direct folder paste:** Resolved disabled Move button when choosing root or nested destination folders, and added direct folder-level clipboard paste.
