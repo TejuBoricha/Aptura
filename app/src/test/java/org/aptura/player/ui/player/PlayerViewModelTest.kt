@@ -2081,6 +2081,27 @@ class PlayerViewModelTest {
         )
     }
 
+    /** Launch audit BUG-05: "Up next: Off" means off, with or without a screen. */
+    @Test
+    fun whenTheScreenIsGoneForGood_andUpNextIsOff_thePlayerGoesOnParking() = runTest(testDispatcher) {
+        val controller = FakePlaybackController()
+        val viewModel = PlayerViewModel(
+            playbackController = controller,
+            mediaRepository = FakeMediaRepository(),
+            dispatcher = testDispatcher,
+            playbackSettingsFlow = MutableStateFlow(
+                org.aptura.player.data.settings.ApturaSettings(autoAdvanceCountdownSeconds = -1)
+            )
+        )
+        runCurrent()
+        assertEquals(true, controller.pauseAtEndOfItems)
+
+        viewModel.clearForTesting()
+        advanceUntilIdle()
+
+        assertEquals("the next video must not start by itself", true, controller.pauseAtEndOfItems)
+    }
+
     @Test
     fun addExternalSubtitle_delegatesToControllerWithInferredMimeType() = runTest(testDispatcher) {
         val controller = FakePlaybackController()

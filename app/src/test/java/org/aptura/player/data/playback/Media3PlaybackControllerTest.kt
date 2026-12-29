@@ -67,6 +67,7 @@ class Media3PlaybackControllerTest {
         var shuffleModeEnabled: Boolean = false
         var lastSeekPosition: Long? = null
         var currentMediaItem: MediaItem? = null
+        var currentMediaItemIndex: Int = 0
         var playerError: PlaybackException? = null
         var trackSelectionParameters: TrackSelectionParameters = TrackSelectionParameters.DEFAULT_WITHOUT_CONTEXT
         var currentTracks: Tracks = Tracks.EMPTY
@@ -127,6 +128,7 @@ class Media3PlaybackControllerTest {
                     null
                 }
                 "getCurrentMediaItem" -> currentMediaItem
+                "getCurrentMediaItemIndex" -> currentMediaItemIndex
                 "setMediaItem" -> {
                     currentMediaItem = args?.get(0) as MediaItem
                     null
@@ -212,6 +214,26 @@ class Media3PlaybackControllerTest {
         sizeBytes = 2097152L,
         mimeType = "video/mp4"
     )
+
+    /** Launch audit BUG-06: the playing video moved up one place, and its next repeat looked like a new video. */
+    @Test
+    fun repeatingAVideo_afterAnEarlierOneWasRemoved_keepsItsSpeed() = runTest(testDispatcher) {
+        val (player, state) = createMockPlayer()
+        val controller = createController(player)
+        controller.playQueue(listOf(sampleItem1, sampleItem2), startIndex = 1)
+        val playing = MediaItem.Builder().setMediaId(sampleItem2.uri).build()
+        state.currentMediaItem = playing
+        state.currentMediaItemIndex = 1
+        controller.setPlaybackSpeed(1.5f)
+
+        state.currentMediaItemIndex = 0 // where the player puts it once the first video is gone
+        controller.removeFromQueue(0)
+        state.listeners.toList().forEach {
+            it.onMediaItemTransition(playing, Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT)
+        }
+
+        assertEquals(1.5f, state.playbackParameters.speed, 0.001f)
+    }
 
     @Test
     fun playbackState_mapsMedia3StatesAccurately() = runTest(testDispatcher) {
