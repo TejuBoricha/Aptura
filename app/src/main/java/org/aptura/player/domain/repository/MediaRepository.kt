@@ -1,6 +1,7 @@
 package org.aptura.player.domain.repository
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import org.aptura.player.domain.model.DomainMediaItem
 
 /**
@@ -67,6 +68,9 @@ interface MediaRepository {
 
     /** Un-hides every hidden video. */
     suspend fun restoreHiddenVideos()
+
+    /** Emits the videos that are currently hidden, by title. */
+    fun getHiddenVideos(): Flow<List<DomainMediaItem>> = flowOf(emptyList())
 
     /** Emits how many videos are currently hidden. */
     fun getHiddenVideoCount(): Flow<Int>

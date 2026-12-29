@@ -151,6 +151,9 @@ class MediaRepositoryImpl(
         mediaItemDao.restoreAllHidden()
     }
 
+    override fun getHiddenVideos(): Flow<List<DomainMediaItem>> =
+        mediaItemDao.getHiddenVideos().map { list -> list.map { it.toDomainMediaItem() } }.flowOn(ioDispatcher)
+
     override fun getHiddenVideoCount(): Flow<Int> {
         return mediaItemDao.getHiddenCount().flowOn(ioDispatcher)
     }

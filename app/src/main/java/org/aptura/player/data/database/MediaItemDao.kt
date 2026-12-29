@@ -91,6 +91,9 @@ interface MediaItemDao {
     @Query("UPDATE media_items SET isHidden = 0 WHERE isHidden = 1")
     suspend fun restoreAllHidden()
 
+    @Query("SELECT * FROM media_items WHERE isHidden = 1 ORDER BY title ASC")
+    fun getHiddenVideos(): Flow<List<MediaItemEntity>>
+
     @Query("SELECT COUNT(*) FROM media_items WHERE isHidden = 1")
     fun getHiddenCount(): Flow<Int>
 

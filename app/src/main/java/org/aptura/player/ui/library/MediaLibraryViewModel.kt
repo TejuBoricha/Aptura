@@ -318,6 +318,9 @@ class MediaLibraryViewModel(
         }
     }
 
+    val hiddenVideos: StateFlow<List<DomainMediaItem>> = mediaRepository.getHiddenVideos()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
     val hiddenVideoCount: StateFlow<Int> = mediaRepository.getHiddenVideoCount()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
 

@@ -129,6 +129,9 @@ class MediaRepositoryTest {
             items.value = items.value.map { it.copy(isHidden = false) }
         }
 
+        override fun getHiddenVideos(): kotlinx.coroutines.flow.Flow<List<MediaItemEntity>> =
+            kotlinx.coroutines.flow.flowOf(emptyList())
+
         override fun getHiddenCount(): Flow<Int> = items.map { list -> list.count { it.isHidden } }
 
         override suspend fun getAllVideosRaw(): List<MediaItemEntity> = items.value
