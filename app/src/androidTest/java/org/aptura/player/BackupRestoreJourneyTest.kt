@@ -178,12 +178,16 @@ class BackupRestoreJourneyTest {
         waitFor("the app to come back") { device.currentPackageName == context.packageName }
     }
 
-    private fun find(selector: BySelector, what: String): UiObject2 =
-        device.wait(Until.findObject(selector), TIMEOUT_MS) ?: throw AssertionError("Did not find $what. ${screen()}")
+    private fun find(selector: BySelector, what: String): UiObject2 {
+        var found: UiObject2? = null
+        waitFor(what) { device.findObject(selector).also { found = it } != null }
+        return found!!
+    }
 
     private fun waitFor(what: String, condition: () -> Boolean) {
         val deadline = System.currentTimeMillis() + TIMEOUT_MS
         while (!condition()) {
+            device.dismissNotRespondingDialogOfOtherApps()
             if (System.currentTimeMillis() > deadline) throw AssertionError("Waited in vain for $what. ${screen()}")
             Thread.sleep(200)
         }
