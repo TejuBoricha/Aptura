@@ -16,7 +16,7 @@ Built on the Android Media3 player:
 
 🎨 BESPOKE MATERIAL 3 DESIGN
 Immerse yourself in clean dark elegance:
-• A true-black dark theme for OLED screens, and a light theme.
+• A true-black player for OLED screens, with dark and light app themes.
 • Six accent colours: Cyan, Blue, Violet, Amber, Rose and Gold.
 • Fluid, gesture-driven HUD: swipe for volume, brightness, and horizontal seeking.
 
