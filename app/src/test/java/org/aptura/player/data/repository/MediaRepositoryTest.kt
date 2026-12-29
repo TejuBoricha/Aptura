@@ -263,6 +263,10 @@ class MediaRepositoryTest {
             bookmarks.value = bookmarks.value.map { if (it.id == id) it.copy(note = note) else it }
         }
 
+        override suspend fun deleteBookmarksByUriPrefix(uriPrefix: String) {
+            bookmarks.value = bookmarks.value.filterNot { it.mediaUri == uriPrefix || it.mediaUri.startsWith("$uriPrefix/") }
+        }
+
         override suspend fun deleteBookmarksForMedia(mediaUri: String) {
             bookmarks.value = bookmarks.value.filter { it.mediaUri != mediaUri }
         }
