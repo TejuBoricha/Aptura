@@ -701,12 +701,15 @@ private fun AppNavHost(
                     )
                 }
 
+                val hiddenVideos by libraryViewModel.hiddenVideos.collectAsStateWithLifecycle()
                 val hiddenVideoCount by libraryViewModel.hiddenVideoCount.collectAsStateWithLifecycle()
                 val missingVideoCount by libraryViewModel.missingVideoCount.collectAsStateWithLifecycle()
                 SettingsScreen(
                     settings = settings,
                     libraryStats = libraryStats,
                     hiddenVideoCount = hiddenVideoCount,
+                    hiddenVideos = hiddenVideos,
+                    onUnhideVideo = libraryViewModel::unhideVideo,
                     onRestoreHiddenVideos = libraryViewModel::restoreHiddenVideos,
                     missingVideoCount = missingVideoCount,
                     onClearMissingVideos = libraryViewModel::clearMissingVideos,

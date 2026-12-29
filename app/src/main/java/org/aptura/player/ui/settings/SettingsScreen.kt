@@ -101,6 +101,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import org.aptura.player.domain.model.DomainMediaItem
 import androidx.compose.ui.window.Dialog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -189,6 +192,8 @@ fun SettingsScreen(
     onAddFolderClick: () -> Unit = {},
     onRemoveSafFolder: (String) -> Unit = {},
     hiddenVideoCount: Int = 0,
+    hiddenVideos: List<DomainMediaItem> = emptyList(),
+    onUnhideVideo: (String) -> Unit = {},
     onRestoreHiddenVideos: () -> Unit = {},
     missingVideoCount: Int = 0,
     onClearMissingVideos: () -> Unit = {},
@@ -230,6 +235,19 @@ fun SettingsScreen(
         if (activeDialog == SettingsDialog.CODEC_SUPPORT && codecReport == null) {
             codecReport = withContext(Dispatchers.IO) { DeviceCodecSupport.report() }
         }
+    }
+
+    // Not saved with the screen, and closed when the app is left: only the phone's own lock may open this list.
+    var hiddenVideosShown by remember { mutableStateOf(false) }
+    val showHiddenVideos = rememberDeviceUnlock("Show hidden videos") { hiddenVideosShown = true }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { hiddenVideosShown = false }
+    if (hiddenVideosShown && hiddenVideos.isNotEmpty()) {
+        HiddenVideosDialog(
+            videos = hiddenVideos,
+            onUnhide = onUnhideVideo,
+            onUnhideAll = onRestoreHiddenVideos,
+            onDismiss = { hiddenVideosShown = false }
+        )
     }
 
     if (activeDialog == SettingsDialog.CODEC_SUPPORT) {
@@ -764,7 +782,7 @@ fun SettingsScreen(
                                 icon = Icons.Default.VisibilityOff,
                                 title = "Hidden videos",
                                 subtitle = "$hiddenVideoCount hidden from your library",
-                                trailing = { PillButton("Restore all", onRestoreHiddenVideos) }
+                                trailing = { PillButton("Show", showHiddenVideos) }
                             )
                         }
                         if (missingVideoCount > 0) {
