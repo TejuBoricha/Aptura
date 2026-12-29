@@ -14,6 +14,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
@@ -171,7 +172,16 @@ class BackupRestoreJourneyTest {
             find(By.text("Downloads"), "the Downloads folder").click()
         }
         find(file, "the backup file").click()
-        waitForApp()
+        // A slow emulator can take the tap for a long press. The picker then selects the file and waits for "Select".
+        val select = By.text("Select")
+        waitFor("the app to come back") {
+            try {
+                device.findObject(select)?.click()
+            } catch (_: StaleObjectException) {
+                // The picker closed in between, which is what this waits for.
+            }
+            device.currentPackageName == context.packageName
+        }
     }
 
     private fun waitForApp() {
