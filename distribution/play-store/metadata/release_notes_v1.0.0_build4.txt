@@ -1,0 +1,11 @@
+<en-US>
+• Videos start sooner.
+• New: Favorites, chapters, seek previews, Oldest first sort.
+• New tools: Skip silence, Save frame, rotate and mirror.
+• Back up and restore settings, progress and bookmarks.
+• More reliable copy, move, rename and rotation lock.
+
+Changed: locking the screen now pauses video. To keep listening in the background, turn on Background audio in Settings.
+
+Please test: updating over the old build, moving files, subtitles. The welcome guide shows once more.
+</en-US>
