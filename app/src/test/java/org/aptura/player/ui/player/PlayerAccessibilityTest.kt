@@ -122,13 +122,14 @@ class PlayerAccessibilityTest {
             override fun requestInputMode(inputMode: InputMode) = true
         }
         val calls = show(inputMode = keyboard)
-        val aspectRatio = composeRule.onNodeWithContentDescription("Aspect ratio")
-        aspectRatio.performSemanticsAction(SemanticsActions.RequestFocus)
-        aspectRatio.assertIsFocused()
+        val forward = composeRule.onNodeWithContentDescription("Forward 10s")
+        forward.performSemanticsAction(SemanticsActions.RequestFocus)
+        forward.assertIsFocused()
 
-        aspectRatio.performKeyInput { pressKey(Key.DirectionLeft) }
+        forward.performKeyInput { pressKey(Key.DirectionLeft) }
 
-        aspectRatio.assertIsNotFocused()
+        forward.assertIsNotFocused()
+        composeRule.onNodeWithContentDescription("Pause").assertIsFocused()
         assertEquals("the video does not jump", emptyList<Long>(), calls.relativeSeeks)
     }
 
