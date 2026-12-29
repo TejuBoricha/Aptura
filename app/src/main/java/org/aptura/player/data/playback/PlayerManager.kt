@@ -25,6 +25,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.withContext
 import org.aptura.player.data.database.ApturaDatabase
 import org.aptura.player.data.repository.AndroidSidecarSubtitleResolver
 import org.aptura.player.data.repository.MediaRepositoryImpl
@@ -147,7 +148,12 @@ object PlayerManager {
         val settingsRepo = org.aptura.player.data.settings.ApturaSettingsRepository(appContext)
         privateModeJob?.cancel()
         privateModeJob = settingsRepo.settingsFlow
-            .onEach { settings -> isPrivateModeActive = settings.isPrivateMode }
+            .onEach { settings ->
+                val changed = isPrivateModeActive != settings.isPrivateMode
+                isPrivateModeActive = settings.isPrivateMode
+                // The player may only be touched on the main thread; this scope runs elsewhere.
+                if (changed) withContext(Dispatchers.Main) { controllerInstance?.refreshPrivacy() }
+            }
             .launchIn(processScope)
 
         val controller = Media3PlaybackController(

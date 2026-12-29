@@ -17,6 +17,12 @@ import kotlinx.coroutines.withContext
  */
 object FrameCaptureCoordinator {
 
+    /**
+     * Before Android 10 an app needs the write-storage permission to add a picture, and Aptura does not ask for it, so
+     * the action is not offered there (launch audit BUG-10).
+     */
+    val isSupported: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+
     suspend fun captureAndSaveFrame(
         context: Context,
         videoUri: Uri,
@@ -80,11 +86,10 @@ object FrameCaptureCoordinator {
         }
         val uri = context.contentResolver.insert(collection, values) ?: return null
         try {
-            context.contentResolver.openOutputStream(uri)?.use { os ->
-                if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, os)) {
-                    return null
-                }
-            }
+            // Every failure goes through the catch below, which removes the entry: an unfinished one stays hidden.
+            val written = context.contentResolver.openOutputStream(uri)
+                ?.use { os -> bitmap.compress(Bitmap.CompressFormat.PNG, 100, os) }
+            check(written == true) { "The picture could not be written" }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 values.clear()
                 values.put(MediaStore.Images.Media.IS_PENDING, 0)
