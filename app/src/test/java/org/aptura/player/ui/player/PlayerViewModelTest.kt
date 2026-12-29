@@ -27,6 +27,7 @@ import org.aptura.player.domain.model.EqualizerPreset
 import org.aptura.player.domain.model.PictureAdjustmentState
 import org.aptura.player.domain.model.PlaybackStatsInfo
 import org.aptura.player.domain.model.PlayMode
+import org.aptura.player.domain.model.SavedQueue
 import org.aptura.player.domain.repository.MediaRepository
 import org.aptura.player.domain.repository.PlaybackController
 import org.aptura.player.domain.usecase.SleepTimer
@@ -1735,6 +1736,52 @@ class PlayerViewModelTest {
         assertEquals("content://media/7", controller.lastPlayedItem?.uri)
         assertEquals("content://media/7", viewModel.uiState.value.videoUri)
         viewModel.clearForTesting()
+    }
+
+    private fun viewModelWithSavedQueue(controller: FakePlaybackController, currentIndex: Int): PlayerViewModel {
+        val repository = FakeMediaRepository()
+        // Video 2 is gone from the library since.
+        listOf(1, 3, 4).forEach { repository.items["content://q/$it"] = sampleVideo.copy(uri = "content://q/$it") }
+        return PlayerViewModel(
+            playbackController = controller,
+            mediaRepository = repository,
+            dispatcher = testDispatcher,
+            loadSavedQueue = { SavedQueue(List(4) { "content://q/${it + 1}" }, currentIndex) }
+        )
+    }
+
+    /** Launch audit ADD-02. */
+    @Test
+    fun routeComingUpAfterTheProcessWasKilled_bringsTheQueueBack() = runTest(testDispatcher) {
+        val controller = FakePlaybackController()
+        val viewModel = viewModelWithSavedQueue(controller, currentIndex = 2)
+
+        viewModel.openRouteVideo("content://q/1") // the route still names the video the queue was started with
+        runCurrent()
+
+        assertEquals(listOf("content://q/1", "content://q/3", "content://q/4"), viewModel.uiState.value.queueItems.map { it.uri })
+        assertEquals("content://q/3", viewModel.uiState.value.videoUri)
+        viewModel.clearForTesting()
+    }
+
+    @Test
+    fun continueWatching_bringsTheQueueBack_onlyForTheVideoThatPlayedLast() = runTest(testDispatcher) {
+        val library = listOf(sampleVideo.copy(uri = "content://q/4"), sampleVideo.copy(uri = "content://q/3"))
+
+        val sameVideo = viewModelWithSavedQueue(FakePlaybackController(), currentIndex = 2)
+        sameVideo.resumeQueue(library, 1)
+        sameVideo.openRouteVideo("content://q/3") // the player screen opens at once
+        runCurrent()
+        assertEquals(3, sameVideo.uiState.value.queueItems.size)
+        assertEquals("content://q/3", sameVideo.uiState.value.videoUri)
+        sameVideo.clearForTesting()
+
+        val otherVideo = viewModelWithSavedQueue(FakePlaybackController(), currentIndex = 2)
+        otherVideo.resumeQueue(library, 0)
+        runCurrent()
+        assertEquals(library.map { it.uri }, otherVideo.uiState.value.queueItems.map { it.uri })
+        assertEquals("content://q/4", otherVideo.uiState.value.videoUri)
+        otherVideo.clearForTesting()
     }
 
     @Test

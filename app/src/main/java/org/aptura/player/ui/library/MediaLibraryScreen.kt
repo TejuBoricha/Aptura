@@ -297,6 +297,7 @@ fun MediaLibraryScreen(
     onAddFolderClick: () -> Unit = {},
     onPlayNext: (DomainMediaItem) -> Unit = {},
     onAddToQueue: (DomainMediaItem) -> Unit = {},
+    onResumeVideo: (DomainMediaItem, List<DomainMediaItem>) -> Unit = onVideoClick,
     onPlayAudioOnly: (DomainMediaItem, List<DomainMediaItem>) -> Unit = onVideoClick,
     onVideoDeleted: (String) -> Unit = onRemoveVideo,
     onVideoMovedAway: (String) -> Unit = {},
@@ -396,6 +397,7 @@ fun MediaLibraryScreen(
                     MediaLibraryContentView(
                         state = uiState,
                         onVideoClick = onVideoClick,
+                        onResumeVideo = onResumeVideo,
                         onSearchQueryChanged = onSearchQueryChanged,
                         onFolderSelected = onFolderSelected,
                         onSortOrderChanged = onSortOrderChanged,
@@ -484,6 +486,7 @@ private fun MediaLibraryContentView(
     onAddFolderClick: () -> Unit = {},
     onPlayNext: (DomainMediaItem) -> Unit = {},
     onAddToQueue: (DomainMediaItem) -> Unit = {},
+    onResumeVideo: (DomainMediaItem, List<DomainMediaItem>) -> Unit = onVideoClick,
     onPlayAudioOnly: (DomainMediaItem, List<DomainMediaItem>) -> Unit = onVideoClick,
     onVideoDeleted: (String) -> Unit = onRemoveVideo,
     onVideoMovedAway: (String) -> Unit = {},
@@ -1404,7 +1407,7 @@ private fun MediaLibraryContentView(
                     containerWidth = effectivePaneWidth,
                     pagePadding = pagePadding,
                     bottomPadding = bottomPadding,
-                    onResumeContinueWatching = { card -> onVideoClick(card.rawItem, allRawVideos) },
+                    onResumeContinueWatching = { card -> onResumeVideo(card.rawItem, allRawVideos) },
                     onToggleLayout = {
                         onViewPrefsChanged(
                             viewPrefs.copy(

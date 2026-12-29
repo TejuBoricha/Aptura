@@ -287,7 +287,8 @@ private fun AppNavHost(
             mediaRepository,
             audioEnhancementController = audioEnhancement,
             settingsRepository = settingsRepository,
-            ownsAudioEnhancement = false
+            ownsAudioEnhancement = false,
+            loadSavedQueue = PlayerManager.savedQueue(context)::load
         )
     }
 
@@ -529,6 +530,12 @@ private fun AppNavHost(
                         playerViewModel.playQueue(request.items, request.startIndex)
                         navigateSingleTop(backStack, PlayerKey(item.uri))
                     },
+                    onResumeVideo = { item, items ->
+                        isExternalLaunch = false
+                        val request = buildPlayQueueRequest(item, items)
+                        playerViewModel.resumeQueue(request.items, request.startIndex)
+                        navigateSingleTop(backStack, PlayerKey(item.uri))
+                    },
                     onPlayAudioOnly = { item, items ->
                         isExternalLaunch = false
                         val request = buildPlayQueueRequest(item, items)
@@ -714,7 +721,10 @@ private fun AppNavHost(
                     onRestoreHiddenVideos = libraryViewModel::restoreHiddenVideos,
                     missingVideoCount = missingVideoCount,
                     onClearMissingVideos = libraryViewModel::clearMissingVideos,
-                    onClearPlaybackHistory = libraryViewModel::clearAllPlaybackHistory,
+                    onClearPlaybackHistory = {
+                        libraryViewModel.clearAllPlaybackHistory()
+                        coroutineScope.launch { PlayerManager.savedQueue(context).clear() } // it says what was watched too
+                    },
                     onExportBackup = {
                         exportBackupLauncher.launch(ApturaBackupCoordinator.defaultBackupFileName())
                     },

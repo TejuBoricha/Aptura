@@ -35,6 +35,7 @@ import org.aptura.player.data.repository.MediaRepositoryImpl
 import org.aptura.player.domain.usecase.ItemStartSettings
 import org.aptura.player.domain.usecase.PlaybackDefaults
 import java.io.ByteArrayOutputStream
+import java.io.File
 
 /**
  * Thread-safe provider for the active Media3 player session and domain PlaybackController bridge.
@@ -63,6 +64,15 @@ object PlayerManager {
      */
     private var audioEnhancementInstance: AudioEnhancementController? = null
     private var effectsFollowerJob: Job? = null
+
+    private var savedQueueStore: SavedQueueStore? = null
+    private var savedQueueJob: Job? = null
+
+    /** The last queue, on disk. One for the process, so a write and a read never cross. */
+    @Synchronized
+    fun savedQueue(context: Context): SavedQueueStore = savedQueueStore
+        ?: SavedQueueStore(File(context.applicationContext.noBackupFilesDir, SavedQueueStore.FILE_NAME))
+            .also { savedQueueStore = it }
 
     val activeController: Media3PlaybackController?
         get() = controllerInstance
@@ -208,6 +218,8 @@ object PlayerManager {
             save = repository::savePlaybackPosition
         ).start(processScope)
 
+        savedQueueJob = savedQueue(appContext).follow(controller.playbackQueue, processScope)
+
         // The effects follow the player's audio session from here on, whoever is looking at the screen.
         val enhancement = AudioEnhancementController()
         audioEnhancementInstance = enhancement
@@ -269,6 +281,8 @@ object PlayerManager {
         videoDisabledForBackground = false
         progressRecorderJob?.cancel()
         progressRecorderJob = null
+        savedQueueJob?.cancel()
+        savedQueueJob = null
         privateModeJob?.cancel()
         privateModeJob = null
         isPrivateModeActive = false

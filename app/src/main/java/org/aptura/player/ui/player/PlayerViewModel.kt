@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -22,7 +23,9 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.aptura.player.core.diagnostics.ApturaErrorHandler
 import org.aptura.player.domain.model.DomainMediaItem
+import org.aptura.player.domain.model.DomainPlaybackQueue
 import org.aptura.player.domain.model.DomainPlaybackState
+import org.aptura.player.domain.model.SavedQueue
 import org.aptura.player.domain.model.PlayMode
 import org.aptura.player.domain.repository.AudioEffectsStore
 import org.aptura.player.domain.repository.MediaRepository
@@ -72,6 +75,8 @@ class PlayerViewModel(
     private val savePicture: (suspend (String, PictureAdjustmentState) -> Unit)? = settingsRepository?.let { repo ->
         { uri, picture -> repo.rememberPictureAdjustment(uri, picture) }
     },
+    /** The queue as it was when the app was last playing (launch audit ADD-02). */
+    private val loadSavedQueue: (suspend () -> SavedQueue?)? = null,
     /**
      * Whether this view model releases [audioEnhancementController] when it is cleared. `true` (the default) for one it
      * created itself. `false` when the controller is lent by [org.aptura.player.data.playback.PlayerManager], which
@@ -1011,7 +1016,47 @@ class PlayerViewModel(
         // yet: a screen opened from the notification after the task was swiped away starts empty, one step behind a
         // player that is playing on (audit FUNC-05).
         if (playbackController.playbackQueue.value.currentItem != null) return
-        loadAndPlay(videoUri)
+        if (loadSavedQueue == null) {
+            loadAndPlay(videoUri)
+            return
+        }
+        viewModelScope.launch(dispatcher + errorHandler) {
+            // The key names the video the queue was started with, which may not be the one that was playing last.
+            val saved = savedQueue()?.takeIf { (_, uris) -> videoUri in uris }?.first
+            // Something else may have been opened while the file was read.
+            if (_uiState.value.videoUri.isNotEmpty() || playbackController.playbackQueue.value.currentItem != null) return@launch
+            if (saved != null) startQueue(saved.items, saved.currentIndex) else loadAndPlay(videoUri)
+        }
+    }
+
+    /**
+     * "Continue watching": the queue the person left comes back with the video, when it is the one that was playing last.
+     * Any other video starts [items], as a tap in the library does.
+     */
+    fun resumeQueue(items: List<DomainMediaItem>, startIndex: Int) {
+        val target = items.getOrNull(startIndex)
+        val playing = playbackController.playbackQueue.value
+        if (loadSavedQueue == null || target == null || playing.currentItem != null) {
+            // The player still has its queue, so the saved copy is not needed and could be a moment old.
+            val same = target != null && playing.currentItem?.uri == target.uri
+            if (same) playQueue(playing.items, playing.currentIndex) else playQueue(items, startIndex)
+            return
+        }
+        // Named at once, so the player screen that opens next finds its video taken care of (see openRouteVideo).
+        _uiState.update { it.copy(videoUri = target.uri) }
+        viewModelScope.launch(dispatcher + errorHandler) {
+            val saved = savedQueue()?.first
+            if (saved?.currentItem?.uri == target.uri) playQueue(saved.items, saved.currentIndex) else playQueue(items, startIndex)
+        }
+    }
+
+    /** The saved queue with today's rows, without the videos that are gone or hidden since, and its addresses as saved. */
+    private suspend fun savedQueue(): Pair<DomainPlaybackQueue, List<String>>? {
+        val saved = loadSavedQueue?.invoke() ?: return null
+        val library = mediaRepository.getAllVideos().first().filterNot { it.isMissing }.associateBy { it.uri }
+        val items = saved.uris.mapNotNull { library[it] }
+        val index = items.indexOfFirst { it.uri == saved.currentUri }
+        return if (index < 0) null else DomainPlaybackQueue(items, index) to saved.uris
     }
 
     fun togglePlayPause() {
