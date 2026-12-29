@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.test.resetMain
@@ -180,6 +181,16 @@ class MediaLibraryViewModelTest {
         playbackPositionMs = 125000L,
         isCompleted = true
     )
+
+    /** For a test that steps the clock itself: the view model's own scope then runs on the test's dispatcher too. */
+    private fun withTestMain(body: suspend TestScope.() -> Unit) {
+        Dispatchers.setMain(testDispatcher)
+        try {
+            runTest(testDispatcher, testBody = body)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
 
     /** Regression (audit P0-09): the spinner used to flip back to false the instant the scan was merely enqueued. */
     @Test
@@ -813,6 +824,25 @@ class MediaLibraryViewModelTest {
         assertEquals("the most recently played is first", "Show.S01E15", rail.first().title)
     }
 
+    /** Launch audit IMP-09: with the player on screen, a progress save must not make the library read every video. */
+    @Test
+    fun theLibrary_isNotReadWhileNoScreenShowsIt() = withTestMain {
+        val repo = FakeMediaRepository()
+        repo.videosFlow.value = listOf(episode(1))
+        val viewModel = MediaLibraryViewModel(repo, testDispatcher, testDispatcher, searchDebounceMs = 0L)
+        runCurrent()
+        assertEquals("nothing shows the library yet", 0, repo.videosFlow.subscriptionCount.value)
+
+        val libraryOnScreen = backgroundScope.launch { viewModel.uiState.collect {} }
+        runCurrent()
+        assertEquals(1, repo.videosFlow.subscriptionCount.value)
+
+        libraryOnScreen.cancel()
+        advanceTimeBy(5_001L)
+        runCurrent()
+        assertEquals("the player covers the library", 0, repo.videosFlow.subscriptionCount.value)
+    }
+
     @Test
     fun smallProgressCheckpointUpdates_doNotTriggerLibraryReEmission() = runTest(testDispatcher) {
         val repo = FakeMediaRepository()
@@ -1010,7 +1040,7 @@ class MediaLibraryViewModelTest {
     }
 
     @Test
-    fun selectFolder_whenFolderEmptiedOrDeleted_resetsSelectedFolderToNull() = runTest(testDispatcher) {
+    fun selectFolder_whenFolderEmptiedOrDeleted_resetsSelectedFolderToNull() = withTestMain {
         val repo = FakeMediaRepository()
         val item1 = DomainMediaItem(uri = "content://1", title = "V1", folderPath = "/Movies/FolderA", durationMs = 1000L, sizeBytes = 10L, mimeType = "video/mp4")
         val item2 = DomainMediaItem(uri = "content://2", title = "V2", folderPath = "/Movies/FolderB", durationMs = 1000L, sizeBytes = 10L, mimeType = "video/mp4")
@@ -1018,6 +1048,7 @@ class MediaLibraryViewModelTest {
         repo.foldersFlow.value = listOf("/Movies/FolderA", "/Movies/FolderB")
 
         val viewModel = MediaLibraryViewModel(repo, testDispatcher, testDispatcher, searchDebounceMs = 0L)
+        backgroundScope.launch { viewModel.uiState.collect {} } // the library is on screen
         viewModel.onFolderSelected("/Movies/FolderA")
         runCurrent()
 

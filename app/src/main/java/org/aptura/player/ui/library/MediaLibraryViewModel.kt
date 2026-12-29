@@ -77,21 +77,6 @@ class MediaLibraryViewModel(
                 activity.collect { scanning -> _isRefreshing.value = scanning }
             }
         }
-        viewModelScope.launch(dispatcher + errorHandler) {
-            combine(
-                mediaRepository.getAllFolders(),
-                mediaRepository.getAllVideos(),
-                _selectedFolder
-            ) { folders, videos, selected ->
-                val availableFolders = if (folders.isNotEmpty()) folders else videos.map { it.folderPath }.distinct()
-                val hasFavorites = videos.any { it.isFavorite }
-                if (selected == FAVORITES_COLLECTION_KEY) {
-                    if (!hasFavorites) _selectedFolder.value = null
-                } else if (availableFolders.isNotEmpty() && selected != null && selected !in availableFolders) {
-                    _selectedFolder.value = null
-                }
-            }.collect()
-        }
     }
     private data class AccessFlags(
         val isPermissionDenied: Boolean = false,
@@ -134,6 +119,8 @@ class MediaLibraryViewModel(
         )
     }
 
+    // Collected only while a screen shows the library (see [uiState]): the player saves progress every few seconds, and
+    // each save makes Room read every video again for whoever is listening (launch audit IMP-09).
     private val libraryContent: kotlinx.coroutines.flow.Flow<MediaLibraryUiState> = combine(
         mediaRepository.getAllVideos().distinctUntilChanged { old, new ->
             if (old.size != new.size) return@distinctUntilChanged false
