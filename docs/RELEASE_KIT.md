@@ -8,7 +8,7 @@ This document contains production-ready metadata, store copy, privacy declaratio
 
 ### App Details
 - **App Name:** `Aptura Video Player` *(20 / 30 characters)*
-- **Short and full description, and the release notes:** the text lives in `distribution/play-store/metadata/` (`short_description.txt`, `full_description.txt`, `release_notes_v1.0.0.txt`). It is not copied here, because two copies drifted apart and the older one made claims the app does not meet (audit finding SHIP-01). Check every claim against the code before editing it.
+- **Short and full description, and the release notes:** the text lives in `distribution/play-store/metadata/` (`short_description.txt`, `full_description.txt`, `release_notes_v1.0.0.txt`, and `release_notes_v1.0.0_build4.txt` for the closed-test update with version code 4). It is not copied here, because two copies drifted apart and the older one made claims the app does not meet (audit finding SHIP-01). Check every claim against the code before editing it.
 - **Category:** Video Players & Editors
 - **Content Rating:** Everyone (PEGI 3, ESRB Everyone, zero objectionable content, zero online interaction)
 - **Default Language:** English (United States) (`en-US`)
