@@ -208,6 +208,56 @@ internal sealed interface LibraryActiveModal {
     ) : LibraryActiveModal
     data object ViewOptions : LibraryActiveModal
     data object FolderBrowser : LibraryActiveModal
+
+    /** What it takes to open this dialog again: its name, then its videos. Empty when that is too much to save. */
+    fun toSaved(): List<String> = when (this) {
+        is Details -> listOf("details", item.uri)
+        is Rename -> listOf("rename", item.uri)
+        is Hide -> listOf("hide", item.uri)
+        is Delete -> listOf("delete", item.uri)
+        is RemoveMissing -> listOf("removeMissing", item.uri)
+        is MoreFileActions -> listOf("moreFileActions", item.uri)
+        is DeleteSelection -> listOf("deleteSelection") + items.map { it.uri }
+        is HideSelection -> listOf("hideSelection") + items.map { it.uri }
+        is MoveToFolder -> listOf(
+            when {
+                !fromClipboard -> if (isMove) "move" else "copy"
+                else -> if (isMove) "moveClipboard" else "copyClipboard"
+            }
+        ) + uris
+        ViewOptions -> listOf("viewOptions")
+        FolderBrowser -> listOf("folderBrowser")
+    }.takeIf { it.size <= MAX_SAVED }.orEmpty()
+
+    companion object {
+        /** Android limits what a screen may save; a dialog about more videos than this is not brought back. */
+        private const val MAX_SAVED = 200
+
+        /** @return null when a video of the dialog is not in [videos]: a question about it would be about something else. */
+        fun fromSaved(saved: List<String>, videos: Map<String, DomainMediaItem>): LibraryActiveModal? {
+            val uris = saved.drop(1)
+            val items = uris.mapNotNull { videos[it] }
+            if (items.size != uris.size) return null
+            val item = items.firstOrNull()
+            return when (saved.firstOrNull()) {
+                "details" -> item?.let(::Details)
+                "rename" -> item?.let(::Rename)
+                "hide" -> item?.let(::Hide)
+                "delete" -> item?.let(::Delete)
+                "removeMissing" -> item?.let(::RemoveMissing)
+                "moreFileActions" -> item?.let(::MoreFileActions)
+                "deleteSelection" -> DeleteSelection(items)
+                "hideSelection" -> HideSelection(items)
+                "move" -> MoveToFolder(uris)
+                "copy" -> MoveToFolder(uris, isMove = false)
+                "moveClipboard" -> MoveToFolder(uris, fromClipboard = true)
+                "copyClipboard" -> MoveToFolder(uris, fromClipboard = true, isMove = false)
+                "viewOptions" -> ViewOptions
+                "folderBrowser" -> FolderBrowser
+                else -> null
+            }
+        }
+    }
 }
 
 internal data class LibraryUndoPrompt(
@@ -457,6 +507,20 @@ private fun MediaLibraryContentView(
     var swipeHint by remember { mutableStateOf<FolderSwipeHint?>(null) }
     var selectionActionsExpanded by remember { mutableStateOf(false) }
     var activeModal by remember { mutableStateOf<LibraryActiveModal?>(null) }
+    // The open dialog, for when Android recreates the screen (launch audit BUG-15). It is saved by name and videos, and
+    // opened again once the library has loaded, so that it shows the videos as they are then.
+    var savedModal by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    var modalToReopen by remember { mutableStateOf(savedModal) }
+    LaunchedEffect(state.videos, modalToReopen) {
+        if (modalToReopen.isEmpty()) return@LaunchedEffect
+        val reopened = LibraryActiveModal.fromSaved(modalToReopen, state.videos.associate { it.uri to it.rawItem })
+        if (reopened == null && state.videos.isEmpty()) return@LaunchedEffect // still loading
+        if (activeModal == null) activeModal = reopened
+        modalToReopen = emptyList()
+    }
+    LaunchedEffect(activeModal, modalToReopen) {
+        if (modalToReopen.isEmpty()) savedModal = activeModal?.toSaved().orEmpty()
+    }
     var selectedUris by rememberSaveable { mutableStateOf(emptySet<String>()) }
     var clipboardUris by rememberSaveable { mutableStateOf(emptyList<String>()) }
     var clipboardIsCut by rememberSaveable { mutableStateOf(false) }

@@ -823,6 +823,63 @@ class MediaLibraryScreenUiTest {
         assertTrue("an unread result stays", waitUntilTrue { isShown("Originals kept") })
     }
 
+    /** Launch audit BUG-15: a rotation closed whatever dialog was open. */
+    @Test
+    fun anOpenDialog_isStillOpenAfterTheScreenIsRecreated() {
+        val restoration = StateRestorationTester(composeTestRule)
+        restoration.setContent {
+            ApturaTheme {
+                MediaLibraryScreen(
+                    uiState = MediaLibraryUiState.Success(
+                        videos = sampleUiVideos,
+                        folders = listOf("Movies"),
+                        selectedFolder = null,
+                        searchQuery = "",
+                        sortOrder = LibrarySortOrder.DATE_ADDED_DESC
+                    ),
+                    onVideoClick = { _, _ -> },
+                    onSearchQueryChanged = {},
+                    onFolderSelected = {},
+                    onSortOrderChanged = {},
+                    onRefresh = {}
+                )
+            }
+        }
+        composeTestRule.onNodeWithContentDescription("View options").performClick()
+        composeTestRule.waitForIdle()
+        assertTrue(isShown("Sort by", ignoreCase = true))
+
+        restoration.emulateSavedInstanceStateRestore()
+        assertTrue("the sheet is open again", waitUntilTrue { isShown("Sort by", ignoreCase = true) })
+    }
+
+    @Test
+    fun everyDialog_comesBackFromWhatWasSaved_unlessOneOfItsVideosIsGone() {
+        val videos = sampleVideos.associateBy { it.uri }
+        val first = sampleVideos.first()
+        val all = listOf(
+            LibraryActiveModal.Details(first),
+            LibraryActiveModal.Rename(first),
+            LibraryActiveModal.Hide(first),
+            LibraryActiveModal.Delete(first),
+            LibraryActiveModal.RemoveMissing(first),
+            LibraryActiveModal.MoreFileActions(first),
+            LibraryActiveModal.DeleteSelection(sampleVideos),
+            LibraryActiveModal.HideSelection(sampleVideos),
+            LibraryActiveModal.MoveToFolder(listOf(first.uri)),
+            LibraryActiveModal.MoveToFolder(listOf(first.uri), isMove = false),
+            LibraryActiveModal.MoveToFolder(listOf(first.uri), fromClipboard = true),
+            LibraryActiveModal.MoveToFolder(listOf(first.uri), fromClipboard = true, isMove = false),
+            LibraryActiveModal.ViewOptions,
+            LibraryActiveModal.FolderBrowser
+        )
+
+        for (modal in all) assertEquals(modal, LibraryActiveModal.fromSaved(modal.toSaved(), videos))
+
+        val deleteAll = LibraryActiveModal.DeleteSelection(sampleVideos).toSaved()
+        assertEquals("never ask about fewer videos than before", null, LibraryActiveModal.fromSaved(deleteAll, videos - first.uri))
+    }
+
     /** The person already agreed: a screen recreated during the deletion finishes the move and does not ask again. */
     @Test
     fun moveDeletion_underWayWhenTheScreenIsRecreated_stillFinishesTheMove() {
@@ -885,8 +942,8 @@ class MediaLibraryScreenUiTest {
         assertTrue("the question is not asked twice", !isShown("Remove original from device?"))
     }
 
-    private fun isShown(text: String): Boolean =
-        composeTestRule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+    private fun isShown(text: String, ignoreCase: Boolean = false): Boolean =
+        composeTestRule.onAllNodesWithText(text, ignoreCase = ignoreCase).fetchSemanticsNodes().isNotEmpty()
 
     private fun waitUntilTrue(condition: () -> Boolean): Boolean {
         val deadline = System.currentTimeMillis() + 10_000

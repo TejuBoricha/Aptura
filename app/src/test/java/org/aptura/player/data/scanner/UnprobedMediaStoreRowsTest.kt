@@ -1,6 +1,8 @@
 package org.aptura.player.data.scanner
 
 import android.content.Context
+import android.media.MediaMetadataRetriever
+import androidx.core.net.toUri
 import androidx.test.core.app.ApplicationProvider
 import org.aptura.player.data.database.MediaItemEntity
 import org.junit.Assert.assertEquals
@@ -10,6 +12,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowMediaMetadataRetriever
+import org.robolectric.shadows.util.DataSource
 
 /**
  * Regression for audit P1-14 (remainder): MediaStoreScanner filtered `DURATION > 0`, so files the
@@ -69,6 +73,23 @@ class UnprobedMediaStoreRowsTest {
         // Optimistically carry the duration when the file size is the same, otherwise probe (which
         // fails under Robolectric, so the value stays 0 rather than being wrongly reused).
         assertEquals(0L, resolved.first().durationMs)
+    }
+
+    /** Launch audit BUG-15: a replaced file showed 0:00 until the scan after the one that found it. */
+    @Test
+    fun resolveMissingDurations_measuresAReplacedFileAtOnce() {
+        val uri = "content://media/external/video/media/7"
+        ShadowMediaMetadataRetriever.addMetadata(
+            DataSource.toDataSource(context, uri.toUri()),
+            MediaMetadataRetriever.METADATA_KEY_DURATION,
+            "90000"
+        )
+        val replaced = item(uri, durationMs = 45_000L, sizeBytes = 1_000_000L)
+        val rescanned = item(uri, durationMs = 0L, sizeBytes = 9_999_999L)
+
+        val resolved = MediaScanWorker.resolveMissingDurations(context, listOf(rescanned), mapOf(uri to replaced))
+
+        assertEquals(90_000L, resolved.first().durationMs)
     }
 
     @Test
