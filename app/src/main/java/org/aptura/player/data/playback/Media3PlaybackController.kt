@@ -16,6 +16,8 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.SeekParameters
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.source.ShuffleOrder.DefaultShuffleOrder
+import org.aptura.player.core.diagnostics.ApturaErrorHandler
+import org.aptura.player.domain.model.TrackLanguages
 import org.aptura.player.domain.model.PlaybackStatsInfo
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -94,6 +96,8 @@ class Media3PlaybackController(
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     /** Reads how a video starts (its own settings and resume position) from the library; null leaves that to the caller. */
     private val itemSettings: (suspend (item: DomainMediaItem) -> ItemStartSettings)? = null,
+    /** Keeps the languages the person chose while [item] played, for the other videos in its folder. */
+    private val saveLanguages: (suspend (item: DomainMediaItem, languages: TrackLanguages) -> Unit)? = null,
     /** Monotonic clock for the sleep timer's deadline. */
     elapsedRealtime: () -> Long = { android.os.SystemClock.elapsedRealtime() }
 ) : PlaybackController {
@@ -895,10 +899,42 @@ class Media3PlaybackController(
     }
 
     private suspend fun applySpeedAndSync(settings: ItemStartSettings) {
+        applyLanguages(settings.languages)
         setPlaybackSpeed(settings.speed)
         setAudioDelay(settings.audioDelayMs)
         setSubtitleDelay(settings.subtitleDelayMs)
     }
+
+    /** The languages the player prefers now, and what it preferred for subtitles before any choice (Android's captions). */
+    private var languages = TrackLanguages()
+    private var systemTextLanguages: List<String>? = null
+
+    /** Asks the player to pick tracks in these languages when the file has them; otherwise it picks as it always did. */
+    private fun applyLanguages(wanted: TrackLanguages) {
+        if (wanted == languages) return
+        val params = try { player.trackSelectionParameters } catch (_: Throwable) { null } ?: return
+        val systemLanguages = systemTextLanguages ?: params.preferredTextLanguages.toList().also { systemTextLanguages = it }
+        val textLanguages = wanted.subtitles?.let { listOf(it) } ?: systemLanguages
+        val builder = params.buildUpon()
+            .setPreferredAudioLanguage(wanted.audio)
+            .setPreferredTextLanguages(*textLanguages.toTypedArray())
+        // Subtitles may be off because of a video in another folder.
+        if (wanted.subtitles != null) builder.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+        player.trackSelectionParameters = builder.build()
+        languages = wanted
+    }
+
+    /** Called after a choice by hand: the videos that follow in this folder get the same languages. */
+    private fun rememberLanguages(chosen: TrackLanguages) {
+        if (chosen == languages) return
+        applyLanguages(chosen)
+        val save = saveLanguages ?: return
+        val item = queueItems.getOrNull(player.currentMediaItemIndex) ?: return
+        scope.launch(ioDispatcher + ApturaErrorHandler.create("track_languages")) { save(item, chosen) }
+    }
+
+    /** A code worth remembering, or null for a track that does not say its language. */
+    private fun knownLanguage(code: String?): String? = code?.takeUnless { it.isBlank() || it.equals("und", ignoreCase = true) }
 
     private fun registerExternalLabels(subs: List<DomainExternalSubtitle>) {
         subs.forEach { externalSubtitleLabels.add(it.label) }
@@ -1352,9 +1388,27 @@ class Media3PlaybackController(
 
     override suspend fun selectAudioTrack(index: Int?) {
         applyAudioTrackSelection(index)
+        val selection = _trackSelection.value
+        if (index == null) {
+            rememberLanguages(languages.copy(audio = null))
+        } else if (selection.selectedAudioTrackIndex == index) {
+            knownLanguage(selection.availableAudioTracks.firstOrNull { it.index == index }?.language)
+                ?.let { rememberLanguages(languages.copy(audio = it)) }
+        }
     }
 
     override suspend fun selectSubtitleTrack(index: Int?) {
+        applySubtitleTrackSelection(index)
+        val selection = _trackSelection.value
+        if (index == null) {
+            rememberLanguages(languages.copy(subtitles = null))
+        } else if (selection.selectedSubtitleTrackIndex == index) {
+            knownLanguage(selection.availableSubtitleTracks.firstOrNull { it.index == index }?.language)
+                ?.let { rememberLanguages(languages.copy(subtitles = it)) }
+        }
+    }
+
+    private fun applySubtitleTrackSelection(index: Int?) {
         val params = try { player.trackSelectionParameters } catch (_: Throwable) { null }
         if (index == null) {
             params?.let {

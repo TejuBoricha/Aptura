@@ -6,6 +6,7 @@ import app.cash.turbine.test
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import org.aptura.player.domain.model.TrackLanguages
 import org.aptura.player.domain.model.PlayMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -213,6 +214,21 @@ class ApturaSettingsRepositoryTest {
         assertTrue(reset.doubleTapToSeekEnabled)
         assertTrue(reset.holdFor2xSpeedEnabled)
         assertTrue(reset.matchVideoOrientation)
+    }
+
+    @Test
+    fun chosenLanguages_belongToTheirFolder_andTheOldestAreForgotten() = runTest {
+        val anime = TrackLanguages(audio = "ja", subtitles = "en")
+        repository.rememberTrackLanguages("/Anime", anime)
+        assertEquals(anime, ApturaSettingsRepository(context).trackLanguages("/Anime"))
+        assertEquals(TrackLanguages(), repository.trackLanguages("/Movies"))
+
+        repeat(MAX_FOLDER_LANGUAGES) { repository.rememberTrackLanguages("/Folder $it", TrackLanguages(audio = "hi")) }
+        assertEquals("the oldest makes room", TrackLanguages(), repository.trackLanguages("/Anime"))
+        assertEquals("hi", repository.trackLanguages("/Folder 0").audio)
+
+        repository.rememberTrackLanguages("/Folder 0", TrackLanguages())
+        assertEquals(TrackLanguages(), repository.trackLanguages("/Folder 0"))
     }
 
     @Test
