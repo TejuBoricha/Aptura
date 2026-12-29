@@ -111,13 +111,10 @@ class MediaScanWorker(
                         return@map item
                     }
                     val existing = existingByUri[item.uri]
-                    if (existing != null && existing.durationMs > 0L) {
-                        // Same size = unchanged file: carry the previously measured duration forward.
-                        return@map if (existing.sizeBytes == item.sizeBytes) {
-                            item.copy(durationMs = existing.durationMs)
-                        } else {
-                            item // Replaced content: probe below instead of trusting the stale value.
-                        }
+                    // Same size = unchanged file: carry the previously measured duration forward. A replaced file is
+                    // measured below, or it would show no length until the scan after this one (launch audit BUG-15).
+                    if (existing != null && existing.durationMs > 0L && existing.sizeBytes == item.sizeBytes) {
+                        return@map item.copy(durationMs = existing.durationMs)
                     }
                     if (retriever == null) {
                         retriever = android.media.MediaMetadataRetriever()
