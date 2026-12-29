@@ -36,8 +36,11 @@ exceptions:
     active: false
   SwallowedException:
     active: false
+  # Catching everything also hides memory and coding errors, and nothing reports a crash here (launch audit IMP-12).
+  # baseline.xml lists the places that did so on 2026-12-29. Remove lines from it, never add any.
   TooGenericExceptionCaught:
-    active: false
+    active: true
+    allowedExceptionNameRegex: "^$" # "_" is not an excuse
 
 naming:
   active: true
