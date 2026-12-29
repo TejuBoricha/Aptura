@@ -207,6 +207,24 @@ class PlayerBrightnessControlTest {
         assertEquals(emptyList<String>(), actions.map { it.label })
     }
 
+    /** Launch audit IMP-16: pulling down the notification shade, or going Home, changed the brightness. */
+    @Test
+    fun aSwipeThatStartsAtTheTopOrBottomEdge_leavesTheBrightnessAlone() {
+        seedSystemBrightness(51) // 20 %
+        render(playing())
+        val before = window()
+
+        composeRule.onRoot().performTouchInput {
+            swipe(start = Offset(width * 0.25f, height * 0.02f), end = Offset(width * 0.25f, height * 0.7f), durationMillis = 200)
+        }
+        composeRule.onRoot().performTouchInput {
+            swipe(start = Offset(width * 0.25f, height * 0.98f), end = Offset(width * 0.25f, height * 0.3f), durationMillis = 200)
+        }
+        composeRule.waitForIdle()
+
+        assertEquals(before, window(), 0.0001f)
+    }
+
     @Test
     fun theSlider_showsTheLevelASwipeLeft() {
         seedSystemBrightness(51) // 20 %

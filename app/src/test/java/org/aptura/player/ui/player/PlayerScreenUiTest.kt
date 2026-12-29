@@ -13,6 +13,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertTouchHeightIsEqualTo
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.longClick
 import org.aptura.player.domain.model.Chapter
@@ -523,6 +527,12 @@ class PlayerScreenUiTest {
 
         composeTestRule.onNodeWithTag("CurrentChapterChip").assertExists()
         composeTestRule.onNodeWithText("The Climax").assertExists()
+
+        // Side by side, so each needs its full touch area (launch audit IMP-06).
+        for (tag in listOf("PreviousChapterButton", "NextChapterButton")) {
+            composeTestRule.onNodeWithTag(tag).assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
+        }
+        composeTestRule.onNodeWithTag("CurrentChapterChip").assertTouchHeightIsEqualTo(48.dp)
 
         composeTestRule.onNodeWithTag("NextChapterButton").assertExists()
         composeTestRule.onNodeWithTag("NextChapterButton").performClick()
