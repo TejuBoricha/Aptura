@@ -1099,6 +1099,14 @@ class Media3PlaybackController(
         exo.setShuffleOrder(DefaultShuffleOrder(order.toIntArray(), System.nanoTime()))
     }
 
+    /**
+     * An edit can move the playing video to another index without a transition. Unless that is followed, the next
+     * repeat of the same video looks like a new one and its speed and sync are reset (launch audit BUG-06).
+     */
+    private fun followCurrentIndex() {
+        if (player.currentMediaItem?.mediaId == currentMediaId) currentQueueIndex = player.currentMediaItemIndex
+    }
+
     override suspend fun removeFromQueue(index: Int) {
         if (index !in queueItems.indices) return
         queueItems.removeAt(index)
@@ -1112,6 +1120,7 @@ class Media3PlaybackController(
             _playbackState.value = DomainPlaybackState.Idle
             return
         }
+        followCurrentIndex()
         publishQueue()
     }
 
@@ -1119,6 +1128,7 @@ class Media3PlaybackController(
         if (fromIndex !in queueItems.indices || toIndex !in queueItems.indices || fromIndex == toIndex) return
         queueItems.add(toIndex, queueItems.removeAt(fromIndex))
         player.moveMediaItem(fromIndex, toIndex)
+        followCurrentIndex()
         publishQueue()
     }
 
@@ -1140,6 +1150,7 @@ class Media3PlaybackController(
         if (current > 0) player.removeMediaItems(0, current)
         queueItems.clear()
         queueItems.add(keep)
+        followCurrentIndex()
         publishQueue()
     }
 
@@ -1158,6 +1169,7 @@ class Media3PlaybackController(
             val afterMedia = afterCurrent.map { buildMediaItem(it, sidecarsByUri[it.uri].orEmpty(), null) }
             player.addMediaItems(afterMedia)
         }
+        followCurrentIndex()
         publishQueue()
         prefetchNeighbours()
     }

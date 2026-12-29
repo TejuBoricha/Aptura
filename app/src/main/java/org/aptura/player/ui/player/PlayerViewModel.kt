@@ -2027,8 +2027,9 @@ class PlayerViewModel(
         // to park at the end of every video so this screen's Up Next countdown could run, and nothing is left to run it,
         // so it would stop at the end of the first video. Let it carry on to the next one by itself (audit FUNC-05,
         // interim step). The sleep timer's own "end of this video" stop is a separate flag and stays in force, and the
-        // next screen tells the player again from the settings.
-        persistScope.launch { playbackController.setPauseAtEndOfItems(false) }
+        // next screen tells the player again from the settings. With "Up next" off the player must go on parking, or it
+        // would play videos nobody asked for (launch audit BUG-05).
+        if (autoAdvanceCountdownSeconds >= 0) persistScope.launch { playbackController.setPauseAtEndOfItems(false) }
         bookmarksJob?.cancel()
         flushPendingSyncEdits()
         persistCurrentPosition()
