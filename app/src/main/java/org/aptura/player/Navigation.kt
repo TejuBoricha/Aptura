@@ -65,6 +65,7 @@ import org.aptura.player.ui.library.MediaLibraryScreen
 import org.aptura.player.ui.library.MediaLibraryUiState
 import org.aptura.player.ui.library.MediaLibraryViewModel
 import org.aptura.player.ui.library.buildPlayQueueRequest
+import org.aptura.player.ui.library.showMainThreadToast
 import org.aptura.player.ui.onboarding.OnboardingScreen
 import org.aptura.player.ui.player.PlayerScreen
 import org.aptura.player.ui.player.PlayerViewModel
@@ -626,14 +627,14 @@ private fun AppNavHost(
                                     val stream = context.contentResolver.openOutputStream(uri, "wt")
                                     ApturaBackupCoordinator.exportToStream(stream, settings, mediaItems, bookmarks)
                                 }
-                                Toast.makeText(context, "Backup exported successfully", Toast.LENGTH_SHORT).show()
+                                showMainThreadToast(context, "Backup exported successfully", Toast.LENGTH_SHORT)
                             } catch (e: Exception) {
                                 ApturaDiagnostics.logEvent(
                                     code = EventCode.EV_006,
                                     payload = mapOf("action" to "exportBackup", "error" to e.javaClass.simpleName)
                                 )
 
-                                Toast.makeText(context, "Export failed", Toast.LENGTH_LONG).show()
+                                showMainThreadToast(context, "Export failed", Toast.LENGTH_LONG)
                             }
                         }
                     }
@@ -646,7 +647,7 @@ private fun AppNavHost(
                         code = EventCode.EV_006,
                         payload = mapOf("action" to "restoreBackup", "error" to e.javaClass.simpleName)
                     )
-                    Toast.makeText(context, restoreFailureText(e), Toast.LENGTH_LONG).show()
+                    showMainThreadToast(context, restoreFailureText(e), Toast.LENGTH_LONG)
                 }
 
                 val restoreBackupContract = remember { ActivityResultContracts.OpenDocument() }
@@ -680,7 +681,7 @@ private fun AppNavHost(
                                 try {
                                     val summary = ApturaBackupCoordinator.restore(backup, settingsRepository, database)
                                     if (summary.videosWaiting > 0) MediaScanScheduler.scheduleImmediateScan(context)
-                                    Toast.makeText(context, restoreSummaryText(summary), Toast.LENGTH_LONG).show()
+                                    showMainThreadToast(context, restoreSummaryText(summary), Toast.LENGTH_LONG)
                                 } catch (e: CancellationException) {
                                     throw e
                                 } catch (e: Exception) {
