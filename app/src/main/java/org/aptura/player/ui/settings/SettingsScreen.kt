@@ -387,7 +387,7 @@ fun SettingsScreen(
             onDismissRequest = { activeDialog = null },
             icon = Icons.Default.Security,
             title = "Privacy Policy",
-            message = "Aptura is an offline video player built on zero-knowledge and zero-telemetry principles:\n\n" +
+            message = "Aptura is an offline video player that keeps everything on your phone and collects nothing:\n\n" +
                 "• No Network Permission: Aptura does not request android.permission.INTERNET and cannot open any network connection.\n\n" +
                 "• 100% On-Device: Your files, playback progress, bookmarks, and settings never leave your device.\n\n" +
                 "• Zero Tracking: No analytics, crash reporting, advertising SDKs, or accounts.\n\n" +

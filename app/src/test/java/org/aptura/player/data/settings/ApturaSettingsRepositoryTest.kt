@@ -6,6 +6,7 @@ import app.cash.turbine.test
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import org.aptura.player.domain.model.PlayMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -212,6 +213,15 @@ class ApturaSettingsRepositoryTest {
         assertTrue(reset.doubleTapToSeekEnabled)
         assertTrue(reset.holdFor2xSpeedEnabled)
         assertTrue(reset.matchVideoOrientation)
+    }
+
+    @Test
+    fun playMode_isRemembered_exceptRepeatThisVideo() = runTest {
+        repository.updatePlayMode(PlayMode.REPEAT_ALL)
+        assertEquals(PlayMode.REPEAT_ALL, repository.settingsFlow.first().playMode)
+
+        repository.updatePlayMode(PlayMode.REPEAT_ONE)
+        assertEquals("a loop is about one video", PlayMode.REPEAT_ALL, repository.settingsFlow.first().playMode)
     }
 
     @Test

@@ -19,6 +19,7 @@ import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.extractor.DefaultExtractorsFactory
 import androidx.media3.extractor.ts.TsExtractor
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -27,6 +28,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.withContext
+import org.aptura.player.domain.model.PlayMode
 import org.aptura.player.data.database.ApturaDatabase
 import org.aptura.player.data.repository.AndroidSidecarSubtitleResolver
 import org.aptura.player.data.repository.MediaRepositoryImpl
@@ -182,6 +184,14 @@ object PlayerManager {
             }
         )
         controllerInstance = controller
+
+        processScope.launch {
+            val savedMode = settingsRepo.settingsFlow.first().playMode
+            // On the main thread, like every call to the player, and only while this player is still the current one.
+            withContext(Dispatchers.Main) {
+                if (savedMode != PlayMode.NORMAL && controllerInstance === controller) controller.setPlayMode(savedMode)
+            }
+        }
 
         // The screen's view model also saves progress, but it dies with the screen. This one lives with the player, so
         // the sound that goes on after the task is swiped away still has its position kept.

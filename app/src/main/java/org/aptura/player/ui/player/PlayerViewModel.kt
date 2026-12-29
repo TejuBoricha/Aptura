@@ -62,6 +62,9 @@ class PlayerViewModel(
     private val saveDefaultAudioDelay: (suspend (Long) -> Unit)? = settingsRepository?.let { repo ->
         { delayMs -> repo.updateDefaultAudioDelayMs(delayMs) }
     },
+    private val savePlayMode: (suspend (PlayMode) -> Unit)? = settingsRepository?.let { repo ->
+        { mode -> repo.updatePlayMode(mode) }
+    },
     /**
      * Whether this view model releases [audioEnhancementController] when it is cleared. `true` (the default) for one it
      * created itself. `false` when the controller is lent by [org.aptura.player.data.playback.PlayerManager], which
@@ -894,6 +897,7 @@ class PlayerViewModel(
         viewModelScope.launch(dispatcher + errorHandler) {
             playbackController.setPlayMode(mode)
             _uiState.update { it.copy(playMode = mode) }
+            savePlayMode?.invoke(mode)
             scheduleAutoHide()
         }
     }
@@ -1339,6 +1343,7 @@ class PlayerViewModel(
                 }
             )
             scheduleAutoHide()
+            savePlayMode?.invoke(nextMode)
         }
     }
 

@@ -2,6 +2,10 @@
 
 package org.aptura.player.data.playback
 
+import org.aptura.player.domain.model.PlayMode
+import org.aptura.player.data.settings.ApturaSettingsRepository
+import kotlinx.coroutines.runBlocking
+import android.os.Looper
 import android.app.Application
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.test.core.app.ApplicationProvider
@@ -98,5 +102,23 @@ class PlaybackServiceLifecycleTest {
 
         assertTrue("the player of a user who left was never released", player.isReleased)
         assertNull(PlayerManager.activeController)
+    }
+
+    /** Launch audit ADD-05. */
+    @Test
+    fun aNewPlayer_startsWithTheRememberedPlayOrder() = runBlocking {
+        ApturaSettingsRepository(app).updatePlayMode(PlayMode.REPEAT_ALL)
+        try {
+            val controller = PlayerManager.getOrCreate(app)
+
+            val deadline = System.nanoTime() + 5_000_000_000L
+            while (controller.playbackQueue.value.playMode != PlayMode.REPEAT_ALL && System.nanoTime() < deadline) {
+                shadowOf(Looper.getMainLooper()).idle()
+                Thread.sleep(10)
+            }
+            assertEquals(PlayMode.REPEAT_ALL, controller.playbackQueue.value.playMode)
+        } finally {
+            ApturaSettingsRepository(app).updatePlayMode(PlayMode.NORMAL)
+        }
     }
 }
