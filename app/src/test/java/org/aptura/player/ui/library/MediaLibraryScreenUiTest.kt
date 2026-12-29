@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -34,6 +35,8 @@ import androidx.work.testing.WorkManagerTestInitHelper
 import org.aptura.player.core.media.DeleteOutcome
 import org.aptura.player.data.transfer.MediaTransferJob
 import org.aptura.player.data.transfer.MediaTransferJournal
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -766,6 +769,134 @@ class MediaLibraryScreenUiTest {
         assertEquals("onVideoMovedAway was called for the original video", listOf(targetUri), movedAwayCalls)
         assertTrue("onVideoDeleted was NEVER called during move cleanup", deletedCalls.isEmpty())
         MediaTransferJournal.clear(context)
+    }
+
+    /** Launch audit BUG-02: dark mode, a font change or a restart must not lose the question that ends a move. */
+    @Test
+    fun moveQuestion_comesBackWhenTheScreenIsRecreated_andFreesTheNextTransfer() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        try {
+            WorkManagerTestInitHelper.initializeTestWorkManager(context)
+        } catch (_: IllegalStateException) {}
+        MediaTransferJournal.clear(context)
+        MediaTransferJournal.write(
+            context,
+            MediaTransferJob(
+                id = "test-job-recreated",
+                sources = listOf("content://media/1"),
+                destination = "SAF/SDCard",
+                isMove = true,
+                fromClipboard = false,
+                copiedUris = listOf("content://media/1"),
+                copyFinished = true
+            )
+        )
+        val restoration = StateRestorationTester(composeTestRule)
+        restoration.setContent {
+            ApturaTheme {
+                MediaLibraryScreen(
+                    uiState = MediaLibraryUiState.Success(
+                        videos = sampleUiVideos,
+                        folders = listOf("Movies"),
+                        selectedFolder = null,
+                        searchQuery = "",
+                        sortOrder = LibrarySortOrder.DATE_ADDED_DESC
+                    ),
+                    onVideoClick = { _, _ -> },
+                    onSearchQueryChanged = {},
+                    onFolderSelected = {},
+                    onSortOrderChanged = {},
+                    onRefresh = {}
+                )
+            }
+        }
+        assertTrue("the question is asked", waitUntilTrue { isShown("Remove original from device?") })
+
+        restoration.emulateSavedInstanceStateRestore()
+
+        assertTrue("the question is asked again", waitUntilTrue { isShown("Remove original from device?") })
+        composeTestRule.onNodeWithText("Keep original").performClick()
+        assertTrue("the transfer is over", waitUntilTrue { MediaTransferJournal.read(context) == null })
+        assertTrue("the result is shown", waitUntilTrue { isShown("Originals kept") })
+
+        restoration.emulateSavedInstanceStateRestore()
+        assertTrue("an unread result stays", waitUntilTrue { isShown("Originals kept") })
+    }
+
+    /** The person already agreed: a screen recreated during the deletion finishes the move and does not ask again. */
+    @Test
+    fun moveDeletion_underWayWhenTheScreenIsRecreated_stillFinishesTheMove() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        try {
+            WorkManagerTestInitHelper.initializeTestWorkManager(context)
+        } catch (_: IllegalStateException) {}
+        MediaTransferJournal.clear(context)
+        MediaTransferJournal.write(
+            context,
+            MediaTransferJob(
+                id = "test-job-deleting",
+                sources = listOf("content://media/1"),
+                destination = "SAF/SDCard",
+                isMove = true,
+                fromClipboard = false,
+                copiedUris = listOf("content://media/1"),
+                copyFinished = true
+            )
+        )
+        val started = CountDownLatch(1)
+        val mayFinish = CountDownLatch(1)
+        val slowDeleteEngine = object : MediaDeleteEngine {
+            override fun delete(uri: String): DeleteOutcome {
+                started.countDown()
+                mayFinish.await(20, TimeUnit.SECONDS)
+                return DeleteOutcome.Deleted
+            }
+            override fun requestBatchDeleteConsent(uris: List<String>): android.content.IntentSender? = null
+        }
+        val restoration = StateRestorationTester(composeTestRule)
+        restoration.setContent {
+            ApturaTheme {
+                CompositionLocalProvider(LocalMediaDeleteEngine provides slowDeleteEngine) {
+                    MediaLibraryScreen(
+                        uiState = MediaLibraryUiState.Success(
+                            videos = sampleUiVideos,
+                            folders = listOf("Movies"),
+                            selectedFolder = null,
+                            searchQuery = "",
+                            sortOrder = LibrarySortOrder.DATE_ADDED_DESC
+                        ),
+                        onVideoClick = { _, _ -> },
+                        onSearchQueryChanged = {},
+                        onFolderSelected = {},
+                        onSortOrderChanged = {},
+                        onRefresh = {}
+                    )
+                }
+            }
+        }
+        assertTrue("the question is asked", waitUntilTrue { isShown("Remove original from device?") })
+        composeTestRule.onNodeWithText("Continue").performClick()
+        assertTrue("the deletion started", waitUntilTrue { started.count == 0L })
+
+        restoration.emulateSavedInstanceStateRestore()
+        mayFinish.countDown()
+
+        assertTrue("the move finishes", waitUntilTrue { MediaTransferJournal.read(context) == null })
+        assertTrue("the question is not asked twice", !isShown("Remove original from device?"))
+    }
+
+    private fun isShown(text: String): Boolean =
+        composeTestRule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+
+    private fun waitUntilTrue(condition: () -> Boolean): Boolean {
+        val deadline = System.currentTimeMillis() + 10_000
+        while (System.currentTimeMillis() < deadline) {
+            shadowOf(Looper.getMainLooper()).idle()
+            composeTestRule.waitForIdle()
+            if (condition()) return true
+            Thread.sleep(20)
+        }
+        return false
     }
 
     @Test

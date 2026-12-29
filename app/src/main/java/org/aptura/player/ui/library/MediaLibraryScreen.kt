@@ -463,11 +463,17 @@ private fun MediaLibraryContentView(
     var transferUris by rememberSaveable { mutableStateOf(emptyList<String>()) }
     var transferIsMove by rememberSaveable { mutableStateOf(false) }
     var transferFromClipboard by rememberSaveable { mutableStateOf(false) }
-    var transferResult by remember { mutableStateOf<TransferResultMessage?>(null) }
+    var transferResult by rememberSaveable(stateSaver = TransferResultMessage.Saver) {
+        mutableStateOf<TransferResultMessage?>(null)
+    }
     var transferJob by remember { mutableStateOf<MediaTransferJob?>(null) }
     var transferWorkInfo by remember { mutableStateOf<WorkInfo?>(null) }
     var transferCancelling by remember { mutableStateOf(false) }
-    var handledTransferId by rememberSaveable { mutableStateOf<String?>(null) }
+    // Not saved on purpose. The journal keeps a transfer until the person has answered, so a recreated screen has to look
+    // at it again. When this was saved, the question below never came back and every later transfer was refused (BUG-02).
+    var handledTransferId by remember { mutableStateOf<String?>(null) }
+    // The move whose originals the person agreed to remove. Saved: they must not be asked twice.
+    var deletingOriginalsOf by rememberSaveable { mutableStateOf<String?>(null) }
     val renameFlow = rememberMediaRenameFlow { oldUri, newName, newUri, newDisplayName ->
         onRenameVideo(oldUri, newName, newUri, newDisplayName)
     }
@@ -641,6 +647,30 @@ private fun MediaLibraryContentView(
         clearTransferJournal(job.id)
     }
 
+    fun deleteOriginals(job: MediaTransferJob) {
+        val wasUnderWay = deletingOriginalsOf == job.id
+        deletingOriginalsOf = job.id
+        val titles = state.videos.associate { it.uri to it.title }
+        val onFinished: (DeleteBatchResult) -> Unit = { deletion ->
+            deletingOriginalsOf = null
+            selectedUris = emptySet()
+            forgetTransferredClipboard(deletion.deletedUris, job.fromClipboard)
+            onRefresh()
+            transferResult = moveResultMessage(
+                job = job,
+                deletedUris = deletion.deletedUris,
+                notDeletedUris = deletion.failedUris,
+                titlesByUri = titles
+            )
+            clearTransferJournal(job.id)
+        }
+        if (wasUnderWay) {
+            moveDeleteFlow.resumeOrDeleteAll(job.copiedUris, onFinished)
+        } else {
+            moveDeleteFlow.deleteAll(job.copiedUris, onFinished)
+        }
+    }
+
     fun finishTransfer(job: MediaTransferJob) {
         if (job.failure != null) {
             finishFailedTransfer(job)
@@ -650,7 +680,7 @@ private fun MediaLibraryContentView(
         if (job.isMove && job.copiedUris.isNotEmpty()) {
             // For cross-volume moves (e.g. into SAF SD card), copy succeeded. Show an educational heads-up
             // dialog before invoking Android's delete confirmation so the user understands why Android asks to delete.
-            pendingCrossVolumeMoveJob = job
+            if (deletingOriginalsOf == job.id) deleteOriginals(job) else pendingCrossVolumeMoveJob = job
             return
         }
 
@@ -1684,7 +1714,6 @@ private fun MediaLibraryContentView(
         pendingCrossVolumeMoveJob?.let { job ->
             val count = job.copiedUris.size
             val noun = if (count == 1) "video" else "videos"
-            val titles = state.videos.associate { it.uri to it.title }
             ApturaDialog(
                 onDismissRequest = {
                     pendingCrossVolumeMoveJob = null
@@ -1711,18 +1740,7 @@ private fun MediaLibraryContentView(
                 confirmLabel = "Continue",
                 onConfirm = {
                     pendingCrossVolumeMoveJob = null
-                    moveDeleteFlow.deleteAll(job.copiedUris) { deletion ->
-                        selectedUris = emptySet()
-                        forgetTransferredClipboard(deletion.deletedUris, job.fromClipboard)
-                        onRefresh()
-                        transferResult = moveResultMessage(
-                            job = job,
-                            deletedUris = deletion.deletedUris,
-                            notDeletedUris = deletion.failedUris,
-                            titlesByUri = titles
-                        )
-                        clearTransferJournal(job.id)
-                    }
+                    deleteOriginals(job)
                 },
                 dismissLabel = "Keep original",
                 onDismiss = {

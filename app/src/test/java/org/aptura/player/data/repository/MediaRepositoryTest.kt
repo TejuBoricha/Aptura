@@ -161,9 +161,8 @@ class MediaRepositoryTest {
             return items.map { list -> list.filter { it.isMissing } }
         }
 
-        override suspend fun clearMissingVideos() {
-            items.value = items.value.filter { !it.isMissing }
-        }
+        override suspend fun getRemovableMissingUris(excludedFolder: String): List<String> =
+            items.value.filter { it.isMissing && !it.isHidden && it.folderPath != excludedFolder }.map { it.uri }
 
         override suspend fun getMediaItemCount(): Int = items.value.size
 

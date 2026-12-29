@@ -223,6 +223,10 @@ fun SettingsScreen(
 
     // Reading MediaCodecList is cheap but not free; do it off the main thread and only when the report is opened.
     LaunchedEffect(activeDialog) {
+        // Built here and not on the tap, so the open dialog has its report again after the screen is recreated.
+        if (activeDialog == SettingsDialog.DIAGNOSTIC_REPORT && diagnosticMarkdown == null) {
+            diagnosticMarkdown = withContext(Dispatchers.IO) { ApturaDiagnostics.generateDiagnosticMarkdown(context) }
+        }
         if (activeDialog == SettingsDialog.CODEC_SUPPORT && codecReport == null) {
             codecReport = withContext(Dispatchers.IO) { DeviceCodecSupport.report() }
         }
@@ -245,6 +249,7 @@ fun SettingsScreen(
             title = "Diagnostic report",
             message = "Review the redacted event log before sharing. File names, video titles, and personal paths are stripped.",
             confirmLabel = "Share",
+            confirmEnabled = diagnosticMarkdown != null,
             onConfirm = {
                 activeDialog = null
                 val shareIntent = Intent(Intent.ACTION_SEND).apply {
@@ -268,17 +273,18 @@ fun SettingsScreen(
             ),
             dismissLabel = "Close"
         ) {
+            // As tall as the report: the dialog scrolls, so every line can be read before it is shared (BUG-09).
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 100.dp, max = 240.dp)
+                    .heightIn(min = 100.dp)
                     .clip(RoundedCornerShape(8.dp))
                     .background(ApturaColors.SurfaceBase)
                     .border(1.dp, ApturaColors.BorderSubtle, RoundedCornerShape(8.dp))
                     .padding(10.dp)
             ) {
                 Text(
-                    text = markdown.ifBlank { "No events logged yet." },
+                    text = diagnosticMarkdown?.ifBlank { "No events logged yet." } ?: "Preparing the report…",
                     style = ApturaTypography.bodySmall.copy(
                         fontFamily = FontFamily.Monospace,
                         fontSize = 11.sp,
@@ -884,7 +890,7 @@ fun SettingsScreen(
                             title = "Share diagnostic report",
                             subtitle = "Review and export an error log with file names and personal details removed",
                             onClick = {
-                                diagnosticMarkdown = ApturaDiagnostics.generateDiagnosticMarkdown(context)
+                                diagnosticMarkdown = null
                                 activeDialog = SettingsDialog.DIAGNOSTIC_REPORT
                             },
                             trailing = { NavigationChevron() }
@@ -1083,7 +1089,7 @@ fun SettingsScreen(
                     }
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        text = "Media3 · Jetpack Compose · Room · Coil",
+                        text = "Media3 · Jetpack Compose · Room",
                         style = ApturaTypography.labelSmall,
                         color = ApturaColors.TextLowEmphasis
                     )

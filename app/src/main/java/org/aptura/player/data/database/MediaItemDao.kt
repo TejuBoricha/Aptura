@@ -126,8 +126,12 @@ interface MediaItemDao {
     @Query("SELECT * FROM media_items WHERE isMissing = 1 AND isHidden = 0")
     fun getMissingVideos(): Flow<List<MediaItemEntity>>
 
-    @Query("DELETE FROM media_items WHERE isMissing = 1")
-    suspend fun clearMissingVideos()
+    /**
+     * The missing videos a person can see and may remove. Hidden ones are left out: they are not in the count shown,
+     * and without its row a hidden video would come back visible with its storage (launch audit BUG-03).
+     */
+    @Query("SELECT uri FROM media_items WHERE isMissing = 1 AND isHidden = 0 AND folderPath != :excludedFolder")
+    suspend fun getRemovableMissingUris(excludedFolder: String): List<String>
 
     @Query("SELECT COUNT(*) FROM media_items WHERE isHidden = 0")
     suspend fun getMediaItemCount(): Int

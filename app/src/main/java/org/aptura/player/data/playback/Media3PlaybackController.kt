@@ -577,7 +577,8 @@ class Media3PlaybackController(
                 durationMs = duration,
                 isPlaying = player.isPlaying,
                 playbackSpeed = player.playbackParameters.speed,
-                bufferedPositionMs = bufferedPosition
+                bufferedPositionMs = bufferedPosition,
+                isSeekable = player.isCurrentMediaItemSeekable
             )
             Player.STATE_ENDED -> DomainPlaybackState.Ended(duration)
             else -> DomainPlaybackState.Idle
