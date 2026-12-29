@@ -65,6 +65,13 @@ class PlayerViewModel(
     private val savePlayMode: (suspend (PlayMode) -> Unit)? = settingsRepository?.let { repo ->
         { mode -> repo.updatePlayMode(mode) }
     },
+    /** The contrast, color, rotation and mirror flip kept for a video, by its URI (launch audit ADD-05). */
+    private val loadPicture: (suspend (String) -> PictureAdjustmentState)? = settingsRepository?.let { repo ->
+        { uri -> repo.pictureAdjustment(uri) }
+    },
+    private val savePicture: (suspend (String, PictureAdjustmentState) -> Unit)? = settingsRepository?.let { repo ->
+        { uri, picture -> repo.rememberPictureAdjustment(uri, picture) }
+    },
     /**
      * Whether this view model releases [audioEnhancementController] when it is cleared. `true` (the default) for one it
      * created itself. `false` when the controller is lent by [org.aptura.player.data.playback.PlayerManager], which
@@ -178,6 +185,7 @@ class PlayerViewModel(
          * writes the row on every frame, so the player is only told once the drag has been still for this long.
          */
         const val SYNC_APPLY_DEBOUNCE_MS = 200L
+        const val PICTURE_SAVE_DELAY_MS = 400L
     }
 
     init {
@@ -633,8 +641,14 @@ class PlayerViewModel(
         // The offer belongs to the video that was playing when the timer fired.
         sleepTimer.dismissOffer()
         showSleepTimer()
+        val picture = loadPicture?.invoke(item.uri) ?: PictureAdjustmentState()
         _uiState.update {
             it.copy(
+                // Night mode is about the room, not the video, so it stays as it is.
+                pictureAdjustment = picture.copy(
+                    isNightModeEnabled = it.pictureAdjustment.isNightModeEnabled,
+                    nightModeWarmth = it.pictureAdjustment.nightModeWarmth
+                ),
                 resizeMode = restoredResizeMode,
                 resizeModeOverridden = isResizeOverridden,
                 playbackSpeed = start.speed,
@@ -1825,16 +1839,35 @@ class PlayerViewModel(
         audioEnhancementController.setLoudnessBoost(percent)
     }
 
+    private var pictureSaveJob: Job? = null
+    private var pictureSaveUri: String? = null
+
+    /** Keeps the picture for the video on screen. A drag changes it many times a second, so only where it rests is saved. */
+    private fun rememberPicture() {
+        val save = savePicture ?: return
+        val uri = _uiState.value.videoUri
+        if (uri.isBlank()) return
+        val picture = _uiState.value.pictureAdjustment
+        if (pictureSaveUri == uri) pictureSaveJob?.cancel() // a save for the video just left still goes through
+        pictureSaveUri = uri
+        pictureSaveJob = persistScope.launch {
+            delay(PICTURE_SAVE_DELAY_MS)
+            save(uri, picture)
+        }
+    }
+
     fun setContrast(contrast: Float) {
         _uiState.update {
             it.copy(pictureAdjustment = it.pictureAdjustment.copy(contrast = contrast.coerceIn(0.5f, 1.5f)))
         }
+        rememberPicture()
     }
 
     fun setSaturation(saturation: Float) {
         _uiState.update {
             it.copy(pictureAdjustment = it.pictureAdjustment.copy(saturation = saturation.coerceIn(0.0f, 2.0f)))
         }
+        rememberPicture()
     }
 
     fun setNightMode(enabled: Boolean, warmth: Float = 0.4f) {
@@ -1852,6 +1885,7 @@ class PlayerViewModel(
         _uiState.update {
             it.copy(pictureAdjustment = it.pictureAdjustment.copy(rotationDegrees = (degrees % 360 + 360) % 360))
         }
+        rememberPicture()
     }
 
     fun rotateVideo() {
@@ -1859,24 +1893,28 @@ class PlayerViewModel(
             val next = (it.pictureAdjustment.rotationDegrees + 90) % 360
             it.copy(pictureAdjustment = it.pictureAdjustment.copy(rotationDegrees = next))
         }
+        rememberPicture()
     }
 
     fun setMirrorFlip(mirrored: Boolean) {
         _uiState.update {
             it.copy(pictureAdjustment = it.pictureAdjustment.copy(isMirrored = mirrored))
         }
+        rememberPicture()
     }
 
     fun toggleMirrorFlip() {
         _uiState.update {
             it.copy(pictureAdjustment = it.pictureAdjustment.copy(isMirrored = !it.pictureAdjustment.isMirrored))
         }
+        rememberPicture()
     }
 
     fun resetPictureAdjustments() {
         _uiState.update {
             it.copy(pictureAdjustment = PictureAdjustmentState())
         }
+        rememberPicture()
     }
 
     fun setAbPointA() {

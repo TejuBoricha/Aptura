@@ -7,6 +7,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.aptura.player.domain.model.TrackLanguages
+import org.aptura.player.domain.model.PictureAdjustmentState
 import org.aptura.player.domain.model.PlayMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -229,6 +230,23 @@ class ApturaSettingsRepositoryTest {
 
         repository.rememberTrackLanguages("/Folder 0", TrackLanguages())
         assertEquals(TrackLanguages(), repository.trackLanguages("/Folder 0"))
+    }
+
+    /** Launch audit ADD-05. */
+    @Test
+    fun pictureAdjustments_belongToTheirVideo_withoutNightMode_andTheOldestAreForgotten() = runTest {
+        val sideways = PictureAdjustmentState(contrast = 1.1f, saturation = 0.85f, rotationDegrees = 90, isMirrored = true)
+        repository.rememberPictureAdjustment("content://media/1", sideways.copy(isNightModeEnabled = true))
+        assertEquals(sideways, ApturaSettingsRepository(context).pictureAdjustment("content://media/1"))
+        assertEquals(PictureAdjustmentState(), repository.pictureAdjustment("content://media/2"))
+
+        val brighter = PictureAdjustmentState(contrast = 1.2f)
+        repeat(MAX_VIDEO_PICTURES) { repository.rememberPictureAdjustment("content://other/$it", brighter) }
+        assertEquals("the oldest makes room", PictureAdjustmentState(), repository.pictureAdjustment("content://media/1"))
+        assertEquals(brighter, repository.pictureAdjustment("content://other/0"))
+
+        repository.rememberPictureAdjustment("content://other/0", PictureAdjustmentState())
+        assertEquals("Reset forgets it", PictureAdjustmentState(), repository.pictureAdjustment("content://other/0"))
     }
 
     @Test

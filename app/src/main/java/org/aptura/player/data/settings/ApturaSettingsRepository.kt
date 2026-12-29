@@ -2,6 +2,8 @@ package org.aptura.player.data.settings
 
 import org.json.JSONException
 import org.json.JSONObject
+import java.util.UUID
+import org.aptura.player.domain.model.PictureAdjustmentState
 import android.content.Context
 import android.provider.DocumentsContract
 import androidx.compose.runtime.Immutable
@@ -79,6 +81,7 @@ internal object PreferencesKeys {
     val SKIP_SILENCE_ENABLED = booleanPreferencesKey("skip_silence_enabled")
     val PLAY_MODE = stringPreferencesKey("play_mode")
     val FOLDER_LANGUAGES = stringPreferencesKey("folder_languages")
+    val VIDEO_PICTURES = stringPreferencesKey("video_pictures")
     val SUBTITLE_BOTTOM_OFFSET_PERCENT = intPreferencesKey("subtitle_bottom_offset_percent")
     val SUBTITLE_BACKGROUND_OPACITY_PERCENT = intPreferencesKey("subtitle_background_opacity_percent")
 }
@@ -98,6 +101,9 @@ internal val settingsCorruptionHandler: ReplaceFileCorruptionHandler<Preferences
 
 /** Folders whose chosen languages are kept; the oldest choice goes first. */
 internal const val MAX_FOLDER_LANGUAGES = 200
+
+/** Videos whose picture adjustments are kept; the oldest choice goes first. */
+internal const val MAX_VIDEO_PICTURES = 200
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(
     name = "aptura_settings",
@@ -387,7 +393,8 @@ class ApturaSettingsRepository(private val context: Context) : AudioEffectsStore
 
     /** The audio and subtitle languages last chosen by hand in this folder (launch audit ADD-01). */
     suspend fun trackLanguages(folderPath: String): TrackLanguages {
-        val saved = folderLanguages(
+        val saved = savedObject(
+            PreferencesKeys.FOLDER_LANGUAGES,
             // Not being able to read this must not cost the video its resume position, which is loaded with it.
             context.dataStore.data.catch { if (it is IOException) emit(emptyPreferences()) else throw it }.first()
         ).optJSONObject(folderPath) ?: return TrackLanguages()
@@ -399,7 +406,7 @@ class ApturaSettingsRepository(private val context: Context) : AudioEffectsStore
 
     suspend fun rememberTrackLanguages(folderPath: String, languages: TrackLanguages) {
         context.dataStore.edit { preferences ->
-            val folders = folderLanguages(preferences)
+            val folders = savedObject(PreferencesKeys.FOLDER_LANGUAGES, preferences)
             folders.remove(folderPath) // added again at the end, so the first one is always the oldest choice
             if (languages != TrackLanguages()) {
                 folders.put(
@@ -415,8 +422,45 @@ class ApturaSettingsRepository(private val context: Context) : AudioEffectsStore
         }
     }
 
-    private fun folderLanguages(preferences: Preferences): JSONObject = try {
-        JSONObject(preferences[PreferencesKeys.FOLDER_LANGUAGES] ?: "{}")
+    /** The contrast, color, rotation and mirror flip last set for this video; never night mode (launch audit ADD-05). */
+    suspend fun pictureAdjustment(uri: String): PictureAdjustmentState {
+        val saved = savedObject(
+            PreferencesKeys.VIDEO_PICTURES,
+            context.dataStore.data.catch { if (it is IOException) emit(emptyPreferences()) else throw it }.first()
+        ).optJSONObject(pictureKey(uri)) ?: return PictureAdjustmentState()
+        return PictureAdjustmentState(
+            contrast = saved.optDouble("contrast", 1.0).toFloat(),
+            saturation = saved.optDouble("saturation", 1.0).toFloat(),
+            rotationDegrees = saved.optInt("rotation"),
+            isMirrored = saved.optBoolean("mirrored")
+        )
+    }
+
+    suspend fun rememberPictureAdjustment(uri: String, picture: PictureAdjustmentState) {
+        val key = pictureKey(uri)
+        context.dataStore.edit { preferences ->
+            val videos = savedObject(PreferencesKeys.VIDEO_PICTURES, preferences)
+            videos.remove(key) // added again at the end, so the first one is always the oldest choice
+            if (picture.copy(isNightModeEnabled = false).isModified) {
+                videos.put(
+                    key,
+                    JSONObject()
+                        .put("contrast", picture.contrast.toDouble())
+                        .put("saturation", picture.saturation.toDouble())
+                        .put("rotation", picture.rotationDegrees)
+                        .put("mirrored", picture.isMirrored)
+                )
+            }
+            while (videos.length() > MAX_VIDEO_PICTURES) videos.remove(videos.keys().next())
+            preferences[PreferencesKeys.VIDEO_PICTURES] = videos.toString()
+        }
+    }
+
+    /** Not the address itself: this outlives a video that is removed from the library, and must not say what it was. */
+    private fun pictureKey(uri: String): String = UUID.nameUUIDFromBytes(uri.toByteArray()).toString()
+
+    private fun savedObject(key: Preferences.Key<String>, preferences: Preferences): JSONObject = try {
+        JSONObject(preferences[key] ?: "{}")
     } catch (_: JSONException) {
         JSONObject()
     }

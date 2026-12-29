@@ -24,6 +24,7 @@ import org.aptura.player.domain.model.DomainPlaybackState
 import org.aptura.player.domain.model.DomainTrackInfo
 import org.aptura.player.domain.model.DomainTrackSelection
 import org.aptura.player.domain.model.EqualizerPreset
+import org.aptura.player.domain.model.PictureAdjustmentState
 import org.aptura.player.domain.model.PlaybackStatsInfo
 import org.aptura.player.domain.model.PlayMode
 import org.aptura.player.domain.repository.MediaRepository
@@ -1376,6 +1377,47 @@ class PlayerViewModelTest {
         viewModel.setLoudnessBoost(40)
         runCurrent()
         assertEquals(40, viewModel.uiState.value.audioEnhancement.loudnessBoostPercent)
+
+        viewModel.clearForTesting()
+    }
+
+    /** Launch audit ADD-05: a video filmed sideways stays turned, and the next video is not turned with it. */
+    @Test
+    fun pictureAdjustments_areKeptForTheirVideo_andNightModeStaysOnForAll() = runTest(testDispatcher) {
+        val sideways = sampleVideo.copy(uri = "content://media/p1")
+        val upright = sampleVideo.copy(uri = "content://media/p2", title = "Second")
+        val repository = FakeMediaRepository()
+        repository.items[sideways.uri] = sideways
+        repository.items[upright.uri] = upright
+        val saved = mutableMapOf<String, PictureAdjustmentState>()
+        val viewModel = PlayerViewModel(
+            playbackController = FakePlaybackController(),
+            mediaRepository = repository,
+            dispatcher = testDispatcher,
+            loadPicture = { saved[it] ?: PictureAdjustmentState() },
+            savePicture = { uri, picture -> saved[uri] = picture }
+        )
+
+        viewModel.playQueue(listOf(sideways, upright), 0)
+        runCurrent()
+        viewModel.setNightMode(enabled = true)
+        viewModel.setContrast(1.1f)
+        viewModel.setContrast(1.2f)
+        viewModel.rotateVideo()
+        // Straight on to the next video: what was just set is still kept for the one left.
+        viewModel.playQueue(listOf(sideways, upright), 1)
+        runCurrent()
+        assertEquals(0, viewModel.uiState.value.pictureAdjustment.rotationDegrees)
+        assertEquals(1.0f, viewModel.uiState.value.pictureAdjustment.contrast)
+        assertTrue(viewModel.uiState.value.pictureAdjustment.isNightModeEnabled)
+        advanceTimeBy(PlayerViewModel.PICTURE_SAVE_DELAY_MS + 10L)
+        runCurrent()
+        assertEquals(setOf(sideways.uri), saved.keys)
+
+        viewModel.playQueue(listOf(sideways, upright), 0)
+        runCurrent()
+        assertEquals(90, viewModel.uiState.value.pictureAdjustment.rotationDegrees)
+        assertEquals(1.2f, viewModel.uiState.value.pictureAdjustment.contrast)
 
         viewModel.clearForTesting()
     }
