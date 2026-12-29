@@ -145,6 +145,9 @@ class PlayerViewModel(
     private var lastAppliedPreferencesUri: String? = null
     private var autoAdvanceCountdownSeconds: Int = 10
 
+    /** False while the current video can only be played from the start; a new video is assumed to seek until it is ready. */
+    private var isSeekable = true
+
     /** Global defaults from Settings: used when a video has not overridden its own speed, aspect ratio, audio delay, or decoder. */
     private var defaultDecoderStrategy: Int = 0
     private var defaultPlaybackSpeed: Float = 1.0f
@@ -413,6 +416,8 @@ class PlayerViewModel(
                             )
                         }
 
+                        isSeekable = state.isSeekable
+
                         val shouldUpdateUi = cur.isBuffering ||
                             cur.isEnded ||
                             cur.isPlaying != state.isPlaying ||
@@ -532,6 +537,7 @@ class PlayerViewModel(
                     persistCurrentPosition()
                     lastPersistedPositionMs = 0L
                     lastKnownPositionMs = 0L
+                    isSeekable = true
                     _positionState.value = PlayerPositionState()
                 }
                 _uiState.update {
@@ -725,6 +731,7 @@ class PlayerViewModel(
             persistCurrentPosition() // the video being replaced keeps where it stopped
             lastPersistedPositionMs = 0L
             lastKnownPositionMs = 0L
+            isSeekable = true
         }
         _uiState.update {
             it.copy(
@@ -993,8 +1000,23 @@ class PlayerViewModel(
         }
     }
 
+    /**
+     * The furthest position a jump may ask for. The length of some videos (transport streams, damaged files) is unknown
+     * and reported as 0; limiting a jump to that sent every one of them to 0:00 (launch audit BUG-01).
+     */
+    private fun seekLimitMs(): Long = _uiState.value.durationMs.takeIf { it > 0L } ?: Long.MAX_VALUE
+
+    /** True, with a notice, when the player can only play this video from the start. */
+    private fun refuseSeek(): Boolean {
+        if (isSeekable) return false
+        setAutoPairedSubtitleToast("This video can't be skipped through")
+        scheduleAutoHide()
+        return true
+    }
+
     fun seekRelative(deltaMs: Long, side: SeekTapSide? = null) {
         viewModelScope.launch(dispatcher + errorHandler) {
+            if (refuseSeek()) return@launch
             val now = System.currentTimeMillis()
             val isSameDirection = (deltaMs > 0 && accumulatedSeekDeltaMs > 0) ||
                     (deltaMs < 0 && accumulatedSeekDeltaMs < 0)
@@ -1010,8 +1032,7 @@ class PlayerViewModel(
             }
             lastSeekTimestampMs = now
 
-            val duration = _uiState.value.durationMs
-            val targetPos = (baseTarget + deltaMs).coerceIn(0L, duration.coerceAtLeast(0L))
+            val targetPos = (baseTarget + deltaMs).coerceIn(0L, seekLimitMs())
             accumulatedTargetPosMs = targetPos
             lastKnownPositionMs = targetPos
 
@@ -1058,8 +1079,7 @@ class PlayerViewModel(
     }
 
     fun onHorizontalSwipeSeek(deltaMs: Long) {
-        val duration = _uiState.value.durationMs.coerceAtLeast(0L)
-        val targetPos = (swipeSeekStartPosMs + deltaMs).coerceIn(0L, duration)
+        val targetPos = (swipeSeekStartPosMs + deltaMs).coerceIn(0L, seekLimitMs())
         val effectiveDelta = targetPos - swipeSeekStartPosMs
         _uiState.update {
             it.copy(
@@ -1070,6 +1090,10 @@ class PlayerViewModel(
     }
 
     fun onHorizontalSwipeSeekCommit() {
+        if (refuseSeek()) {
+            onHorizontalSwipeSeekCancel()
+            return
+        }
         val targetMs = _uiState.value.swipeSeekTargetMs ?: swipeSeekStartPosMs
         _uiState.update {
             it.copy(
@@ -1115,6 +1139,12 @@ class PlayerViewModel(
     }
 
     fun onScrubEnd() {
+        // Without a length the bar has no positions, so letting go of it must not mean "go to 0:00".
+        if (_uiState.value.durationMs <= 0L || refuseSeek()) {
+            _uiState.update { it.copy(isScrubbing = false) }
+            scheduleAutoHide()
+            return
+        }
         val targetMs = _uiState.value.scrubPositionMs
         lastKnownPositionMs = targetMs
         _positionState.value = _positionState.value.copy(currentPositionMs = targetMs)
@@ -1546,7 +1576,8 @@ class PlayerViewModel(
     }
 
     fun seekTo(positionMs: Long) {
-        val targetMs = positionMs.coerceIn(0L, _uiState.value.durationMs.coerceAtLeast(0L))
+        val targetMs = positionMs.coerceIn(0L, seekLimitMs())
+        if (targetMs > 0L && refuseSeek()) return
         lastKnownPositionMs = targetMs
         _positionState.value = _positionState.value.copy(currentPositionMs = targetMs)
         _uiState.update { it.copy(currentPositionMs = targetMs) }

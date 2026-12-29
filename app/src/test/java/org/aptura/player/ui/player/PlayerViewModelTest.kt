@@ -643,6 +643,66 @@ class PlayerViewModelTest {
         viewModel.clearForTesting()
     }
 
+    /** A video that is playing at 1:00 and whose length the player does not know (reported as 0). */
+    private fun TestScope.playingWithUnknownLength(
+        controller: FakePlaybackController,
+        isSeekable: Boolean = true
+    ): PlayerViewModel {
+        val repository = FakeMediaRepository()
+        repository.items[sampleVideo.uri] = sampleVideo
+        val viewModel = PlayerViewModel(controller, repository, testDispatcher)
+        viewModel.loadAndPlay(sampleVideo.uri)
+        runCurrent()
+        controller._playbackState.value = DomainPlaybackState.Ready(
+            positionMs = 60000L,
+            durationMs = 0L,
+            isPlaying = true,
+            isSeekable = isSeekable
+        )
+        runCurrent()
+        return viewModel
+    }
+
+    @Test
+    fun seekRelative_withUnknownLength_movesFromWhereTheVideoIs() = runTest(testDispatcher) {
+        val controller = FakePlaybackController()
+        val viewModel = playingWithUnknownLength(controller)
+
+        viewModel.seekRelative(10000L)
+        runCurrent()
+
+        assertEquals(70000L, controller.lastSeekPosition)
+        viewModel.clearForTesting()
+    }
+
+    @Test
+    fun swipeSeek_withUnknownLength_movesFromWhereTheVideoIs() = runTest(testDispatcher) {
+        val controller = FakePlaybackController()
+        val viewModel = playingWithUnknownLength(controller)
+
+        viewModel.onHorizontalSwipeSeekStart()
+        viewModel.onHorizontalSwipeSeek(-20000L)
+        viewModel.onHorizontalSwipeSeekCommit()
+        runCurrent()
+
+        assertEquals(40000L, controller.lastSeekPosition)
+        viewModel.clearForTesting()
+    }
+
+    @Test
+    fun aVideoThatCannotSeek_staysWhereItIsAndSaysSo() = runTest(testDispatcher) {
+        val controller = FakePlaybackController()
+        val viewModel = playingWithUnknownLength(controller, isSeekable = false)
+        val before = controller.lastSeekPosition
+
+        viewModel.seekRelative(10000L)
+        runCurrent()
+
+        assertEquals(before, controller.lastSeekPosition)
+        assertNull(viewModel.uiState.value.seekDeltaSeconds)
+        viewModel.clearForTesting()
+    }
+
     @Test
     fun seekRelative_multiTapAccumulation_accumulatesWithinThreshold() = runTest(testDispatcher) {
         val controller = FakePlaybackController()

@@ -240,7 +240,12 @@ class MediaRepositoryImpl(
     }
 
     override suspend fun clearMissingVideos(): Unit = withContext(ioDispatcher) {
-        mediaItemDao.clearMissingVideos()
+        runAtomically {
+            mediaItemDao.getRemovableMissingUris(EXTERNAL_FOLDER_PATH).forEach { uri ->
+                mediaItemDao.deleteByUri(uri)
+                bookmarkDao?.deleteBookmarksForMedia(uri)
+            }
+        }
     }
 
     override suspend fun removeVideosByUriPrefix(uriPrefix: String): Unit = withContext(ioDispatcher) {

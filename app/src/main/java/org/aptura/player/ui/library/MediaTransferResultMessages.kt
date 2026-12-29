@@ -1,10 +1,20 @@
 package org.aptura.player.ui.library
 
 import android.net.Uri
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
 import androidx.core.net.toUri
 import org.aptura.player.data.transfer.MediaTransferJob
 
-internal data class TransferResultMessage(val title: String, val message: String)
+internal data class TransferResultMessage(val title: String, val message: String) {
+    companion object {
+        /** Keeps an unread result when Android recreates the screen. */
+        val Saver: Saver<TransferResultMessage?, Any> = listSaver(
+            save = { result -> result?.let { listOf(it.title, it.message) }.orEmpty() },
+            restore = { saved -> saved.takeIf { it.size == 2 }?.let { TransferResultMessage(it[0], it[1]) } }
+        )
+    }
+}
 
 /**
  * The move outcome must account for both halves of the operation. The copy phase can succeed while Android denies

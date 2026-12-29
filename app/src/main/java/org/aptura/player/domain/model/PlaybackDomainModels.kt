@@ -26,7 +26,9 @@ sealed class DomainPlaybackState {
         val durationMs: Long,
         val isPlaying: Boolean,
         val playbackSpeed: Float = 1.0f,
-        val bufferedPositionMs: Long = 0L
+        val bufferedPositionMs: Long = 0L,
+        /** False for a video the player can only play from the start: a jump would land on 0:00. */
+        val isSeekable: Boolean = true
     ) : DomainPlaybackState()
     
     data class Ended(

@@ -36,11 +36,20 @@ data class DeleteBatchResult(
 }
 
 class MediaDeleteFlow internal constructor(
-    private val start: (List<String>, ((DeleteBatchResult) -> Unit)?) -> Unit
+    private val start: (List<String>, ((DeleteBatchResult) -> Unit)?) -> Unit,
+    private val resume: (List<String>, (DeleteBatchResult) -> Unit) -> Boolean
 ) {
     fun delete(uri: String) = start(listOf(uri), null)
 
     fun deleteAll(uris: List<String>, onFinished: ((DeleteBatchResult) -> Unit)? = null) = start(uris, onFinished)
+
+    /**
+     * Deletes [uris], or picks up the deletion of exactly these files that was under way, or already done, when Android
+     * recreated the screen. [onFinished] cannot be saved with the screen, so without this its result was lost.
+     */
+    fun resumeOrDeleteAll(uris: List<String>, onFinished: (DeleteBatchResult) -> Unit) {
+        if (!resume(uris, onFinished)) start(uris, onFinished)
+    }
 }
 
 /** What the delete flow needs from the platform: [MediaDeleter] and [MediaStore] in the app, a fake in tests. */
@@ -228,7 +237,22 @@ internal fun rememberMediaDeleteFlow(
     }
 
     return remember(deleter, consentLauncher) {
-        MediaDeleteFlow { uris, onFinished ->
+        val resume = { uris: List<String>, onFinished: (DeleteBatchResult) -> Unit ->
+            val done = deletedUris + failedUris
+            val open = (deleteQueue + awaitingBatchConsent + listOfNotNull(awaitingConsentUri)).distinct()
+            when {
+                uris.isEmpty() || (done + open).toSet() != uris.toSet() -> false
+                open.isEmpty() -> {
+                    onFinished(DeleteBatchResult(deletedUris, failedUris))
+                    true
+                }
+                else -> {
+                    completionCallback = onFinished
+                    true
+                }
+            }
+        }
+        val start: (List<String>, ((DeleteBatchResult) -> Unit)?) -> Unit = start@{ uris, onFinished ->
             if (deleteQueue.isNotEmpty() || awaitingConsentUri != null || awaitingBatchConsent.isNotEmpty()) {
                 showMainThreadToast(context, "A deletion is already in progress.", Toast.LENGTH_SHORT)
                 onFinished?.invoke(DeleteBatchResult(deletedUris = emptyList(), failedUris = uris.distinct()))
@@ -236,7 +260,7 @@ internal fun rememberMediaDeleteFlow(
                 val uniqueUris = uris.distinct()
                 if (uniqueUris.isEmpty()) {
                     onFinished?.invoke(DeleteBatchResult(emptyList(), emptyList()))
-                    return@MediaDeleteFlow
+                    return@start
                 }
                 deletedUris = emptyList()
                 failedUris = emptyList()
@@ -260,6 +284,7 @@ internal fun rememberMediaDeleteFlow(
                 }
             }
         }
+        MediaDeleteFlow(start, resume)
     }
 }
 
