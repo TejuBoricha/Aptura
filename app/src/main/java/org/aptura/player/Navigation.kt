@@ -202,7 +202,8 @@ fun MainNavigation(
 
     ApturaTheme(
         themeMode = themeSettings?.themeMode ?: ThemeMode.SYSTEM,
-        accentColor = themeSettings?.accentColor ?: AccentColor.CYAN
+        accentColor = themeSettings?.accentColor ?: AccentColor.CYAN,
+        trueBlack = themeSettings?.trueBlack == true
     ) {
         Surface(
             modifier = Modifier.fillMaxSize(),
@@ -801,6 +802,9 @@ private fun AppNavHost(
                     },
                     onUpdateThemeMode = { mode ->
                         coroutineScope.launch { settingsRepository.updateThemeMode(mode) }
+                    },
+                    onUpdateTrueBlack = { enabled ->
+                        coroutineScope.launch { settingsRepository.updateTrueBlack(enabled) }
                     },
                     onUpdateAccentColor = { accent ->
                         coroutineScope.launch { settingsRepository.updateAccentColor(accent) }

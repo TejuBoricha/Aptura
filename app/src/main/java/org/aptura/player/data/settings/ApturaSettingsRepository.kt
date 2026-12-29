@@ -48,6 +48,7 @@ internal object PreferencesKeys {
     val LAST_SEEN_GUIDE_VERSION = intPreferencesKey("last_seen_guide_version")
     val THEME_MODE = stringPreferencesKey("theme_mode")
     val ACCENT_COLOR = stringPreferencesKey("accent_color")
+    val TRUE_BLACK = booleanPreferencesKey("true_black")
     val AUTO_ADVANCE_COUNTDOWN = intPreferencesKey("auto_advance_countdown")
     val SUBTITLE_FONT_SIZE_SP = intPreferencesKey("subtitle_font_size_sp")
     val SUBTITLE_TEXT_COLOR_HEX = stringPreferencesKey("subtitle_text_color_hex")
@@ -150,6 +151,8 @@ data class ApturaSettings(
     val lastSeenGuideVersion: Int = 0,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val accentColor: AccentColor = AccentColor.CYAN,
+    /** A pure black page behind the library and settings while the theme is dark (launch audit ADD-08). */
+    val trueBlack: Boolean = false,
     val autoAdvanceCountdownSeconds: Int = 10,
     val subtitleFontSizeSp: Int = 18,
     val subtitleTextColorHex: String = "#FFFFFF",
@@ -241,6 +244,7 @@ class ApturaSettingsRepository(private val context: Context) : AudioEffectsStore
                 accentColor = preferences[PreferencesKeys.ACCENT_COLOR]
                     ?.let { name -> AccentColor.entries.firstOrNull { it.name == name } }
                     ?: AccentColor.CYAN,
+                trueBlack = preferences[PreferencesKeys.TRUE_BLACK] ?: false,
                 autoAdvanceCountdownSeconds = preferences[PreferencesKeys.AUTO_ADVANCE_COUNTDOWN] ?: 10,
                 subtitleFontSizeSp = preferences[PreferencesKeys.SUBTITLE_FONT_SIZE_SP] ?: 18,
                 subtitleTextColorHex = preferences[PreferencesKeys.SUBTITLE_TEXT_COLOR_HEX] ?: "#FFFFFF",
@@ -348,6 +352,12 @@ class ApturaSettingsRepository(private val context: Context) : AudioEffectsStore
     suspend fun updateThemeMode(mode: ThemeMode) {
         context.dataStore.edit { preferences ->
             preferences[PreferencesKeys.THEME_MODE] = mode.name
+        }
+    }
+
+    suspend fun updateTrueBlack(enabled: Boolean) {
+        context.dataStore.edit { preferences ->
+            preferences[PreferencesKeys.TRUE_BLACK] = enabled
         }
     }
 
@@ -639,6 +649,7 @@ class ApturaSettingsRepository(private val context: Context) : AudioEffectsStore
             preferences[PreferencesKeys.BACKGROUND_AUDIO_ENABLED] = settings.backgroundAudioEnabled
             preferences[PreferencesKeys.THEME_MODE] = settings.themeMode.name
             preferences[PreferencesKeys.ACCENT_COLOR] = settings.accentColor.name
+            preferences[PreferencesKeys.TRUE_BLACK] = settings.trueBlack
             preferences[PreferencesKeys.AUTO_ADVANCE_COUNTDOWN] = settings.autoAdvanceCountdownSeconds
             preferences[PreferencesKeys.SUBTITLE_FONT_SIZE_SP] = settings.subtitleFontSizeSp
             preferences[PreferencesKeys.SUBTITLE_TEXT_COLOR_HEX] = settings.subtitleTextColorHex

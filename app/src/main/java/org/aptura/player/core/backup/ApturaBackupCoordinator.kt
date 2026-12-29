@@ -52,6 +52,7 @@ object ApturaBackupCoordinator {
         val settingsObj = JSONObject().apply {
             put("themeMode", settings.themeMode.name)
             put("accentColor", settings.accentColor.name)
+            put("trueBlack", settings.trueBlack)
             put("defaultPlaybackSpeed", settings.defaultPlaybackSpeed.toDouble())
             put("defaultResizeMode", settings.defaultResizeMode)
             put("seekDeltaSeconds", settings.seekDeltaSeconds)

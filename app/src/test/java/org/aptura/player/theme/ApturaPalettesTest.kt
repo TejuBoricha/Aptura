@@ -50,6 +50,21 @@ class ApturaPalettesTest {
         )
     }
 
+    /** Launch audit ADD-08. */
+    @Test
+    fun trueBlack_changesOnlyThePageBehindTheCards_andOnlyInTheDark() {
+        AccentColor.entries.forEach { accent ->
+            val black = ApturaPalettes.forMode(dark = true, accent = accent, trueBlack = true)
+            assertEquals(Color.Black, black.surfaceBase)
+            assertEquals(ApturaPalettes.dark(accent), black.copy(surfaceBase = ApturaPalettes.dark(accent).surfaceBase))
+            assertEquals(ApturaPalettes.light(accent), ApturaPalettes.forMode(dark = false, accent = accent, trueBlack = true))
+        }
+        val palette = ApturaPalettes.forMode(dark = true, accent = AccentColor.CYAN, trueBlack = true)
+        listOf(palette.textHighEmphasis, palette.textMediumEmphasis, palette.textLowEmphasis).forEach {
+            assertTrue("text on black is ${contrast(it, palette.surfaceBase)}", contrast(it, palette.surfaceBase) >= 4.5)
+        }
+    }
+
     @Test
     fun everyAccent_isReadableInBothModes() {
         AccentColor.entries.forEach { accent ->

@@ -186,6 +186,7 @@ fun SettingsScreen(
     onVideoAccessClick: () -> Unit = {},
     onSelectMoreVideosClick: () -> Unit = onVideoAccessClick,
     onUpdateThemeMode: (ThemeMode) -> Unit = {},
+    onUpdateTrueBlack: (Boolean) -> Unit = {},
     onUpdateAccentColor: (AccentColor) -> Unit = {},
     onUpdateDecoderStrategy: (Int) -> Unit = {},
     onClearThumbnailCache: () -> Unit = {},
@@ -506,6 +507,16 @@ fun SettingsScreen(
                             onSelect = { onUpdateThemeMode(ThemeMode.entries[it]) }
                         )
                         PanelDivider()
+                        // Nothing would change with the theme pinned to Light.
+                        if (settings.themeMode != ThemeMode.LIGHT) {
+                            ToggleRow(
+                                title = "True black",
+                                subtitle = "A pure black background when the theme is dark",
+                                checked = settings.trueBlack,
+                                onCheckedChange = onUpdateTrueBlack
+                            )
+                            PanelDivider()
+                        }
                         AccentPickerRow(
                             title = "Accent color",
                             subtitle = "Controls, selection and progress",

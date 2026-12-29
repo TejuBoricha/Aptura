@@ -47,6 +47,7 @@ class SettingsAppearanceTest {
         accent: AccentColor = AccentColor.CYAN,
         isSupporter: Boolean = false,
         onMode: (ThemeMode) -> Unit = {},
+        onTrueBlack: (Boolean) -> Unit = {},
         onAccent: (AccentColor) -> Unit = {}
     ) {
         composeRule.setContent {
@@ -63,6 +64,7 @@ class SettingsAppearanceTest {
                     onRescanClick = {},
                     onReplayOnboardingClick = {},
                     onUpdateThemeMode = onMode,
+                    onUpdateTrueBlack = onTrueBlack,
                     onUpdateAccentColor = onAccent
                 )
             }
@@ -78,6 +80,26 @@ class SettingsAppearanceTest {
         composeRule.onNode(hasText("Light") and isSelectable()).performClick()
 
         assertEquals(ThemeMode.LIGHT, chosen)
+    }
+
+    /** Launch audit ADD-08. */
+    @Test
+    fun trueBlack_canBeTurnedOn() {
+        var chosen: Boolean? = null
+        show(mode = ThemeMode.SYSTEM, onTrueBlack = { chosen = it })
+
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("True black"))
+        composeRule.onNode(hasText("True black")).performClick()
+
+        assertEquals(true, chosen)
+    }
+
+    @Test
+    fun trueBlack_isNotOffered_whenTheThemeIsAlwaysLight() {
+        show(mode = ThemeMode.LIGHT)
+
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Accent color"))
+        composeRule.onAllNodesWithText("True black").assertCountEquals(0)
     }
 
     @Test
