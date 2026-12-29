@@ -129,3 +129,35 @@ Download the APK suited for your device architecture, or grab the universal APK:
 | **Quality Gate** | `.\tools\gate.ps1 -Full` | Full compilation, unit tests, Lint, release R8 assembly (`-Full` forces the R8 builds, which the plain gate skips for changes that cannot affect them) |
 | **Build Play Store Bundle** | `.\gradlew bundleRelease` | Generates `app/build/outputs/bundle/release/app-release.aab` |
 | **Build GitHub APKs** | `.\gradlew assembleRelease` | Generates ABI-split APKs under `app/build/outputs/apk/release/` |
+
+---
+
+## 6. Rolling out, and stopping a bad release
+
+Aptura has no crash SDK (DEC-012), so Google Play's own crash and freeze reports (Android vitals) and tester mail are the only signals. Nothing is watched automatically: a rollout goes on only after a person has looked.
+
+| Step | Share of users | Stay at least | Go on when |
+|---|---|---|---|
+| 1 | 5% | 2 days | no stop limit below is reached |
+| 2 | 20% | 2 days | the same |
+| 3 | 50% | 2 days | the same |
+| 4 | 100% | - | - |
+
+Google Play offers staged rollouts for updates, not for an app's first production release (*recheck* in the Console). The closed test therefore has to do that job for 1.0.0.
+
+**Who and when:** the owner opens Android vitals and the reviews once a day until two days after 100%. With few users the rates are noisy or missing, so read the individual crash reports too.
+
+**Stop the rollout** (Console: the release, then "Halt rollout") when any of these is true:
+
+- The user-perceived crash rate reaches 1.09%, or the user-perceived freeze (ANR) rate 0.47%. From these values on, Google Play can show the app to fewer people ([Android vitals](https://developer.android.com/topic/performance/vitals), read 29 December 2026). For one phone model the limit is 8%.
+- Two people report the same crash on start, or one report of lost progress, bookmarks or files can be reproduced.
+- Anything contradicts the privacy promise.
+
+**Then ship a fix forward.** Play does not take an installed version back, and the version code must go up. An older build cannot open a newer database, so never answer a bad release with an older schema:
+
+1. Halt, and note the version code and the reports in a GitHub issue.
+2. Reproduce it with a failing test, fix it on a branch from the released commit or `main`, and raise `versionCode`.
+3. If the database is involved, keep its version or add a migration, and test the update from both the last good version and the bad one.
+4. Put it through the closed test first, on at least one phone updated from the bad version, then start again at step 1.
+
+**Rehearse once** on the closed test before 1.0.0: publish a build, halt it, and replace it with a higher version code.
