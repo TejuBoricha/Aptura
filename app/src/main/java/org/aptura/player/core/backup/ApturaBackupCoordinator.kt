@@ -81,6 +81,15 @@ object ApturaBackupCoordinator {
             put("holdToUnlockEnabled", settings.holdToUnlockEnabled)
             put("matchVideoOrientation", settings.matchVideoOrientation)
             put("skipSilenceEnabled", settings.skipSilenceEnabled)
+            put("audioEffects", JSONObject().apply {
+                val effects = settings.audioEffects
+                put("enabled", effects.enabled)
+                put("preset", effects.preset.name)
+                put("bandLevelsMb", JSONArray(effects.bandLevelsMb))
+                put("bassBoostPercent", effects.bassBoostPercent)
+                put("virtualizerPercent", effects.virtualizerPercent)
+                put("loudnessBoostPercent", effects.loudnessBoostPercent)
+            })
             val safArray = JSONArray()
             settings.persistedSafFolders.forEach { safArray.put(it) }
             put("persistedSafFolders", safArray)

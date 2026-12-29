@@ -6,6 +6,7 @@ import org.aptura.player.data.scanner.SafTreeScanner
 import org.aptura.player.data.scanner.hasUserData
 import org.aptura.player.data.scanner.pendingRestoreUri
 import org.aptura.player.data.settings.ApturaSettings
+import org.aptura.player.domain.model.AudioEffectsSettings
 import org.json.JSONException
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
@@ -232,5 +233,25 @@ private fun withSavedSettings(current: ApturaSettings, json: JSONObject): Aptura
     holdFor2xSpeedEnabled = json.boolean("holdFor2xSpeedEnabled", current.holdFor2xSpeedEnabled),
     holdToUnlockEnabled = json.boolean("holdToUnlockEnabled", current.holdToUnlockEnabled),
     matchVideoOrientation = json.boolean("matchVideoOrientation", current.matchVideoOrientation),
-    skipSilenceEnabled = json.boolean("skipSilenceEnabled", current.skipSilenceEnabled)
+    skipSilenceEnabled = json.boolean("skipSilenceEnabled", current.skipSilenceEnabled),
+    audioEffects = if (json.isNull("audioEffects")) {
+        current.audioEffects // older backups do not have it
+    } else {
+        withSavedEffects(current.audioEffects, json.getJSONObject("audioEffects"))
+    }
 )
+
+private fun withSavedEffects(current: AudioEffectsSettings, json: JSONObject) = current.copy(
+    enabled = json.boolean("enabled", current.enabled),
+    preset = json.enumOr("preset", current.preset),
+    bandLevelsMb = json.optJSONArray("bandLevelsMb")
+        ?.let { levels -> List(minOf(levels.length(), MAX_BANDS)) { levels.getInt(it).coerceIn(-MAX_BAND_MB, MAX_BAND_MB) } }
+        ?: current.bandLevelsMb,
+    bassBoostPercent = json.int("bassBoostPercent", current.bassBoostPercent).coerceIn(0, 100),
+    virtualizerPercent = json.int("virtualizerPercent", current.virtualizerPercent).coerceIn(0, 100),
+    loudnessBoostPercent = json.int("loudnessBoostPercent", current.loudnessBoostPercent).coerceIn(0, 100)
+)
+
+/** Far above any phone's equalizer (5 to 10 bands of 15 dB). */
+private const val MAX_BANDS = 64
+private const val MAX_BAND_MB = 6_000
