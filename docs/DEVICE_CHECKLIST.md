@@ -209,7 +209,7 @@ Use one video with several audio tracks, one sidecar `.srt`, and Bluetooth headp
       no decoder for it (many do not). The audio track shows as "Not supported on this device" and the video keeps
       its sound or is silent with a clear message; nothing crashes or hangs. On a phone that does decode it, the
       track plays with the device's own decoder. *(Not run on a phone. This is the behaviour change of the swap.)*
-- [ ] **Open-source licences:** Settings > Privacy > Open-source licences. The FFmpeg notice is visible at once, "View
+- [ ] **Open-source licences:** Settings > Help & about > Open-source licences. The FFmpeg notice is visible at once, "View
       FFmpeg source" opens the release page in a browser, each of the six texts opens and scrolls to its end, and Back
       returns to Settings. Check it upright and sideways, and with TalkBack on (each row announces Expanded or
       Collapsed). *(Not run on a phone; layout and the texts are tested on the JVM.)*
