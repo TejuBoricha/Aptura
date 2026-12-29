@@ -1,10 +1,12 @@
 package org.aptura.player
 
 import androidx.activity.ComponentActivity
+import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
@@ -92,6 +94,37 @@ class NavigationBackTest {
         val stack = mutableListOf<NavKey>(MediaLibrary)
         popBackStack(stack)
         assertEquals(listOf<NavKey>(MediaLibrary), stack)
+    }
+
+    @Test
+    fun leaveGuide_whenTheGuideIsTheOnlyScreen_opensTheLibrary() {
+        composeRule.setContent {
+            val backStack = rememberNavBackStack(Onboarding)
+            NavDisplay(
+                backStack = backStack,
+                onBack = { handleBack(backStack) {} },
+                entryProvider = entryProvider {
+                    entry<Onboarding> { Button(onClick = { leaveGuide(backStack) }) { Text("Start watching") } }
+                    entry<MediaLibrary> { Text("LIBRARY_SCREEN") }
+                }
+            )
+        }
+
+        composeRule.onNodeWithText("Start watching").performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("LIBRARY_SCREEN").assertIsDisplayed()
+        composeRule.onNodeWithText("Start watching").assertDoesNotExist()
+    }
+
+    @Test
+    fun leaveGuide_replayedFromSettings_returnsToSettings_andASecondTapChangesNothing() {
+        val stack = mutableListOf<NavKey>(MediaLibrary, Settings, Onboarding)
+        leaveGuide(stack)
+        assertEquals(listOf(MediaLibrary, Settings), stack)
+
+        leaveGuide(stack)
+        assertEquals(listOf(MediaLibrary, Settings), stack)
     }
 
     @Test
