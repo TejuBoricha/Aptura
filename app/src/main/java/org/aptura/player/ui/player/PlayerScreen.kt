@@ -35,6 +35,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.focusable
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
@@ -249,6 +250,7 @@ fun PlayerScreen(
     onScrubMove: (Long) -> Unit,
     onScrubEnd: () -> Unit,
     onControlsVisibilityToggle: () -> Unit,
+    onKeyboardNavigation: () -> Unit = {},
     onLockToggle: () -> Unit,
     onSpeedSelected: (Float) -> Unit,
     onResetSpeedToDefault: () -> Unit = {},
@@ -657,11 +659,13 @@ fun PlayerScreen(
     }
 
     val playerFocusRequester = remember { FocusRequester() }
+    var isControlFocused by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         playerFocusRequester.requestFocus()
     }
-    LaunchedEffect(uiState.isAnySheetVisible) {
-        if (!uiState.isAnySheetVisible) {
+    // Also when the controls hide: a button that goes away would take the focus with it, and no key would work.
+    LaunchedEffect(uiState.isAnySheetVisible, uiState.isControlsVisible) {
+        if (!uiState.isAnySheetVisible && (!uiState.isControlsVisible || !isControlFocused)) {
             playerFocusRequester.requestFocus()
         }
     }
@@ -685,6 +689,7 @@ fun PlayerScreen(
             // The player is always dark; keep the letterbox black even on the first frame, before the dark theme
             // override has been applied to the rest of the chrome.
             .background(Color.Black)
+            .onFocusChanged { isControlFocused = it.hasFocus && !it.isFocused }
             .focusRequester(playerFocusRequester)
             .focusable()
             .onKeyEvent { event ->
@@ -693,6 +698,10 @@ fun PlayerScreen(
                     event.key == Key.VolumeMute
                 ) {
                     player?.volume = 1f
+                }
+                if (movesBetweenControls(event, isControlFocused, uiState.isLocked, uiState.isAnySheetVisible)) {
+                    onKeyboardNavigation() // keeps the buttons on screen; Compose moves the focus itself
+                    return@onKeyEvent false
                 }
                 handlePlayerKeyEvent(
                     event = event,

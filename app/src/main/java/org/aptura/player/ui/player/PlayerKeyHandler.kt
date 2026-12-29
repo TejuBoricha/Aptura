@@ -30,12 +30,31 @@ data class PlayerKeyActions(
 )
 
 /**
+ * Whether this key is for moving between the player's buttons instead of for the video (launch audit IMP-07). Tab goes
+ * to the buttons, and from then on the arrows move between them; otherwise the arrows seek and change the volume.
+ */
+fun movesBetweenControls(
+    event: KeyEvent,
+    isControlFocused: Boolean,
+    isLocked: Boolean,
+    isAnySheetVisible: Boolean
+): Boolean {
+    if (event.type != KeyEventType.KeyDown || isLocked || isAnySheetVisible) return false
+    return when (event.key) {
+        Key.Tab -> true
+        Key.DirectionLeft, Key.DirectionRight, Key.DirectionUp, Key.DirectionDown -> isControlFocused
+        else -> false
+    }
+}
+
+/**
  * Handles hardware keyboard, D-pad, and Chromebook key events for the player (audit A11Y-02).
  *
  * Supported Mappings:
  * - Space, Enter, NumPadEnter, DpadCenter, K, MediaPlayPause: Play / Pause
  * - Left arrow, DpadLeft, MediaRewind, J: Seek backward by [seekStepMs]
  * - Right arrow, DpadRight, MediaFastForward, L: Seek forward by [seekStepMs]
+ * - Tab: to the buttons on screen; the arrows then move between them ([movesBetweenControls])
  * - Up arrow, DpadUp: Volume up
  * - Down arrow, DpadDown: Volume down
  * - M, VolumeMute: Mute / unmute

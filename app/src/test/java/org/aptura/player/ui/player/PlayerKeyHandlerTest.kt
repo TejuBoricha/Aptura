@@ -129,6 +129,18 @@ class PlayerKeyHandlerTest {
     }
 
     @Test
+    fun arrows_moveBetweenButtons_onlyOnceAButtonHasTheFocus() {
+        val right = downEvent(android.view.KeyEvent.KEYCODE_DPAD_RIGHT)
+        val tab = downEvent(android.view.KeyEvent.KEYCODE_TAB)
+
+        assertFalse(movesBetweenControls(right, isControlFocused = false, isLocked = false, isAnySheetVisible = false))
+        assertTrue(movesBetweenControls(right, isControlFocused = true, isLocked = false, isAnySheetVisible = false))
+        assertTrue(movesBetweenControls(tab, isControlFocused = false, isLocked = false, isAnySheetVisible = false))
+        assertFalse(movesBetweenControls(tab, isControlFocused = false, isLocked = true, isAnySheetVisible = false))
+        assertFalse(movesBetweenControls(right, isControlFocused = true, isLocked = false, isAnySheetVisible = true))
+    }
+
+    @Test
     fun leftArrowAndJ_seekBackward() {
         listOf(
             AndroidKeyEvent.KEYCODE_DPAD_LEFT,
