@@ -23,12 +23,15 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.withContext
 import org.aptura.player.data.database.ApturaDatabase
 import org.aptura.player.data.repository.AndroidSidecarSubtitleResolver
 import org.aptura.player.data.repository.MediaRepositoryImpl
+import org.aptura.player.domain.usecase.ItemStartSettings
+import org.aptura.player.domain.usecase.PlaybackDefaults
 import java.io.ByteArrayOutputStream
 
 /**
@@ -156,20 +159,32 @@ object PlayerManager {
             }
             .launchIn(processScope)
 
+        val database = ApturaDatabase.getInstance(appContext)
+        val repository = MediaRepositoryImpl(database.mediaItemDao(), database.bookmarkDao(), appContext, database = database)
         val controller = Media3PlaybackController(
             player = player,
             apturaTextRenderer = textRendererRef,
             sidecarResolver = AndroidSidecarSubtitleResolver(appContext),
             artworkProvider = { uri -> loadArtwork(appContext, uri) },
             audioDelayProcessor = audioDelayProcessor,
-            isPrivateMode = { isPrivateModeActive }
+            isPrivateMode = { isPrivateModeActive },
+            // From the row as it is now: the queue's copy of a video dates from when the queue was built.
+            itemSettings = { item ->
+                val settings = settingsRepo.settingsFlow.first()
+                ItemStartSettings.of(
+                    repository.getVideoByUri(item.uri) ?: item,
+                    PlaybackDefaults(
+                        speed = settings.defaultPlaybackSpeed,
+                        decoderStrategy = settings.defaultDecoderStrategy,
+                        audioDelayMs = settings.defaultAudioDelayMs
+                    )
+                )
+            }
         )
         controllerInstance = controller
 
         // The screen's view model also saves progress, but it dies with the screen. This one lives with the player, so
         // the sound that goes on after the task is swiped away still has its position kept.
-        val database = ApturaDatabase.getInstance(appContext)
-        val repository = MediaRepositoryImpl(database.mediaItemDao(), database.bookmarkDao(), appContext, database = database)
         progressRecorderJob = PlaybackProgressRecorder(
             playbackState = controller.playbackState,
             playbackQueue = controller.playbackQueue,

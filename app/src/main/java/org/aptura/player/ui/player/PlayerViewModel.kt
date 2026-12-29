@@ -39,7 +39,8 @@ import org.aptura.player.data.settings.ApturaSettings
 import org.aptura.player.data.settings.ApturaSettingsRepository
 import org.aptura.player.domain.model.DomainExternalSubtitle
 import org.aptura.player.domain.model.DetectedSidecarSubtitle
-import org.aptura.player.domain.usecase.ResumeRules
+import org.aptura.player.domain.usecase.ItemStartSettings
+import org.aptura.player.domain.usecase.PlaybackDefaults
 import java.io.File
 
 /**
@@ -201,15 +202,23 @@ class PlayerViewModel(
         }
     }
 
+    /**
+     * A player that applies each video's settings read the defaults itself. The first value a new screen loads is then no
+     * news, and sending it could replace the playing video's own choice before the screen knows about that choice.
+     */
+    private val sendsFirstDefaults get() = !playbackController.appliesItemSettings
+
     private fun observeDefaultAudioDelay() {
         val flow = defaultAudioDelayFlow ?: return
         viewModelScope.launch(dispatcher + errorHandler) {
+            var send = sendsFirstDefaults
             flow.distinctUntilChanged().collect { defaultDelay ->
                 defaultAudioDelayMs = defaultDelay
                 if (!_uiState.value.audioDelayOverridden) {
                     _uiState.update { it.copy(audioDelayMs = defaultDelay) }
-                    playbackController.setAudioDelay(defaultDelay)
+                    if (send) playbackController.setAudioDelay(defaultDelay)
                 }
+                send = true
             }
         }
     }
@@ -234,13 +243,15 @@ class PlayerViewModel(
     private fun observeDefaultDecoder() {
         val flow = defaultDecoderFlow ?: return
         viewModelScope.launch(dispatcher + errorHandler) {
+            var send = sendsFirstDefaults
             flow.distinctUntilChanged().collect { default ->
                 defaultDecoderStrategy = default
                 // A new default applies to what is playing only if that video has no choice of its own.
                 if (!_uiState.value.decoderOverridden) {
                     _uiState.update { it.copy(decoderStrategy = default) }
-                    playbackController.setDecoderStrategy(default)
+                    if (send) playbackController.setDecoderStrategy(default)
                 }
+                send = true
             }
         }
     }
@@ -290,6 +301,7 @@ class PlayerViewModel(
         val flow = playbackSettingsFlow ?: return
         viewModelScope.launch(dispatcher + errorHandler) {
             var appliedSkipSilence: Boolean? = null
+            var sendSpeed = sendsFirstDefaults
             flow.collect { settings ->
                 val prevDefaultSpeed = defaultPlaybackSpeed
                 defaultPlaybackSpeed = settings.defaultPlaybackSpeed
@@ -319,9 +331,10 @@ class PlayerViewModel(
                         skipSilenceEnabled = settings.skipSilenceEnabled
                     )
                 }
-                if (!_uiState.value.speedOverridden && prevDefaultSpeed != defaultPlaybackSpeed) {
+                if (sendSpeed && !_uiState.value.speedOverridden && prevDefaultSpeed != defaultPlaybackSpeed) {
                     playbackController.setPlaybackSpeed(defaultPlaybackSpeed)
                 }
+                sendSpeed = true
                 if (appliedSkipSilence != settings.skipSilenceEnabled) {
                     appliedSkipSilence = settings.skipSilenceEnabled
                     playbackController.setSkipSilenceEnabled(settings.skipSilenceEnabled)
@@ -586,7 +599,8 @@ class PlayerViewModel(
      * its saved position with a 2 s pre-roll. Also clears state that must not leak between videos (A-B loop).
      *
      * With [adoptOnly] the settings are only shown by this screen: the player already has them (it is playing on from an
-     * earlier screen), so nothing is sent to it and it is not moved.
+     * earlier screen), so nothing is sent to it and it is not moved. The same goes for a player that gives each video
+     * its settings itself ([PlaybackController.appliesItemSettings]).
      */
     private suspend fun applyItemPreferences(item: DomainMediaItem, resume: Boolean, adoptOnly: Boolean = false) {
         preHoldPlaybackSpeed = null
@@ -603,16 +617,10 @@ class PlayerViewModel(
                 defaultResizeMode
             }
         }
-        val isSpeedOverridden = item.speedOverridden || (item.playbackSpeed > 0f && kotlin.math.abs(item.playbackSpeed - 1.0f) > 0.001f)
-        val restoredSpeed = if (!isSpeedOverridden || item.playbackSpeed <= 0f) {
-            defaultPlaybackSpeed
-        } else {
-            item.playbackSpeed
-        }
-        val ownDecoder = item.decoderStrategy
-        val effectiveDecoder = ownDecoder ?: defaultDecoderStrategy
-        val isAudioOverridden = item.audioDelayOverridden || item.audioDelayMs != 0L
-        val effectiveAudioDelay = if (isAudioOverridden) item.audioDelayMs else defaultAudioDelayMs
+        val start = ItemStartSettings.of(
+            item,
+            PlaybackDefaults(defaultPlaybackSpeed, defaultDecoderStrategy, defaultAudioDelayMs)
+        )
         // The offer belongs to the video that was playing when the timer fired.
         sleepTimer.dismissOffer()
         showSleepTimer()
@@ -620,26 +628,24 @@ class PlayerViewModel(
             it.copy(
                 resizeMode = restoredResizeMode,
                 resizeModeOverridden = isResizeOverridden,
-                playbackSpeed = restoredSpeed,
-                speedOverridden = isSpeedOverridden,
-                decoderStrategy = effectiveDecoder,
-                decoderOverridden = ownDecoder != null,
-                audioDelayMs = effectiveAudioDelay,
-                audioDelayOverridden = isAudioOverridden,
-                subtitleDelayMs = item.subtitleDelayMs,
+                playbackSpeed = start.speed,
+                speedOverridden = start.speedIsOwn,
+                decoderStrategy = start.decoderStrategy,
+                decoderOverridden = start.decoderIsOwn,
+                audioDelayMs = start.audioDelayMs,
+                audioDelayOverridden = start.audioDelayIsOwn,
+                subtitleDelayMs = start.subtitleDelayMs,
                 abRepeat = AbRepeatState(),
                 isEnded = false
             )
         }
-        if (adoptOnly) return
-        playbackController.setDecoderStrategy(effectiveDecoder)
-        playbackController.setPlaybackSpeed(restoredSpeed)
-        playbackController.setAudioDelay(effectiveAudioDelay)
-        playbackController.setSubtitleDelay(item.subtitleDelayMs)
+        if (adoptOnly || playbackController.appliesItemSettings) return
+        playbackController.setDecoderStrategy(start.decoderStrategy)
+        playbackController.setPlaybackSpeed(start.speed)
+        playbackController.setAudioDelay(start.audioDelayMs)
+        playbackController.setSubtitleDelay(start.subtitleDelayMs)
         if (resume) {
-            ResumeRules.resumeStartMs(item.playbackPositionMs, item.durationMs, item.isCompleted)?.let {
-                playbackController.seekTo(it)
-            }
+            start.startPositionMs?.let { playbackController.seekTo(it) }
         }
     }
 

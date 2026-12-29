@@ -72,6 +72,7 @@ class Media3PlaybackControllerTest {
         var trackSelectionParameters: TrackSelectionParameters = TrackSelectionParameters.DEFAULT_WITHOUT_CONTEXT
         var currentTracks: Tracks = Tracks.EMPTY
         var released: Boolean = false
+        var prepareCount: Int = 0
 
         fun fireStateChange(newState: Int) {
             playbackState = newState
@@ -138,7 +139,10 @@ class Media3PlaybackControllerTest {
                     currentMediaItem = list?.firstOrNull() as? MediaItem
                     null
                 }
-                "prepare" -> null
+                "prepare" -> {
+                    prepareCount++
+                    null
+                }
                 "play" -> {
                     isPlaying = true
                     fireIsPlayingChange(true)
@@ -495,6 +499,37 @@ class Media3PlaybackControllerTest {
         controller.playMediaItem(sampleItem1)
         assertEquals(0L, textRenderer.subtitleDelayMs)
         assertEquals(0L, controller.trackSelection.value.subtitleDelayMs)
+    }
+
+    /** Launch audit BUG-07: the fallback used to replace the choice, so the rest of the queue started in software. */
+    @Test
+    fun aVideoThatFellBackToSoftware_leavesTheNextOneOnTheChosenDecoder_withOneRestart() = runTest(testDispatcher) {
+        val (player, state) = createMockPlayer()
+        val controller = createController(player)
+        controller.playQueue(listOf(sampleItem1, sampleItem2), startIndex = 0)
+        runCurrent()
+        state.currentMediaItem = MediaItem.Builder().setMediaId(sampleItem1.uri).build()
+        state.fireError(
+            PlaybackException("Hardware decode failed", null, PlaybackException.ERROR_CODE_DECODING_FAILED)
+        )
+        assertEquals("the failed video uses software", 2, controller.currentDecoderStrategy)
+
+        state.playerError = null
+        state.playbackState = Player.STATE_READY
+        state.prepareCount = 0
+        val next = MediaItem.Builder().setMediaId(sampleItem2.uri).build()
+        state.currentMediaItem = next
+        state.currentMediaItemIndex = 1
+        state.listeners.toList().forEach {
+            it.onMediaItemTransition(next, Player.MEDIA_ITEM_TRANSITION_REASON_AUTO)
+        }
+        runCurrent()
+
+        assertEquals(0, controller.currentDecoderStrategy)
+        assertEquals(0, controller.decoderStrategy.value)
+        assertFalse(controller.isCompatibilityMode.value)
+        assertNull(controller.compatibilityNotice.value)
+        assertEquals("the codecs are chosen again exactly once", 1, state.prepareCount)
     }
 
     @Test

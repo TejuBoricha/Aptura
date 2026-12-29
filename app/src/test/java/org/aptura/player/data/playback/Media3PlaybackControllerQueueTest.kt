@@ -19,6 +19,8 @@ import org.aptura.player.domain.model.DomainExternalSubtitle
 import org.aptura.player.domain.model.DomainMediaItem
 import org.aptura.player.domain.model.PlayMode
 import org.aptura.player.domain.repository.SidecarSubtitleResolver
+import org.aptura.player.domain.usecase.ItemStartSettings
+import org.aptura.player.domain.usecase.PlaybackDefaults
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -530,6 +532,89 @@ class Media3PlaybackControllerQueueTest {
             .last { it.payload["stage"] == "requested" }
         assertNotNull("the report says how long the lookup held the start back", requested.payload["prepMs"]?.toLongOrNull())
         assertEquals("a lookup that finished in time is not marked as overrun", null, requested.payload["lookup"])
+    }
+
+    // --- Launch audit BUG-04 and BUG-08: the player itself starts each video where and how it was left ---
+
+    /** A controller that reads the saved rows itself, as the app's does; no screen or view model is involved. */
+    private fun controllerWithSavedRows(vararg saved: DomainMediaItem, delayMs: Long = 0L) = Media3PlaybackController(
+        player = player,
+        scope = TestScope(testDispatcher),
+        mainDispatcher = testDispatcher,
+        enablePositionTicker = false,
+        ioDispatcher = testDispatcher,
+        itemSettings = { item ->
+            kotlinx.coroutines.delay(delayMs)
+            ItemStartSettings.of(saved.firstOrNull { it.uri == item.uri } ?: item, PlaybackDefaults(speed = 1.25f))
+        }
+    )
+
+    private val twelveMinutes = 12 * 60_000L
+    private val halfWatched = item(2).copy(
+        durationMs = 60 * 60_000L,
+        playbackPositionMs = twelveMinutes,
+        playbackSpeed = 1.5f,
+        speedOverridden = true,
+        audioDelayMs = 200L,
+        subtitleDelayMs = -300L
+    )
+
+    @Test
+    fun theFirstVideo_isHandedToThePlayerAtItsSavedPlaceAndSpeed() = runTest(testDispatcher) {
+        val controller = controllerWithSavedRows(halfWatched)
+
+        controller.playQueue(items, startIndex = 1)
+
+        // Read straight after the call, before any later seek could have run.
+        assertEquals("two seconds before the saved place", twelveMinutes - 2_000L, player.currentPosition)
+        assertEquals(1.5f, player.playbackParameters.speed, 0.001f)
+        assertEquals(200L, controller.trackSelection.value.audioDelayMs)
+        assertEquals(-300L, controller.trackSelection.value.subtitleDelayMs)
+    }
+
+    @Test
+    fun movingToTheNextVideo_withoutAScreen_startsItAtItsSavedPlaceAndSpeed() = runTest(testDispatcher) {
+        val controller = controllerWithSavedRows(halfWatched)
+        controller.playQueue(items, startIndex = 0)
+        settle()
+        assertEquals("a video with no speed of its own uses the default", 1.25f, player.playbackParameters.speed, 0.001f)
+
+        controller.skipToNext()
+        settle()
+        runCurrent()
+        settle()
+
+        assertEquals(1, player.currentMediaItemIndex)
+        assertEquals(twelveMinutes - 2_000L, player.currentPosition)
+        assertEquals(1.5f, player.playbackParameters.speed, 0.001f)
+        assertEquals(200L, controller.trackSelection.value.audioDelayMs)
+        assertEquals(-300L, controller.trackSelection.value.subtitleDelayMs)
+    }
+
+    @Test
+    fun settingsThatLoadLate_doNotUndoASeek_orReachAnotherVideo() = runTest(testDispatcher) {
+        val controller = controllerWithSavedRows(halfWatched, delayMs = 2_000L)
+        controller.playQueue(items, startIndex = 1) // starts without waiting for the slow database
+        settle()
+        assertEquals(0L, player.currentPosition)
+
+        controller.seekTo(5_000L)
+        testDispatcher.scheduler.advanceTimeBy(3_000L)
+        runCurrent()
+        assertEquals("the person's own seek stands", 5_000L, player.currentPosition)
+        assertEquals("the speed still arrives", 1.5f, player.playbackParameters.speed, 0.001f)
+
+        controller.playQueueItem(0)
+        settle()
+        controller.playQueueItem(1)
+        settle()
+        controller.playQueueItem(2)
+        settle()
+        testDispatcher.scheduler.advanceTimeBy(5_000L)
+        runCurrent()
+        assertEquals(2, player.currentMediaItemIndex)
+        assertEquals("the second video's place is not used for the third", 0L, player.currentPosition)
+        assertEquals(1.25f, player.playbackParameters.speed, 0.001f)
     }
 
     private companion object {
