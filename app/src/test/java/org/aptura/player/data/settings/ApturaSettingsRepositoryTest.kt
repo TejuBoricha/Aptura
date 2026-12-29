@@ -177,6 +177,9 @@ class ApturaSettingsRepositoryTest {
             repository.updateMatchVideoOrientation(false)
             assertFalse(awaitItem().matchVideoOrientation)
 
+            repository.updateTrueBlack(true)
+            assertTrue(awaitItem().trueBlack)
+
             cancelAndIgnoreRemainingEvents()
         }
     }

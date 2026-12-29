@@ -18,7 +18,7 @@ Aptura is a **precision optical instrument for personal media**.
 
 ## 2. Color Tokens & Semantic Roles
 
-Appearance is a user setting (`ThemeMode` = `System` / `Light` / `Dark`, plus one of six accents: Cyan, Blue, Violet, Amber, Rose, Gold; every accent is open to everyone, none is locked behind a star, a purchase or a toggle). `ApturaTheme` swaps one complete palette at a time, so a token always means the same thing. The dark palette below is unchanged from the original specification; the light palette is its daylight counterpart. The player and its menus always resolve to the dark palette, and the player is always laid out left to right: a video's position runs left to right in every language and its gestures are named for the side of the screen they sit on.
+Appearance is a user setting (`ThemeMode` = `System` / `Light` / `Dark`, plus one of six accents: Cyan, Blue, Violet, Amber, Rose, Gold; every accent is open to everyone, none is locked behind a star, a purchase or a toggle). The True black switch turns `SurfaceBase` into `#000000` in the dark palette and changes nothing else, so cards and sheets stand out more; it is off by default. `ApturaTheme` swaps one complete palette at a time, so a token always means the same thing. The dark palette below is unchanged from the original specification; the light palette is its daylight counterpart. The player and its menus always resolve to the dark palette, and the player is always laid out left to right: a video's position runs left to right in every language and its gestures are named for the side of the screen they sit on.
 
 ### 2.1 Surfaces & Backgrounds (Dark Mode Baseline)
 | Token | Hex Value | Semantic Role / Usage |

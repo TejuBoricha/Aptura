@@ -32,7 +32,7 @@ Aptura plays and organises videos already on your Android device. It is a person
 
 ## Appearance and privacy
 
-System, light and dark app themes; **Cyan, Blue, Violet, Amber, Rose and Gold** accents, all available to everyone. Playback and player sheets remain dark in every app theme.
+System, light and dark app themes; **Cyan, Blue, Violet, Amber, Rose and Gold** accents, all available to everyone. An optional **True black** background for the dark theme. Playback and player sheets remain dark in every app theme.
 
 No account, ads, analytics SDK or automatic diagnostic upload. Video access uses Android's scoped permissions and system folder picker. Optional screen security blocks screenshots and hides the Recents preview; it is not file encryption or a password-protected vault. Local diagnostics are redacted before a report is shared through Android's chooser. See [the privacy policy](PRIVACY.md).
 

@@ -36,6 +36,7 @@ fun themeModeForRoute(isPlayerRouteActive: Boolean, appThemeMode: ThemeMode): Th
 fun ApturaTheme(
     themeMode: ThemeMode = ThemeMode.DARK,
     accentColor: AccentColor = AccentColor.CYAN,
+    trueBlack: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val dark = when (themeMode) {
@@ -43,7 +44,7 @@ fun ApturaTheme(
         ThemeMode.LIGHT -> false
         ThemeMode.DARK -> true
     }
-    val palette = remember(dark, accentColor) { ApturaPalettes.forMode(dark, accentColor) }
+    val palette = remember(dark, accentColor, trueBlack) { ApturaPalettes.forMode(dark, accentColor, trueBlack) }
     val colorScheme = remember(palette) { palette.toColorScheme() }
 
     CompositionLocalProvider(LocalApturaPalette provides palette, LocalApturaAccent provides accentColor) {

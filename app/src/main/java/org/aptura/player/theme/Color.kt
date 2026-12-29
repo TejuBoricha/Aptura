@@ -154,5 +154,10 @@ internal object ApturaPalettes {
         textOnScrim = Color(0xFFF0F4F8)
     )
 
-    fun forMode(dark: Boolean, accent: AccentColor): ApturaPalette = if (dark) dark(accent) else light(accent)
+    /** [trueBlack] only changes the page behind everything: cards and sheets keep their colours, so they stand out more. */
+    fun forMode(dark: Boolean, accent: AccentColor, trueBlack: Boolean = false): ApturaPalette = when {
+        !dark -> light(accent)
+        trueBlack -> dark(accent).let { it.copy(surfaceBase = it.surfacePureBlack) }
+        else -> dark(accent)
+    }
 }

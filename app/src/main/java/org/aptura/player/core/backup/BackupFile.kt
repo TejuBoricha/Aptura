@@ -192,6 +192,7 @@ private fun withSavedState(row: MediaItemEntity, json: JSONObject): MediaItemEnt
 private fun withSavedSettings(current: ApturaSettings, json: JSONObject): ApturaSettings = current.copy(
     themeMode = json.enumOr("themeMode", current.themeMode),
     accentColor = json.enumOr("accentColor", current.accentColor),
+    trueBlack = json.boolean("trueBlack", current.trueBlack),
     defaultPlaybackSpeed = json.speed("defaultPlaybackSpeed", current.defaultPlaybackSpeed),
     defaultResizeMode = json.int("defaultResizeMode", current.defaultResizeMode).coerceAtLeast(0),
     seekDeltaSeconds = json.int("seekDeltaSeconds", current.seekDeltaSeconds).coerceIn(1, 600),

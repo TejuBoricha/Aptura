@@ -338,6 +338,7 @@ class ApturaBackupCoordinatorTest {
             holdToUnlockEnabled = false,
             matchVideoOrientation = false,
             skipSilenceEnabled = true,
+            trueBlack = true,
             playMode = PlayMode.SHUFFLE
         )
         val staysOnThePhone = setOf(
