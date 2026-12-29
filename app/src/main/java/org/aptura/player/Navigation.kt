@@ -105,6 +105,18 @@ internal fun navigateSingleTop(backStack: MutableList<NavKey>, key: NavKey) {
 }
 
 /**
+ * Leaves the welcome guide: back to Settings when it was replayed from there, otherwise on to the library.
+ *
+ * On a first launch, and on the first one after an update, the guide is the only screen. [popBackStack] never removes
+ * the only screen, so there the library takes the guide's place; popping it left people stuck on the last page.
+ * Does nothing when the guide is not on top, so a second tap while it slides away cannot close another screen.
+ */
+internal fun leaveGuide(backStack: MutableList<NavKey>) {
+    if (backStack.lastOrNull() != Onboarding) return
+    if (backStack.size == 1) backStack[0] = MediaLibrary else popBackStack(backStack)
+}
+
+/**
  * Where the app starts: the welcome guide on the first launch, the library afterwards. Storage access does not matter
  * here: the guide used to be skipped whenever access was already granted (a reinstall, a device that pre-grants), and
  * since "seen" was only recorded inside the permission flow, those users never saw it at all.
@@ -309,10 +321,7 @@ private fun AppNavHost(
                     settingsRepository.setOnboardingCompleted(true)
                     settingsRepository.setLastSeenGuideVersion(currentVersionCode)
                 }
-                if (backStack.lastOrNull() == Onboarding) {
-                    popBackStack(backStack)
-                    if (backStack.isEmpty()) navigateSingleTop(backStack, MediaLibrary)
-                }
+                leaveGuide(backStack)
             }
             AccessReply.DENIED -> Unit
             AccessReply.OPEN_SETTINGS -> {
@@ -448,15 +457,13 @@ private fun AppNavHost(
         predictivePopTransitionSpec = { swipeEdge -> appPredictivePopTransition(swipeEdge) },
         entryProvider = entryProvider {
             entry<Onboarding> {
-                // Leaves the guide: back to Settings when it was replayed from there, otherwise on to the library.
                 // Finishing (by the button or by skipping) counts as seen, so the guide does not return next launch.
                 val finishGuide: () -> Unit = {
                     coroutineScope.launch {
                         settingsRepository.setOnboardingCompleted(true)
                         settingsRepository.setLastSeenGuideVersion(currentVersionCode)
                     }
-                    popBackStack(backStack)
-                    if (backStack.isEmpty()) navigateSingleTop(backStack, MediaLibrary)
+                    leaveGuide(backStack)
                 }
                 // The library page of the guide shows the person's own videos when there are enough of them (the replay
                 // from Settings), and drawn samples otherwise (the first run, before anything is scanned).

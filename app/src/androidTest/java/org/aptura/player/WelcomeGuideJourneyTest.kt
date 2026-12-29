@@ -1,0 +1,85 @@
+package org.aptura.player
+
+import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.UiObject2
+import kotlinx.coroutines.runBlocking
+import org.aptura.player.core.platform.AppVersion
+import org.aptura.player.data.settings.ApturaSettingsRepository
+import org.junit.After
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * Goes through the welcome guide in the real app and out of it. Every other test on a device marks the guide as seen
+ * first, so a guide that nobody could leave passed them all.
+ *
+ * Uses UI Automator, not the Compose rule: the guide's pictures keep moving, and the rule waits for a still screen.
+ */
+@RunWith(AndroidJUnit4::class)
+class WelcomeGuideJourneyTest {
+
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val context = instrumentation.targetContext
+    private val device = UiDevice.getInstance(instrumentation)
+    private val settings = ApturaSettingsRepository(context)
+    private val thisBuild = AppVersion.versionCode(context)
+
+    @Before
+    fun setUp() = grantMediaAccess()
+
+    @After
+    fun tearDown() = guideSeen(completed = true, version = thisBuild)
+
+    @Test
+    fun firstLaunch_startWatching_opensTheLibrary() {
+        guideSeen(completed = false, version = 0)
+        goThroughTheGuide()
+    }
+
+    @Test
+    fun firstLaunchAfterAnUpdate_startWatching_opensTheLibrary() {
+        guideSeen(completed = true, version = thisBuild - 1)
+        goThroughTheGuide()
+    }
+
+    private fun guideSeen(completed: Boolean, version: Int) = runBlocking {
+        settings.setOnboardingCompleted(completed)
+        settings.setLastSeenGuideVersion(version)
+    }
+
+    private fun goThroughTheGuide() {
+        ActivityScenario.launch(MainActivity::class.java).use {
+            tap("Skip")
+            tap("Start watching")
+            waitFor("the guide to close") { !device.hasObject(By.text("Start watching")) }
+            waitFor("the library") {
+                // An icon on a phone, a row with text in the sidebar of a wide window.
+                device.hasObject(By.desc("Settings")) || device.hasObject(By.text("Settings"))
+            }
+        }
+    }
+
+    private fun tap(text: String) {
+        var button: UiObject2? = null
+        waitFor("the button \"$text\"") { device.findObject(By.text(text)).also { button = it } != null }
+        button!!.click()
+    }
+
+    private fun waitFor(what: String, condition: () -> Boolean) {
+        val deadline = System.currentTimeMillis() + TIMEOUT_MS
+        while (!condition()) {
+            device.dismissNotRespondingDialogOfOtherApps()
+            if (System.currentTimeMillis() > deadline) throw AssertionError("Waited in vain for $what")
+            Thread.sleep(200)
+        }
+    }
+
+    private companion object {
+        const val TIMEOUT_MS = 30_000L
+    }
+}
