@@ -1,5 +1,6 @@
 package org.aptura.player.domain.usecase
 
+import org.aptura.player.domain.model.TrackLanguages
 import org.aptura.player.domain.model.DomainMediaItem
 import kotlin.math.abs
 
@@ -23,10 +24,16 @@ data class ItemStartSettings(
     val audioDelayIsOwn: Boolean,
     val subtitleDelayMs: Long,
     /** Where to resume, or null to start from the beginning. */
-    val startPositionMs: Long?
+    val startPositionMs: Long?,
+    /** What was last chosen by hand in this video's folder. */
+    val languages: TrackLanguages = TrackLanguages()
 ) {
     companion object {
-        fun of(item: DomainMediaItem, defaults: PlaybackDefaults): ItemStartSettings {
+        fun of(
+            item: DomainMediaItem,
+            defaults: PlaybackDefaults,
+            languages: TrackLanguages = TrackLanguages()
+        ): ItemStartSettings {
             val speedIsOwn = item.speedOverridden ||
                 (item.playbackSpeed > 0f && abs(item.playbackSpeed - 1.0f) > 0.001f)
             val audioDelayIsOwn = item.audioDelayOverridden || item.audioDelayMs != 0L
@@ -38,7 +45,8 @@ data class ItemStartSettings(
                 audioDelayMs = if (audioDelayIsOwn) item.audioDelayMs else defaults.audioDelayMs,
                 audioDelayIsOwn = audioDelayIsOwn,
                 subtitleDelayMs = item.subtitleDelayMs,
-                startPositionMs = ResumeRules.resumeStartMs(item.playbackPositionMs, item.durationMs, item.isCompleted)
+                startPositionMs = ResumeRules.resumeStartMs(item.playbackPositionMs, item.durationMs, item.isCompleted),
+                languages = languages
             )
         }
     }

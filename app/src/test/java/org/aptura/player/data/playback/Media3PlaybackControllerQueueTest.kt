@@ -15,6 +15,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import org.aptura.player.domain.model.TrackLanguages
 import org.aptura.player.domain.model.DomainExternalSubtitle
 import org.aptura.player.domain.model.DomainMediaItem
 import org.aptura.player.domain.model.PlayMode
@@ -589,6 +590,33 @@ class Media3PlaybackControllerQueueTest {
         assertEquals(1.5f, player.playbackParameters.speed, 0.001f)
         assertEquals(200L, controller.trackSelection.value.audioDelayMs)
         assertEquals(-300L, controller.trackSelection.value.subtitleDelayMs)
+    }
+
+    /** Launch audit ADD-01. */
+    @Test
+    fun theFoldersLanguages_areAskedForAtTheStart_andDoNotReachAnotherFolder() = runTest(testDispatcher) {
+        val controller = Media3PlaybackController(
+            player = player,
+            scope = TestScope(testDispatcher),
+            mainDispatcher = testDispatcher,
+            enablePositionTicker = false,
+            ioDispatcher = testDispatcher,
+            itemSettings = { item ->
+                val languages = if (item.uri == items[0].uri) TrackLanguages("ja", "en") else TrackLanguages()
+                ItemStartSettings.of(item, PlaybackDefaults(), languages)
+            }
+        )
+
+        controller.playQueue(items, startIndex = 0)
+        assertEquals(listOf("ja"), player.trackSelectionParameters.preferredAudioLanguages.toList())
+        assertEquals(listOf("en"), player.trackSelectionParameters.preferredTextLanguages.toList())
+
+        controller.skipToNext()
+        settle()
+        runCurrent()
+        settle()
+        assertTrue(player.trackSelectionParameters.preferredAudioLanguages.isEmpty())
+        assertTrue(player.trackSelectionParameters.preferredTextLanguages.isEmpty())
     }
 
     @Test

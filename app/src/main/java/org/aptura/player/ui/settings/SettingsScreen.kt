@@ -319,7 +319,7 @@ fun SettingsScreen(
             icon = Icons.Default.Refresh,
             title = "Reset playback defaults?",
             message = "This restores the default speed, aspect ratio, double-tap skip, gestures, background audio, " +
-                "up next countdown, audio sync and decoder strategy.",
+                "up next countdown, audio sync and decoder strategy. It also forgets the audio and subtitle languages you chose.",
             confirmLabel = "Reset",
             onConfirm = {
                 activeDialog = null

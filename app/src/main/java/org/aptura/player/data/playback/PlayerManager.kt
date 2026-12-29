@@ -179,8 +179,15 @@ object PlayerManager {
                         speed = settings.defaultPlaybackSpeed,
                         decoderStrategy = settings.defaultDecoderStrategy,
                         audioDelayMs = settings.defaultAudioDelayMs
-                    )
+                    ),
+                    settingsRepo.trackLanguages(item.folderPath)
                 )
+            },
+            // A video opened from another app has no folder of its own to remember them for.
+            saveLanguages = { item, languages ->
+                if (item.folderPath != MediaRepositoryImpl.EXTERNAL_FOLDER_PATH) {
+                    settingsRepo.rememberTrackLanguages(item.folderPath, languages)
+                }
             }
         )
         controllerInstance = controller

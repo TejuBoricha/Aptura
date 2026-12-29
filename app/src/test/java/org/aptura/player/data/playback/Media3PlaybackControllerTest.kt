@@ -21,6 +21,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import org.aptura.player.domain.model.TrackLanguages
 import org.aptura.player.domain.model.DomainMediaItem
 import org.aptura.player.domain.model.DomainPlaybackState
 import org.aptura.player.domain.model.PlayMode
@@ -634,6 +635,43 @@ class Media3PlaybackControllerTest {
 
         assertEquals(2, controller.trackSelection.value.selectedAudioTrackIndex)
         assertEquals(1, state.trackSelectionParameters.overrides.size)
+    }
+
+    /** Launch audit ADD-01: a choice by hand is kept for the folder; one the player makes after a failure is not. */
+    @Test
+    fun choosingTracks_savesTheirLanguages_andSubtitlesOffForgetsThem() = runTest(testDispatcher) {
+        val (player, state) = createMockPlayer()
+        val saved = mutableListOf<TrackLanguages>()
+        val controller = Media3PlaybackController(
+            player = player,
+            scope = testScope,
+            mainDispatcher = testDispatcher,
+            enablePositionTicker = false,
+            ioDispatcher = testDispatcher,
+            saveLanguages = { _, languages -> saved += languages }
+        )
+        controller.playMediaItem(sampleItem1)
+        runCurrent()
+        val japanese = Format.Builder().setId("ja").setSampleMimeType("audio/ac3").setLanguage("ja").build()
+        val english = Format.Builder().setId("sub").setSampleMimeType("application/x-subrip").setLanguage("en").build()
+        publishTracks(
+            state,
+            aacSelected(),
+            Tracks.Group(TrackGroup("ja", japanese), false, intArrayOf(C.FORMAT_HANDLED), booleanArrayOf(false)),
+            Tracks.Group(TrackGroup("sub", english), false, intArrayOf(C.FORMAT_HANDLED), booleanArrayOf(false))
+        )
+
+        controller.selectAudioTrack(1)
+        controller.selectSubtitleTrack(0)
+        runCurrent()
+        assertEquals(TrackLanguages("ja", "en"), saved.last())
+        assertEquals(listOf("ja"), state.trackSelectionParameters.preferredAudioLanguages.toList())
+        assertEquals(listOf("en"), state.trackSelectionParameters.preferredTextLanguages.toList())
+
+        controller.selectSubtitleTrack(null)
+        runCurrent()
+        assertEquals(TrackLanguages("ja", null), saved.last())
+        assertTrue("subtitles stay off", C.TRACK_TYPE_TEXT in state.trackSelectionParameters.disabledTrackTypes)
     }
 
     @Test

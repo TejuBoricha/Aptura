@@ -1,5 +1,7 @@
 package org.aptura.player.data.settings
 
+import org.json.JSONException
+import org.json.JSONObject
 import android.content.Context
 import android.provider.DocumentsContract
 import androidx.compose.runtime.Immutable
@@ -18,6 +20,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
+import org.aptura.player.domain.model.TrackLanguages
 import org.aptura.player.domain.model.PlayMode
 import org.aptura.player.domain.model.AudioEffectsSettings
 import org.aptura.player.domain.model.EqualizerPreset
@@ -75,6 +78,7 @@ internal object PreferencesKeys {
     val MATCH_VIDEO_ORIENTATION = booleanPreferencesKey("match_video_orientation")
     val SKIP_SILENCE_ENABLED = booleanPreferencesKey("skip_silence_enabled")
     val PLAY_MODE = stringPreferencesKey("play_mode")
+    val FOLDER_LANGUAGES = stringPreferencesKey("folder_languages")
     val SUBTITLE_BOTTOM_OFFSET_PERCENT = intPreferencesKey("subtitle_bottom_offset_percent")
     val SUBTITLE_BACKGROUND_OPACITY_PERCENT = intPreferencesKey("subtitle_background_opacity_percent")
 }
@@ -91,6 +95,9 @@ internal val settingsCorruptionHandler: ReplaceFileCorruptionHandler<Preferences
     ReplaceFileCorruptionHandler {
         mutablePreferencesOf(PreferencesKeys.SETTINGS_RESET_BY_CORRUPTION to true)
     }
+
+/** Folders whose chosen languages are kept; the oldest choice goes first. */
+internal const val MAX_FOLDER_LANGUAGES = 200
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(
     name = "aptura_settings",
@@ -374,7 +381,44 @@ class ApturaSettingsRepository(private val context: Context) : AudioEffectsStore
             preferences[PreferencesKeys.HOLD_TO_UNLOCK_ENABLED] = true
             preferences[PreferencesKeys.MATCH_VIDEO_ORIENTATION] = true
             preferences[PreferencesKeys.SKIP_SILENCE_ENABLED] = false
+            preferences.remove(PreferencesKeys.FOLDER_LANGUAGES)
         }
+    }
+
+    /** The audio and subtitle languages last chosen by hand in this folder (launch audit ADD-01). */
+    suspend fun trackLanguages(folderPath: String): TrackLanguages {
+        val saved = folderLanguages(
+            // Not being able to read this must not cost the video its resume position, which is loaded with it.
+            context.dataStore.data.catch { if (it is IOException) emit(emptyPreferences()) else throw it }.first()
+        ).optJSONObject(folderPath) ?: return TrackLanguages()
+        return TrackLanguages(
+            audio = saved.optString("audio").ifEmpty { null },
+            subtitles = saved.optString("subtitles").ifEmpty { null }
+        )
+    }
+
+    suspend fun rememberTrackLanguages(folderPath: String, languages: TrackLanguages) {
+        context.dataStore.edit { preferences ->
+            val folders = folderLanguages(preferences)
+            folders.remove(folderPath) // added again at the end, so the first one is always the oldest choice
+            if (languages != TrackLanguages()) {
+                folders.put(
+                    folderPath,
+                    JSONObject().apply {
+                        languages.audio?.let { put("audio", it) }
+                        languages.subtitles?.let { put("subtitles", it) }
+                    }
+                )
+            }
+            while (folders.length() > MAX_FOLDER_LANGUAGES) folders.remove(folders.keys().next())
+            preferences[PreferencesKeys.FOLDER_LANGUAGES] = folders.toString()
+        }
+    }
+
+    private fun folderLanguages(preferences: Preferences): JSONObject = try {
+        JSONObject(preferences[PreferencesKeys.FOLDER_LANGUAGES] ?: "{}")
+    } catch (_: JSONException) {
+        JSONObject()
     }
 
     /**
