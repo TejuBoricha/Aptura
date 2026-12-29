@@ -769,6 +769,7 @@ detekt {
   allRules = false
   source.setFrom(files("src/main/java"))
   config.setFrom(files("$rootDir/config/detekt/detekt.yml"))
+  baseline = file("$rootDir/config/detekt/baseline.xml")
   parallel = true
 }
 
