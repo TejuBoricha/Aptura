@@ -335,6 +335,39 @@ class Media3PlaybackControllerQueueTest {
         assertEquals(1, controller.playbackQueue.value.items.size)
     }
 
+    /** Launch audit BUG-12: Screen security turned on during playback also cleans what is already queued. */
+    @Test
+    fun screenSecurity_turnedOnMidVideo_removesTheTitlesFromTheQueue() = runTest(testDispatcher) {
+        var private = false
+        val controller = Media3PlaybackController(
+            player = player,
+            scope = TestScope(testDispatcher),
+            mainDispatcher = testDispatcher,
+            enablePositionTicker = false,
+            ioDispatcher = testDispatcher,
+            isPrivateMode = { private }
+        )
+        controller.playQueue(items.take(3), startIndex = 1)
+        settle()
+        assertEquals("Track 2", player.mediaMetadata.title.toString())
+
+        private = true
+        controller.refreshPrivacy()
+        settle()
+
+        assertEquals("Aptura", player.mediaMetadata.title.toString())
+        assertEquals(listOf("Aptura"), titles().distinct())
+        assertEquals("the same video goes on", 1, player.currentMediaItemIndex)
+        assertEquals("the app itself still knows the titles", items[1], controller.playbackQueue.value.currentItem)
+
+        private = false
+        controller.refreshPrivacy()
+        settle()
+        assertEquals(listOf("Track 1", "Track 2", "Track 3"), titles())
+    }
+
+    private fun titles() = (0 until player.mediaItemCount).map { player.getMediaItemAt(it).mediaMetadata.title.toString() }
+
     @Test
     fun pauseAtEndOfItems_isSwitchedOffForRepeatOne_andOnOtherwise() = runTest(testDispatcher) {
         val controller = controller()

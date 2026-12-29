@@ -37,6 +37,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
+import org.aptura.player.core.media.FrameCaptureCoordinator
 import org.aptura.player.core.playback.PlaybackSpeedOptions
 import org.aptura.player.domain.model.Chapter
 import org.aptura.player.theme.ApturaColors
@@ -175,12 +176,9 @@ internal fun PlaybackToolsTab(
 
         SheetSection(
             "Frame by frame",
-            trailing = {
-                ApturaTextButton(
-                    text = "Save frame",
-                    onClick = onCaptureFrame
-                )
-            }
+            trailing = if (FrameCaptureCoordinator.isSupported) {
+                { ApturaTextButton(text = "Save frame", onClick = onCaptureFrame) }
+            } else null
         ) {
             // To the millisecond: frame stepping is how people find an exact cut, and m:ss can't tell frames apart.
             FrameStepPositionRow(positionProvider = positionProvider)

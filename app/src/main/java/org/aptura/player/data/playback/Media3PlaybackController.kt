@@ -668,13 +668,37 @@ class Media3PlaybackController(
         )
     }
 
+    /**
+     * Applies a change of Screen security to the videos that are already queued: their titles and pictures were set when
+     * the queue was built, and the notification went on showing them (launch audit BUG-12). Only the metadata changes,
+     * so the player does not restart the video. Switching it off brings the titles back at once, pictures with the next
+     * video. Call on the player's thread.
+     */
+    fun refreshPrivacy() {
+        for (index in 0 until minOf(player.mediaItemCount, queueItems.size)) {
+            val current = player.getMediaItemAt(index)
+            val title = metadataTitle(queueItems[index])
+            val metadata = current.mediaMetadata.buildUpon()
+                .setTitle(title)
+                .setDisplayTitle(title)
+                .apply { if (isPrivateMode()) setArtworkData(null, null) }
+                .build()
+            if (metadata != current.mediaMetadata) {
+                player.replaceMediaItem(index, current.buildUpon().setMediaMetadata(metadata).build())
+            }
+        }
+    }
+
+    private fun metadataTitle(item: DomainMediaItem): String =
+        if (isPrivateMode()) "Aptura" else cleanDisplayTitle(item.title)
+
     private fun buildMediaItem(
         item: DomainMediaItem,
         subtitles: List<DomainExternalSubtitle>,
         artwork: ByteArray?
     ): MediaItem {
         val privateMode = isPrivateMode()
-        val metadataTitle = if (privateMode) "Aptura" else cleanDisplayTitle(item.title)
+        val metadataTitle = metadataTitle(item)
         val metadata = MediaMetadata.Builder()
             .setTitle(metadataTitle)
             .setDisplayTitle(metadataTitle)

@@ -88,6 +88,9 @@ class MainActivity : ComponentActivity() {
                 android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
         }
 
+        // Protected until the settings below say whether it has to be: they load after the window can already be captured.
+        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+
         // Edge-to-edge with transparent bars. Their icon colour follows the in-app theme, which can differ from the
         // system's own mode, so ApturaTheme sets it on every theme change instead of pinning it here (F-26).
         enableEdgeToEdge(
