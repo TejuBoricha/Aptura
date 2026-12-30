@@ -134,14 +134,14 @@ class PlaybackSmokeTest {
         runBlocking(Dispatchers.Main) { controller.playQueue(queue, 1) }
         assertPlays(controller.player, "the controller, queue item 2")
 
-        val uiAutomation = InstrumentationRegistry.getInstrumentation().uiAutomation
         val currentUiMode = context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
         val targetNight = if (currentUiMode == android.content.res.Configuration.UI_MODE_NIGHT_YES) "no" else "yes"
         // `cmd uimode` exists from API 29. Below that the night mode cannot be flipped from a test, so the activity is
         // only recreated; the queue must survive that as well, which is the part of FUNC-03 a lower API level can check.
         val canFlipNightMode = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
         try {
-            if (canFlipNightMode) uiAutomation.executeShellCommand("cmd uimode night $targetNight")
+            // runShell waits until the command has finished; a bare executeShellCommand returns at once.
+            if (canFlipNightMode) runShell("cmd uimode night $targetNight")
             composeRule.waitForIdle()
             composeRule.activityRule.scenario.recreate()
             composeRule.waitForIdle()
@@ -152,7 +152,12 @@ class PlaybackSmokeTest {
             assertEquals("Playback reverted instead of staying on queue item 2", 1, index)
         } finally {
             val restoreNight = if (currentUiMode == android.content.res.Configuration.UI_MODE_NIGHT_YES) "yes" else "no"
-            if (canFlipNightMode) uiAutomation.executeShellCommand("cmd uimode night $restoreNight")
+            // Awaited, and the screen is given time to settle: the switch used to land in the next test class, the
+            // welcome guide, whose window twice never took a press on CI. Not proven to be the cause.
+            if (canFlipNightMode) {
+                runShell("cmd uimode night $restoreNight")
+                composeRule.waitForIdle()
+            }
         }
     }
 

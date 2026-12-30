@@ -213,7 +213,9 @@ jobs:
           disk-size: 4096M
           disable-animations: true
           emulator-options: -no-window -no-snapshot -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: ./gradlew connectedDebugAndroidTest --stacktrace
+          # One line on purpose: the action runs each line of `script` by itself. When the tests fail, the device's
+          # own logs are saved while the emulator is still running, and the step still fails.
+          script: ./gradlew connectedDebugAndroidTest --stacktrace || { d=app/build/outputs/androidTest-results/device-logs; mkdir -p "$d"; adb logcat -d -b events > "$d/events.txt"; adb logcat -d -b main,system,crash -t 20000 > "$d/system.txt"; exit 1; }
 
       # Gradle only says that a test failed; this says which one and why, without downloading the report.
       - name: Show the failed instrumented tests
@@ -221,10 +223,28 @@ jobs:
         run: |
           results=app/build/outputs/androidTest-results/connected
           grep -rh --include='*.xml' -B1 -A15 '<failure' "$results" || echo "No failed test is recorded in $results"
+          # What Android itself logged, saved by the emulator step when the tests failed: who had the focus, what
+          # crashed or stopped responding. The test's own message cannot see that. Gradle's per-test logs hold almost
+          # none of it. The full files are in the artifact below.
+          logs=app/build/outputs/androidTest-results/device-logs
+          if [ ! -s "$logs/events.txt" ] && [ ! -s "$logs/system.txt" ]; then
+            echo "::warning::No device log was saved in $logs, so nothing more can be said about the failure."
+            exit 0
+          fi
+          echo "::group::Focus, resume, crash and not-responding events on the device (last 200)"
+          grep -E 'input_focus|wm_set_resumed_activity|wm_on_resume_called|wm_on_top_resumed|am_anr|am_crash' "$logs/events.txt" | tail -n 200 || true
+          echo "::endgroup::"
+          echo "::group::Window, input and crash lines of the device log (last 80)"
+          # Info level and up only: the window shell's verbose lines would fill all 80.
+          grep -E ' [IWEF] (WindowManager|InputDispatcher|AndroidRuntime) *: |ANR in ' "$logs/system.txt" | tail -n 80 || true
+          echo "::endgroup::"
 
       - name: Upload instrumented reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: connected-reports
-          path: app/build/reports/androidTests/
+          # The second path holds Gradle's log per test and, after a failure, the device's own logs (device-logs/).
+          path: |
+            app/build/reports/androidTests/
+            app/build/outputs/androidTest-results/

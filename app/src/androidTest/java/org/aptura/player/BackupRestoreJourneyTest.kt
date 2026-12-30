@@ -157,8 +157,8 @@ class BackupRestoreJourneyTest {
     }
 
     private fun saveInPicker() {
-        find(By.clazz("android.widget.EditText"), "the file name field").text = backupName
-        find(By.text(Pattern.compile("save", Pattern.CASE_INSENSITIVE)).enabled(true), "the save button").click()
+        onFresh(By.clazz("android.widget.EditText"), "the file name field") { it.text = backupName }
+        onFresh(By.text(Pattern.compile("save", Pattern.CASE_INSENSITIVE)).enabled(true), "the save button") { it.click() }
         waitFor("the backup in $DOWNLOADS") { runShell("cat $DOWNLOADS/$backupName").trimEnd().endsWith("}") }
         waitForApp()
     }
@@ -185,6 +185,20 @@ class BackupRestoreJourneyTest {
 
     private fun waitForApp() {
         waitFor("the app to come back") { device.currentPackageName == context.packageName }
+    }
+
+    /**
+     * Acts on what [selector] finds. The picker redraws while it opens, so an object found a moment ago can be gone
+     * when it is used (StaleObjectException, seen on CI on 2026-12-30). Then this looks again.
+     */
+    private fun onFresh(selector: BySelector, what: String, action: (UiObject2) -> Unit) {
+        waitFor(what) {
+            try {
+                device.findObject(selector)?.also(action) != null
+            } catch (_: StaleObjectException) {
+                false
+            }
+        }
     }
 
     private fun find(selector: BySelector, what: String): UiObject2 {
