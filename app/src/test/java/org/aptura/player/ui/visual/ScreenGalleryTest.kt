@@ -114,14 +114,14 @@ abstract class GalleryBase {
     protected val sampleItems: List<DomainMediaItem> by lazy {
         val now = 1_760_000_000L
         listOf(
-            sample("Blade Runner 2049.mkv", 9_840_000, 4_200_000_000, "Movies", 2_100_000, 3840, 2160, now),
-            sample("The Grand Budapest Hotel.mp4", 5_940_000, 1_800_000_000, "Movies", 0, 1920, 1080, now - 10),
-            sample("Severance S02E03.mkv", 3_120_000, 820_000_000, "Series", 1_400_000, 1920, 1080, now - 20),
-            sample("Severance S02E04.mkv", 2_980_000, 790_000_000, "Series", 0, 1920, 1080, now - 30),
-            sample("Planet Earth III - Coasts.mp4", 3_300_000, 2_300_000_000, "Documentaries", 0, 3840, 2160, now - 40),
+            sample("Harbour Lights.mkv", 9_840_000, 4_200_000_000, "Movies", 2_100_000, 3840, 2160, now),
+            sample("The Paper Lighthouse.mp4", 5_940_000, 1_800_000_000, "Movies", 0, 1920, 1080, now - 10),
+            sample("Northbound S02E03.mkv", 3_120_000, 820_000_000, "Series", 1_400_000, 1920, 1080, now - 20),
+            sample("Northbound S02E04.mkv", 2_980_000, 790_000_000, "Series", 0, 1920, 1080, now - 30),
+            sample("Wild Coasts.mp4", 3_300_000, 2_300_000_000, "Documentaries", 0, 3840, 2160, now - 40),
             sample("Family trip – Lisbon 2024.mp4", 412_000, 310_000_000, "Camera", 0, 1920, 1080, now - 50),
             sample("Interview_raw_take_final_v2_really_final_export.mov", 1_250_000, 1_100_000_000, "Camera", 0, 3840, 2160, now - 60),
-            sample("Arrival.mkv", 6_960_000, 3_100_000_000, "Movies", 6_500_000, 1920, 800, now - 70),
+            sample("Quiet Orbit.mkv", 6_960_000, 3_100_000_000, "Movies", 6_500_000, 1920, 800, now - 70),
         )
     }
 

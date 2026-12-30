@@ -51,7 +51,7 @@ class StatsAndSleepGalleryTest : GalleryBase() {
 
     private val base = PlayerUiState(
         videoUri = "content://media/external/video/media/1",
-        videoTitle = "Blade Runner 2049",
+        videoTitle = "Harbour Lights",
         durationMs = 9_840_000L,
         currentPositionMs = 2_100_000L,
         bufferedPositionMs = 2_600_000L,

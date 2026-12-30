@@ -59,7 +59,7 @@ class LibraryGalleryTest : GalleryBase() {
     @Test fun phoneLoading() { library(MediaLibraryUiState.Loading); shoot("library_phone_loading") }
     @Test fun phoneEmpty() { library(MediaLibraryUiState.Empty()); shoot("library_phone_empty") }
     @Test fun phoneEmptyDark() { library(MediaLibraryUiState.Empty(), ThemeMode.DARK); shoot("library_phone_empty_dark") }
-    @Test fun phoneNoMatch() { library(MediaLibraryUiState.Empty(isFiltered = true, query = "matrix")); shoot("library_phone_nomatch") }
+    @Test fun phoneNoMatch() { library(MediaLibraryUiState.Empty(isFiltered = true, query = "zebra")); shoot("library_phone_nomatch") }
     @Test fun phoneDenied() { library(MediaLibraryUiState.Empty(isPermissionDenied = true)); shoot("library_phone_denied") }
 
     @Test fun phoneOverflowMenu() {
@@ -79,7 +79,7 @@ class LibraryGalleryTest : GalleryBase() {
 
     @Test fun phoneSelection() {
         library(librarySuccess(continueWatching = false))
-        composeRule.onNode(hasText("Blade Runner 2049")).performTouchInput { longClick() }
+        composeRule.onNode(hasText("Harbour Lights")).performTouchInput { longClick() }
         settle()
         shoot("library_phone_selection")
     }
@@ -158,7 +158,7 @@ class LibraryGalleryTest : GalleryBase() {
     @Config(qualifiers = TABLET)
     @Test fun tabletSelection() {
         library(librarySuccess(continueWatching = false))
-        composeRule.onNode(hasText("Blade Runner 2049")).performTouchInput { longClick() }
+        composeRule.onNode(hasText("Harbour Lights")).performTouchInput { longClick() }
         settle()
         shoot("library_tablet_selection")
     }
@@ -174,7 +174,7 @@ class LibraryGalleryTest : GalleryBase() {
 
     @Test fun phoneMoveDialogAndClipboard() {
         library(librarySuccess(continueWatching = false))
-        composeRule.onNode(hasText("Blade Runner 2049")).performTouchInput { longClick() }
+        composeRule.onNode(hasText("Harbour Lights")).performTouchInput { longClick() }
         settle()
         composeRule.onAllNodesWithContentDescription("More actions for selected videos").onFirst().performClick()
         settle()
