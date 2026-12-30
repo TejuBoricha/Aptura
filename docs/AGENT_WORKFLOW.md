@@ -41,16 +41,21 @@ python -m unittest discover -s tools/agents
 Agents merge on green checks, so a PR that changes the checks themselves needs one more pair of eyes. It is the only
 place where the owner has to act on a PR.
 
-- **Which PRs:** those that change a path in `tools/agents/owner-approval-files.txt` (`.github/` and `tools/`).
+- **Which PRs:** those that change a path in `tools/agents/owner-approval-files.txt`: `.github/`, `tools/` and the
+  invariant tests in `app/src/test/java/org/aptura/player/core/invariants/`. Other tests and `app/build.gradle.kts`
+  (with `verifyReleaseApk`) are not held.
 - **What happens:** `.github/workflows/owner-approval.yml` runs `tools/agents/owner_approval.py` from `main`, never
   from the PR. For such a PR the job `wait-for-owner` pauses in the `owner-approval` environment and the required
   `owner-approval` check stays pending. For every other PR the check passes in a few seconds.
 - **What the owner does:** open the PR, press **Review deployments** on the waiting check, tick `owner-approval` and
-  approve. The GitHub phone app offers the same. A later push to the PR asks again.
+  approve. The GitHub phone app offers the same. A later push to the PR asks again, and so does an edit of its title,
+  description or base branch.
 - **What an agent does:** say once which PR waits and why, then wait. Never approve it, and never change the
   environment or the ruleset.
 - **Setup, once, in the repository settings:** Environments, `owner-approval`, required reviewers: the owner, with
   "Prevent self-review" off (every agent opens PRs from the owner's account, so with it on nobody could approve). In
   the ruleset of `main`, `owner-approval` is a required status check.
-- **What it does not do:** it guards against mistakes, not against someone signed in as the owner. If the changed
-  files cannot be read, it asks for approval instead of passing.
+- **What it does not do:** it guards against mistakes, not against someone signed in as the owner, and not against a
+  PR that adds its own job named `owner-approval` to another workflow. If the changed files cannot be read, it asks
+  for approval instead of passing. A PR that was open before the check became required shows no result until its
+  next push.

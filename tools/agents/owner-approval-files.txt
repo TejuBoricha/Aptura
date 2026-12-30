@@ -1,5 +1,9 @@
 # Files whose changes wait for the owner's approval before they can merge (see AGENTS.md, "Owner approval").
-# These are the checks themselves: a pull request that weakens them would otherwise pass them. Everything else is
-# guarded by these checks. One glob per line, matched against the repository path; `*` also matches `/`.
+# These are the checks themselves: a pull request that weakens them would otherwise pass them. One glob per line,
+# matched against the repository path; `*` also matches `/`.
+#
+# Not listed, and so not held: the other tests under app/src/test, and app/build.gradle.kts with its verifyReleaseApk
+# and verifyReleaseBundle tasks. The build file changes in most releases, and the owner chose a short list.
 .github/*
 tools/*
+app/src/test/java/org/aptura/player/core/invariants/*

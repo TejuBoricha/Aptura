@@ -2,7 +2,8 @@ name: Owner approval
 
 # Agents merge on green checks (AGENTS.md). A pull request that changes the checks themselves would pass the checks
 # it has just changed, so those pull requests wait here until the owner approves them (launch audit IMP-13). The
-# files are listed in tools/agents/owner-approval-files.txt.
+# files are listed in tools/agents/owner-approval-files.txt: the workflows, the scripts under tools/ and the invariant
+# tests.
 #
 # Why pull_request_target: it runs this file and the script as they are on the base branch, so a pull request cannot
 # edit its own gate away. That is safe only because nothing here checks out or runs the pull request's code; the job
@@ -11,9 +12,16 @@ name: Owner approval
 # The wait is the `owner-approval` environment, whose required reviewer is the owner (repository settings). The
 # `owner-approval` job at the end is the required status check: it reports on every pull request, and stays pending
 # while the wait is open. A new push asks again, because the approval was for the earlier commit.
+#
+# `edited` is listed because pointing a pull request at another base branch is an edit, and it changes which files the
+# pull request is seen to change. The price: editing the title or description asks again too. Do not skip the jobs
+# for such an edit: a skipped job counts as a passed check, which would turn a waiting pull request green.
+#
+# Known limit: a required check is matched by name. A pull request that adds its own job called `owner-approval` to
+# another workflow could report green under that name. That takes intent; this guards against mistakes.
 on:
   pull_request_target:
-    types: [opened, synchronize, reopened, ready_for_review]
+    types: [opened, synchronize, reopened, ready_for_review, edited]
 
 permissions:
   contents: read

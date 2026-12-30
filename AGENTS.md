@@ -67,10 +67,12 @@ Details and examples live in [`docs/AGENT_WORKFLOW.md`](docs/AGENT_WORKFLOW.md).
 - **Agents merge without asking the owner** (standing instruction) when the `verify`, `connected` and `owner-approval` CI checks are green on the PR's head commit, the branch is up to date with `main`, `.\tools\gate.ps1` passed locally, and no hold was requested.
 
   Merge with **rebase** and pass `--match-head-commit` so an intervening push cannot merge unchecked code.
-- **Changes to the checks wait for the owner.** A PR that changes `.github/` or `tools/` (the list is
-  `tools/agents/owner-approval-files.txt`) would pass the checks it has just changed, so its `owner-approval` check
-  stays pending until the owner approves it on GitHub. Tell the owner once, with the link, and wait. An agent never
-  approves it, and never changes the `owner-approval` environment or the ruleset of `main`. Every push asks again.
+- **Changes to the checks wait for the owner.** A PR that changes `.github/`, `tools/` or
+  `app/src/test/java/org/aptura/player/core/invariants/` (the list is `tools/agents/owner-approval-files.txt`) would
+  pass the checks it has just changed, so its `owner-approval` check stays pending until the owner approves it on
+  GitHub. Tell the owner once, with the link, and wait. An agent never approves it, and never changes the
+  `owner-approval` environment or the ruleset of `main`. Every push asks again, and so does an edit of the PR's title
+  or description, so finish those first.
 
 ## Verification & invariants
 
