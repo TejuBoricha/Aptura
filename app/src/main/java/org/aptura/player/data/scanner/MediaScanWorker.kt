@@ -241,15 +241,18 @@ class MediaScanWorker(
                 // user data at all. "No user data" means every column the person owns (audit DATA-04), see
                 // isPurgeableMissingRow. It is decided from the current rows, so a video the person has just played is not
                 // taken for one with no data.
-                val (staleInternalToDelete, itemsToUpsert) = reconciliation.itemsToUpsert.partition { item ->
-                    isPurgeableMissingRow(item, hasStorage)
-                }
+                val playlistDao = database.playlistDao()
+                val playlistUris = playlistDao.getAllItems().mapTo(HashSet()) { it.mediaUri }
+                // A video in a playlist is the person's data too: its row is what finds the file again after a move.
+                fun isPurgeable(item: MediaItemEntity) =
+                    item.uri !in playlistUris && isPurgeableMissingRow(item, hasStorage)
+                val (staleInternalToDelete, itemsToUpsert) = reconciliation.itemsToUpsert.partition(::isPurgeable)
                 val foundUris = found.mapTo(HashSet(found.size)) { it.uri }
                 val foundStoreIds = found.mapTo(HashSet(found.size)) { it.mediaStoreId }
                 val allIdsToDelete = reconciliation.idsToDelete +
                     staleInternalToDelete.mapNotNull { it.id.takeIf { id -> id > 0L } } +
                     current.filter { item ->
-                        isPurgeableMissingRow(item, hasStorage) &&
+                        isPurgeable(item) &&
                             item.uri !in foundUris &&
                             item.mediaStoreId !in foundStoreIds
                     }.mapNotNull { it.id.takeIf { id -> id > 0L } }
@@ -261,10 +264,11 @@ class MediaScanWorker(
                     }
                 }
 
-                // 4b. Keep bookmarks attached to files whose URI changed (moved/renamed SAF documents)
+                // 4b. Keep bookmarks and playlists attached to files whose URI changed (moved/renamed SAF documents)
                 val bookmarkDao = database.bookmarkDao()
                 reconciliation.uriRemaps.forEach { (oldUri, newUri) ->
                     bookmarkDao.remapMediaUri(oldUri, newUri)
+                    playlistDao.remapMediaUri(oldUri, newUri)
                 }
 
                 // 5. Delete obsolete IDs if any were explicitly flagged

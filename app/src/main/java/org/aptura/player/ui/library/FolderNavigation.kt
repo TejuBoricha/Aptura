@@ -35,6 +35,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.VideoLibrary
@@ -43,6 +44,8 @@ import androidx.compose.material.icons.outlined.CreateNewFolder
 import androidx.compose.material.icons.outlined.FolderCopy
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -110,12 +113,13 @@ internal fun FolderStrip(
     onAddFolder: () -> Unit,
     modifier: Modifier = Modifier,
     favoriteCount: Int = 0,
+    onOpenPlaylists: (() -> Unit)? = null,
     horizontalPadding: androidx.compose.ui.unit.Dp = 16.dp
 ) {
     val listState = rememberLazyListState()
     val showFavorites = favoriteCount > 0 || selectedFolder == FAVORITES_COLLECTION_KEY
-    val folderOffset = if (showFavorites) 2 else 1
-    // Index 0 is "All videos"; optional index 1 is "Favorites"; the folders follow.
+    val folderOffset = 1 + (if (showFavorites) 1 else 0) + (if (onOpenPlaylists != null) 1 else 0)
+    // Index 0 is "All videos"; then "Favorites" and "Playlists" where they are shown; the folders follow.
     val selectedIndex = when (selectedFolder) {
         null -> 0
         FAVORITES_COLLECTION_KEY -> if (showFavorites) 1 else null
@@ -166,6 +170,9 @@ internal fun FolderStrip(
                         )
                     }
                 }
+                if (onOpenPlaylists != null) {
+                    item(key = "playlists", contentType = "playlists_chip") { PlaylistsChip(onOpenPlaylists) }
+                }
                 items(folders, key = { it }, contentType = { "folder_chip" }) { folder ->
                     FolderFilterChip(
                         label = labels[folder] ?: friendlyFolderName(folder),
@@ -205,6 +212,32 @@ private fun androidx.compose.foundation.layout.BoxScope.EdgeFade(alignment: Alig
                     if (isOpaqueOnLeft) listOf(ApturaColors.SurfaceBase, Color.Transparent) else listOf(Color.Transparent, ApturaColors.SurfaceBase)
                 )
             )
+    )
+}
+
+/** Looks like the folders beside it, but opens a page instead of filtering, so it is a button and never selected. */
+@Composable
+private fun PlaylistsChip(onClick: () -> Unit) {
+    AssistChip(
+        onClick = onClick,
+        leadingIcon = {
+            Icon(Icons.AutoMirrored.Filled.PlaylistPlay, contentDescription = null, modifier = Modifier.size(18.dp))
+        },
+        label = {
+            Text(
+                text = "Playlists",
+                style = ApturaTypography.labelLarge.copy(fontFeatureSettings = "", fontWeight = FontWeight.Medium),
+                maxLines = 1
+            )
+        },
+        colors = AssistChipDefaults.assistChipColors(
+            containerColor = ApturaColors.SurfaceElevated1,
+            labelColor = ApturaColors.TextHighEmphasis,
+            leadingIconContentColor = ApturaColors.TextMediumEmphasis
+        ),
+        border = AssistChipDefaults.assistChipBorder(enabled = true, borderColor = ApturaColors.BorderSubtle),
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier.height(48.dp).padding(vertical = 6.dp)
     )
 }
 

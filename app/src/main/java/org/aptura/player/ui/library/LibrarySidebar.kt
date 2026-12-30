@@ -25,6 +25,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
@@ -88,7 +89,8 @@ internal fun LibrarySidebar(
     onRefresh: () -> Unit,
     onSettingsClick: () -> Unit,
     onCollapse: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onOpenPlaylists: (() -> Unit)? = null
 ) {
     val total = state.libraryVideoCount.takeIf { it > 0 } ?: state.folderCounts.values.sum().takeIf { it > 0 } ?: state.totalCount
     Column(
@@ -109,8 +111,9 @@ internal fun LibrarySidebar(
         val listState = rememberLazyListState()
         val labels = remember(state.folders) { folderLabels(state.folders) }
         val showFavorites = state.favoriteCount > 0 || state.selectedFolder == FAVORITES_COLLECTION_KEY
-        val folderRowOffset = if (showFavorites) 3 else 2
-        // Items: 0 is the "Collections" header, 1 is "All videos", optional 2 is "Favorites", the folders follow.
+        val folderRowOffset = 2 + (if (showFavorites) 1 else 0) + (if (onOpenPlaylists != null) 1 else 0)
+        // Items: 0 is the "Collections" header, 1 is "All videos", then "Favorites" and "Playlists" where they are
+        // shown; the folders follow.
         val selectedRow = when (state.selectedFolder) {
             null -> 1
             FAVORITES_COLLECTION_KEY -> if (showFavorites) 2 else null
@@ -152,6 +155,12 @@ internal fun LibrarySidebar(
                             selected = favoritesSelected,
                             onClick = { onFolderSelected(FAVORITES_COLLECTION_KEY) }
                         )
+                    }
+                }
+                if (onOpenPlaylists != null) {
+                    // It opens a page instead of filtering the grid, so it is a button and never the selected row.
+                    item(key = "playlists", contentType = "action") {
+                        SidebarActionRow(Icons.AutoMirrored.Filled.PlaylistPlay, "Playlists", onOpenPlaylists)
                     }
                 }
                 items(

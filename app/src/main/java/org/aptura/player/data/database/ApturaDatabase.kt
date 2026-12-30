@@ -9,14 +9,14 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 /** Current schema version. Bump it together with a new migration in [ApturaDatabase.ALL_MIGRATIONS]. */
-const val APTURA_DB_VERSION = 10
+const val APTURA_DB_VERSION = 11
 
 /**
  * Local Room SQLite database for Aptura Video Player.
  * Zero network, local offline storage only (DEC-001, ADR-004).
  */
 @Database(
-    entities = [MediaItemEntity::class, BookmarkEntity::class],
+    entities = [MediaItemEntity::class, BookmarkEntity::class, PlaylistEntity::class, PlaylistItemEntity::class],
     version = APTURA_DB_VERSION,
     exportSchema = true // schemas/ is committed; migrations are checked against it (see ApturaDatabaseMigrationTest)
 )
@@ -24,6 +24,7 @@ abstract class ApturaDatabase : RoomDatabase() {
 
     abstract fun mediaItemDao(): MediaItemDao
     abstract fun bookmarkDao(): BookmarkDao
+    abstract fun playlistDao(): PlaylistDao
 
     companion object {
         private const val DATABASE_NAME = "aptura_media.db"
@@ -90,6 +91,24 @@ abstract class ApturaDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_10_11 = object : Migration(10, 11) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `playlists` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`name` TEXT NOT NULL, `createdAtSec` INTEGER NOT NULL)"
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `playlist_items` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`playlistId` INTEGER NOT NULL, `mediaUri` TEXT NOT NULL, `position` INTEGER NOT NULL)"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_playlist_items_playlistId_position` " +
+                        "ON `playlist_items` (`playlistId`, `position`)"
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_playlist_items_mediaUri` ON `playlist_items` (`mediaUri`)")
+            }
+        }
+
         /** Every migration, in order. A schema bump without a matching entry here fails the migration-chain test. */
         val ALL_MIGRATIONS: Array<Migration> = arrayOf(
             MIGRATION_2_3,
@@ -99,7 +118,8 @@ abstract class ApturaDatabase : RoomDatabase() {
             MIGRATION_6_7,
             MIGRATION_7_8,
             MIGRATION_8_9,
-            MIGRATION_9_10
+            MIGRATION_9_10,
+            MIGRATION_10_11
         )
 
         @Volatile

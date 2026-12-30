@@ -7,6 +7,8 @@ import kotlinx.serialization.Serializable
 @Serializable data object Onboarding : NavKey
 @Serializable data object Settings : NavKey
 @Serializable data object OpenSourceLicenses : NavKey
+@Serializable data object PlaylistsKey : NavKey
+@Serializable data class PlaylistKey(val playlistId: Long) : NavKey
 @Serializable data class PlayerKey(val videoUri: String) : NavKey
 @Serializable data class MediaDetailsKey(val videoUri: String) : NavKey
 

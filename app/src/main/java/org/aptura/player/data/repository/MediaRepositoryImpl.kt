@@ -127,6 +127,7 @@ class MediaRepositoryImpl(
         runAtomically {
             mediaItemDao.deleteByUri(uri)
             bookmarkDao?.deleteBookmarksForMedia(uri)
+            database?.playlistDao()?.deleteItemsForMedia(uri)
         }
     }
 
@@ -180,6 +181,7 @@ class MediaRepositoryImpl(
             if (targetUri != uri) {
                 // Bookmarks use the media URI as their foreign key; a SAF rename would otherwise orphan them.
                 bookmarkDao?.remapMediaUri(uri, targetUri)
+                database?.playlistDao()?.remapMediaUri(uri, targetUri)
             }
         }
     }
@@ -247,6 +249,7 @@ class MediaRepositoryImpl(
             mediaItemDao.getRemovableMissingUris(EXTERNAL_FOLDER_PATH).forEach { uri ->
                 mediaItemDao.deleteByUri(uri)
                 bookmarkDao?.deleteBookmarksForMedia(uri)
+                database?.playlistDao()?.deleteItemsForMedia(uri)
             }
         }
     }
@@ -256,6 +259,7 @@ class MediaRepositoryImpl(
             runAtomically {
                 mediaItemDao.deleteByUriPrefix(uriPrefix)
                 bookmarkDao?.deleteBookmarksByUriPrefix(uriPrefix)
+                database?.playlistDao()?.deleteItemsByUriPrefix(uriPrefix)
             }
         }
     }
