@@ -55,6 +55,9 @@ class DockAndSearchGalleryTest : GalleryBase() {
     @Config(qualifiers = "w891dp-h411dp-xhdpi")
     @Test fun nowPlayingLandscape() { library(ThemeMode.LIGHT); shoot("dock_now_playing_landscape") }
 
+    @Config(qualifiers = "w740dp-h360dp-xhdpi")
+    @Test fun nowPlayingSmallLandscape() { library(ThemeMode.DARK); shoot("dock_now_playing_small_landscape") }
+
     @Config(qualifiers = "w1280dp-h800dp-xhdpi")
     @Test fun nowPlayingTablet() { library(ThemeMode.DARK); shoot("dock_now_playing_tablet") }
 
@@ -95,12 +98,12 @@ class DockAndSearchGalleryTest : GalleryBase() {
     }
 
     @Test fun searchOpen() { search(ThemeMode.LIGHT, ""); shoot("settings_search_open") }
-    @Test fun searchResultsLight() { search(ThemeMode.LIGHT, "subtitle"); shoot("settings_search_results_light") }
+    @Test fun searchResultsLight() { search(ThemeMode.LIGHT, "gesture"); shoot("settings_search_results_light") }
     @Test fun searchResultsDark() { search(ThemeMode.DARK, "sound"); shoot("settings_search_results_dark") }
-    @Test fun searchNothing() { search(ThemeMode.LIGHT, "zebra"); shoot("settings_search_nothing") }
+    @Test fun searchNothing() { search(ThemeMode.LIGHT, "subtitle"); shoot("settings_search_nothing") }
 
     @Config(fontScale = 2.0f)
-    @Test fun searchResultsFont200() { search(ThemeMode.LIGHT, "subtitle"); shoot("settings_search_results_font200") }
+    @Test fun searchResultsFont200() { search(ThemeMode.LIGHT, "gesture"); shoot("settings_search_results_font200") }
 
     @Test fun searchLeadsToItsRow() {
         search(ThemeMode.LIGHT, "github")

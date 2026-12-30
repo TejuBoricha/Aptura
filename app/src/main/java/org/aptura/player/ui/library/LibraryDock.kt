@@ -7,8 +7,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -29,17 +29,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import org.aptura.player.core.media.MediaTransferProgress
 import org.aptura.player.theme.ApturaColors
 import org.aptura.player.theme.ApturaTypography
 import org.aptura.player.ui.components.StableSystemBars
-import kotlin.math.roundToInt
+
+internal const val LIBRARY_DOCK_TAG = "library_dock"
 
 /** The video the player holds while the library is on screen. */
 data class NowPlaying(
@@ -80,7 +83,7 @@ internal fun LibraryDock(
 ) {
     val playing = nowPlaying.takeIf { nowPlayingActions != null }
     if (transfer == null && playing == null) return
-    Surface(color = ApturaColors.SurfaceElevated1, modifier = modifier.fillMaxWidth()) {
+    Surface(color = ApturaColors.SurfaceElevated1, modifier = modifier.fillMaxWidth().testTag(LIBRARY_DOCK_TAG)) {
         Column {
             HorizontalDivider(color = ApturaColors.BorderSubtle)
             Column(
