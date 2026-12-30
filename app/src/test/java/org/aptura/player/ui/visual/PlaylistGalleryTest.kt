@@ -20,7 +20,7 @@ import org.robolectric.annotation.GraphicsMode
 class PlaylistGalleryTest : GalleryBase() {
 
     private val playlists = listOf(
-        Playlist(1L, "Weekend", 3, 11_400_000L),
+        Playlist(1L, "Weekend", 4, 15_200_000L),
         Playlist(2L, "Harbour walks and other evenings by the water", 24, 52_000_000L),
         Playlist(3L, "Empty for now", 0, 0L)
     )

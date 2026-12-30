@@ -103,6 +103,12 @@ class PlaylistScreensTest {
         assertTrue(deleted)
     }
 
+    /**
+     * On 320 dp: Robolectric's Compose rule asks for one layout after another, for ever, when any dialog with a text field
+     * is open on a 360 dp wide screen, our dialog or a bare Material one. The app itself comes to rest there: on an
+     * emulator the open dialog drew no frames and used no processor time.
+     */
+    @Config(qualifiers = "w320dp-h800dp-xhdpi")
     @Test
     fun aNewPlaylistNeedsANameThatIsFree() {
         val created = mutableListOf<String>()
