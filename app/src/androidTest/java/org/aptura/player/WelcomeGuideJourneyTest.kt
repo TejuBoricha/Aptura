@@ -4,8 +4,8 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.UiObject2
 import kotlinx.coroutines.runBlocking
 import org.aptura.player.core.platform.AppVersion
 import org.aptura.player.data.settings.ApturaSettingsRepository
@@ -64,10 +64,16 @@ class WelcomeGuideJourneyTest {
         }
     }
 
-    private fun tap(text: String) {
-        var button: UiObject2? = null
-        waitFor("the button \"$text\"") { device.findObject(By.text(text)).also { button = it } != null }
-        button!!.click()
+    /**
+     * The guide's pictures keep moving, so the screen can be drawn again between finding a button and pressing it. The
+     * button found is then out of date and was not pressed: look for it again.
+     */
+    private fun tap(text: String) = waitFor("the button \"$text\"") {
+        try {
+            device.findObject(By.text(text))?.click() != null
+        } catch (_: StaleObjectException) {
+            false
+        }
     }
 
     private fun waitFor(what: String, condition: () -> Boolean) {
