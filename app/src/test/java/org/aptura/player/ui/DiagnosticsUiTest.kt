@@ -12,7 +12,7 @@ import androidx.test.core.app.ApplicationProvider
 import org.aptura.player.core.diagnostics.ApturaDiagnostics
 import org.aptura.player.core.diagnostics.DiagnosticStore
 import org.aptura.player.core.diagnostics.EventCode
-import org.aptura.player.data.settings.ApturaSettings
+import org.aptura.player.core.settings.ApturaSettings
 import org.aptura.player.domain.model.DomainMediaItem
 import org.aptura.player.domain.repository.LibraryStatistics
 import org.aptura.player.theme.ApturaTheme

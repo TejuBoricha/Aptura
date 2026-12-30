@@ -13,7 +13,7 @@ import org.aptura.player.data.database.PlaylistEntity
 import org.aptura.player.data.scanner.SavedVideoMatcher
 import org.aptura.player.data.scanner.hasUserData
 import org.aptura.player.data.scanner.isPendingRestore
-import org.aptura.player.data.settings.ApturaSettings
+import org.aptura.player.core.settings.ApturaSettings
 import org.aptura.player.data.settings.ApturaSettingsRepository
 import org.json.JSONArray
 import org.json.JSONObject

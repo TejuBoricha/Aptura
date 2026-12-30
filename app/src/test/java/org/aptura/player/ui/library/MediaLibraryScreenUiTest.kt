@@ -1,42 +1,44 @@
 package org.aptura.player.ui.library
 
-import androidx.compose.ui.test.assertHeightIsAtLeast
-import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.assertWidthIsAtLeast
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.getUnclippedBoundsInRoot
-import androidx.compose.ui.test.junit4.StateRestorationTester
-import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.longClick
-import androidx.compose.ui.test.swipeLeft
-import androidx.compose.ui.test.swipeRight
-import androidx.compose.ui.test.onNodeWithTag
+import android.os.Looper
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.unit.dp
+import androidx.test.core.app.ApplicationProvider
+import androidx.work.testing.WorkManagerTestInitHelper
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import org.aptura.player.core.media.DeleteOutcome
+import org.aptura.player.core.media.MediaTransferJob
+import org.aptura.player.data.settings.ApturaSettingsRepository
+import org.aptura.player.data.transfer.DeviceVideoTransfers
+import org.aptura.player.data.transfer.MediaTransferJournal
 import org.aptura.player.domain.model.DomainMediaItem
 import org.aptura.player.theme.ApturaTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isSelectable
-import android.os.Looper
-import androidx.test.core.app.ApplicationProvider
-import androidx.work.testing.WorkManagerTestInitHelper
-import org.aptura.player.core.media.DeleteOutcome
-import org.aptura.player.data.transfer.MediaTransferJob
-import org.aptura.player.data.transfer.MediaTransferJournal
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -695,6 +697,7 @@ class MediaLibraryScreenUiTest {
     @Test
     fun crossVolumeMoveCompletion_invokesOnVideoMovedAway_notOnVideoDeleted() {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val transfers = DeviceVideoTransfers(context, ApturaSettingsRepository(context))
         try {
             WorkManagerTestInitHelper.initializeTestWorkManager(context)
         } catch (_: IllegalStateException) {}
@@ -724,6 +727,7 @@ class MediaLibraryScreenUiTest {
             ApturaTheme {
                 CompositionLocalProvider(LocalMediaDeleteEngine provides fakeDeleteEngine) {
                     MediaLibraryScreen(
+                        transfers = transfers,
                         uiState = MediaLibraryUiState.Success(
                             videos = sampleUiVideos,
                             folders = listOf("Movies"),
@@ -775,6 +779,7 @@ class MediaLibraryScreenUiTest {
     @Test
     fun moveQuestion_comesBackWhenTheScreenIsRecreated_andFreesTheNextTransfer() {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val transfers = DeviceVideoTransfers(context, ApturaSettingsRepository(context))
         try {
             WorkManagerTestInitHelper.initializeTestWorkManager(context)
         } catch (_: IllegalStateException) {}
@@ -795,6 +800,7 @@ class MediaLibraryScreenUiTest {
         restoration.setContent {
             ApturaTheme {
                 MediaLibraryScreen(
+                    transfers = transfers,
                     uiState = MediaLibraryUiState.Success(
                         videos = sampleUiVideos,
                         folders = listOf("Movies"),
@@ -884,6 +890,7 @@ class MediaLibraryScreenUiTest {
     @Test
     fun moveDeletion_underWayWhenTheScreenIsRecreated_stillFinishesTheMove() {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val transfers = DeviceVideoTransfers(context, ApturaSettingsRepository(context))
         try {
             WorkManagerTestInitHelper.initializeTestWorkManager(context)
         } catch (_: IllegalStateException) {}
@@ -915,6 +922,7 @@ class MediaLibraryScreenUiTest {
             ApturaTheme {
                 CompositionLocalProvider(LocalMediaDeleteEngine provides slowDeleteEngine) {
                     MediaLibraryScreen(
+                        transfers = transfers,
                         uiState = MediaLibraryUiState.Success(
                             videos = sampleUiVideos,
                             folders = listOf("Movies"),

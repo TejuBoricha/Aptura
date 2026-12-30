@@ -42,12 +42,10 @@
     <ID>TooGenericExceptionCaught:Navigation.kt$e: Exception</ID>
     <ID>TooGenericExceptionCaught:PlaybackProgressRecorder.kt$PlaybackProgressRecorder$_: Exception</ID>
     <ID>TooGenericExceptionCaught:PlayerManager.kt$PlayerManager$_: Throwable</ID>
-    <ID>TooGenericExceptionCaught:PlayerScreen.kt$_: Throwable</ID>
     <ID>TooGenericExceptionCaught:PlayerVideoSurface.kt$_: Throwable</ID>
     <ID>TooGenericExceptionCaught:PlayerViewModel.kt$PlayerViewModel$_: Throwable</ID>
     <ID>TooGenericExceptionCaught:SafTreeScanner.kt$SafTreeScanner$_: Throwable</ID>
     <ID>TooGenericExceptionCaught:ScrubPreviewCoordinator.kt$ScrubPreviewCoordinator$_: Throwable</ID>
-    <ID>TooGenericExceptionCaught:SettingsScreen.kt$_: Throwable</ID>
     <ID>TooGenericExceptionCaught:SidecarSubtitleDetector.kt$SidecarSubtitleDetector$_: Throwable</ID>
     <ID>TooGenericExceptionCaught:StorageVolumeReceiver.kt$StorageVolumeReceiver$_: Throwable</ID>
     <ID>TooGenericExceptionCaught:SubtitleCharsetNormalizer.kt$SubtitleCharsetNormalizer$_: Throwable</ID>

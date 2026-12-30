@@ -1,4 +1,4 @@
-package org.aptura.player.ui.library
+package org.aptura.player.data.transfer
 
 import android.content.ContentResolver
 import android.content.Context

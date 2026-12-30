@@ -34,11 +34,7 @@ class PlayerOrientationAvailabilityTest {
                     uiState = PlayerUiState(videoTitle = "Inception", durationMs = 120_000L, isPlaying = true, isControlsVisible = true),
                     player = null,
                     orientationSupported = false,
-                    onBackClick = {}, onPlayPauseClick = {}, onSeekRelative = {}, onScrubStart = {}, onScrubMove = {},
-                    onScrubEnd = {}, onControlsVisibilityToggle = {}, onLockToggle = {}, onSpeedSelected = {},
-                    onResizeModeToggle = {}, onSpeedSheetVisible = {}, onAudioSheetVisible = {}, onSubtitleSheetVisible = {},
-                    onAudioTrackSelected = {}, onSubtitleTrackSelected = {}, onVolumePercentChanged = {},
-                    onBrightnessPercentChanged = {}, onRetryPlayback = {}
+                    onEvent = {}
                 )
             }
         }
@@ -56,11 +52,7 @@ class PlayerOrientationAvailabilityTest {
                 PlayerScreen(
                     uiState = PlayerUiState(videoTitle = "Inception", durationMs = 120_000L, isPlaying = true, isControlsVisible = true),
                     player = null,
-                    onBackClick = {}, onPlayPauseClick = {}, onSeekRelative = {}, onScrubStart = {}, onScrubMove = {},
-                    onScrubEnd = {}, onControlsVisibilityToggle = {}, onLockToggle = {}, onSpeedSelected = {},
-                    onResizeModeToggle = {}, onSpeedSheetVisible = {}, onAudioSheetVisible = {}, onSubtitleSheetVisible = {},
-                    onAudioTrackSelected = {}, onSubtitleTrackSelected = {}, onVolumePercentChanged = {},
-                    onBrightnessPercentChanged = {}, onRetryPlayback = {}
+                    onEvent = {}
                 )
             }
         }

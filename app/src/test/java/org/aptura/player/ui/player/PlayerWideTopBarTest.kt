@@ -27,11 +27,7 @@ class PlayerWideTopBarTest {
                 PlayerScreen(
                     uiState = PlayerUiState(videoTitle = "Show.S01E01", durationMs = 120_000L, isPlaying = true, isControlsVisible = true),
                     player = null,
-                    onBackClick = {}, onPlayPauseClick = {}, onSeekRelative = {}, onScrubStart = {}, onScrubMove = {},
-                    onScrubEnd = {}, onControlsVisibilityToggle = {}, onLockToggle = {}, onSpeedSelected = {},
-                    onResizeModeToggle = {}, onSpeedSheetVisible = {}, onAudioSheetVisible = {}, onSubtitleSheetVisible = {},
-                    onAudioTrackSelected = {}, onSubtitleTrackSelected = {}, onVolumePercentChanged = {},
-                    onBrightnessPercentChanged = {}, onRetryPlayback = {}
+                    onEvent = {}
                 )
             }
         }
@@ -51,11 +47,7 @@ class PlayerWideTopBarTest {
                     uiState = PlayerUiState(videoTitle = "Show.S01E01", durationMs = 120_000L, isPlaying = true, isControlsVisible = true),
                     player = null,
                     pipSupported = false,
-                    onBackClick = {}, onPlayPauseClick = {}, onSeekRelative = {}, onScrubStart = {}, onScrubMove = {},
-                    onScrubEnd = {}, onControlsVisibilityToggle = {}, onLockToggle = {}, onSpeedSelected = {},
-                    onResizeModeToggle = {}, onSpeedSheetVisible = {}, onAudioSheetVisible = {}, onSubtitleSheetVisible = {},
-                    onAudioTrackSelected = {}, onSubtitleTrackSelected = {}, onVolumePercentChanged = {},
-                    onBrightnessPercentChanged = {}, onRetryPlayback = {}
+                    onEvent = {}
                 )
             }
         }
@@ -74,11 +66,7 @@ class PlayerWideTopBarTest {
                 PlayerScreen(
                     uiState = PlayerUiState(videoTitle = "Show.S01E01", durationMs = 120_000L, isPlaying = true, isControlsVisible = true),
                     player = null,
-                    onBackClick = {}, onPlayPauseClick = {}, onSeekRelative = {}, onScrubStart = {}, onScrubMove = {},
-                    onScrubEnd = {}, onControlsVisibilityToggle = {}, onLockToggle = {}, onSpeedSelected = {},
-                    onResizeModeToggle = {}, onSpeedSheetVisible = {}, onAudioSheetVisible = {}, onSubtitleSheetVisible = {},
-                    onAudioTrackSelected = {}, onSubtitleTrackSelected = {}, onVolumePercentChanged = {},
-                    onBrightnessPercentChanged = {}, onRetryPlayback = {}
+                    onEvent = {}
                 )
             }
         }

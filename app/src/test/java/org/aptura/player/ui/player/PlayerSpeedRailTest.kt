@@ -52,12 +52,13 @@ class PlayerSpeedRailTest {
                         speedOverridden = speedOverridden
                     ),
                     player = null,
-                    onBackClick = {}, onPlayPauseClick = {}, onSeekRelative = {}, onScrubStart = {}, onScrubMove = {},
-                    onScrubEnd = {}, onControlsVisibilityToggle = {}, onLockToggle = {}, onSpeedSelected = onSpeed,
-                    onResetSpeedToDefault = onResetSpeedToDefault,
-                    onResizeModeToggle = {}, onSpeedSheetVisible = {}, onAudioSheetVisible = {}, onSubtitleSheetVisible = {},
-                    onAudioTrackSelected = {}, onSubtitleTrackSelected = {}, onVolumePercentChanged = {},
-                    onBrightnessPercentChanged = {}, onRetryPlayback = {}
+                    onEvent = { event ->
+                        when (event) {
+                            is PlayerEvent.SetSpeed -> onSpeed(event.speed)
+                            PlayerEvent.ResetSpeed -> onResetSpeedToDefault()
+                            else -> Unit
+                        }
+                    }
                 )
             }
         }

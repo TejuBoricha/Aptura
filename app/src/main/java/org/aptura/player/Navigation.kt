@@ -1,42 +1,42 @@
 package org.aptura.player
 
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.Composable
-import org.aptura.player.theme.ApturaColors
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.Box
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.Flow
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
-import androidx.core.net.toUri
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.aptura.player.core.backup.ApturaBackupCoordinator
@@ -44,22 +44,26 @@ import org.aptura.player.core.backup.BackupFile
 import org.aptura.player.core.diagnostics.ApturaDiagnostics
 import org.aptura.player.core.diagnostics.DiagnosticStore
 import org.aptura.player.core.diagnostics.EventCode
+import org.aptura.player.core.media.SubtitleQuerySanitizer
+import org.aptura.player.core.media.ThumbnailRepository
 import org.aptura.player.core.platform.AccessReply
+import org.aptura.player.core.platform.AppVersion
 import org.aptura.player.core.platform.MediaAccessLevel
 import org.aptura.player.core.platform.PermissionHelper
 import org.aptura.player.core.platform.appDetailsSettingsIntent
 import org.aptura.player.core.platform.rememberVideoAccessLevel
 import org.aptura.player.core.platform.replyToVideoAccessRequest
-import org.aptura.player.core.platform.AppVersion
-import org.aptura.player.data.database.ApturaDatabase
+import org.aptura.player.core.platform.safeStartActivity
+import org.aptura.player.core.settings.ApturaSettings
 import org.aptura.player.data.playback.PlayerManager
-import org.aptura.player.data.repository.MediaRepositoryImpl
-import org.aptura.player.data.repository.PlaylistRepositoryImpl
-import org.aptura.player.core.media.ThumbnailRepository
 import org.aptura.player.data.scanner.MediaScanScheduler
-import org.aptura.player.data.settings.ApturaSettings
-import org.aptura.player.data.settings.ApturaSettingsRepository
 import org.aptura.player.domain.repository.LibraryStatistics
+import org.aptura.player.theme.AccentColor
+import org.aptura.player.theme.ApturaColors
+import org.aptura.player.theme.ApturaTheme
+import org.aptura.player.theme.ApturaWindowChrome
+import org.aptura.player.theme.ThemeMode
+import org.aptura.player.theme.themeModeForRoute
 import org.aptura.player.ui.library.LibrarySortOrder
 import org.aptura.player.ui.library.LibraryViewPrefs
 import org.aptura.player.ui.library.MediaDetailsRoute
@@ -72,9 +76,11 @@ import org.aptura.player.ui.library.NowPlayingActions
 import org.aptura.player.ui.library.buildPlayQueueRequest
 import org.aptura.player.ui.library.showMainThreadToast
 import org.aptura.player.ui.onboarding.OnboardingScreen
+import org.aptura.player.ui.player.PlayerEvent
 import org.aptura.player.ui.player.PlayerScreen
 import org.aptura.player.ui.player.PlayerUiState
 import org.aptura.player.ui.player.PlayerViewModel
+import org.aptura.player.ui.player.onEvent
 import org.aptura.player.ui.playlist.AddToPlaylistHost
 import org.aptura.player.ui.playlist.PlaylistRoute
 import org.aptura.player.ui.playlist.PlaylistsRoute
@@ -84,12 +90,6 @@ import org.aptura.player.ui.settings.RestoreBackupDialog
 import org.aptura.player.ui.settings.SettingsScreen
 import org.aptura.player.ui.settings.restoreFailureText
 import org.aptura.player.ui.settings.restoreSummaryText
-import org.aptura.player.theme.AccentColor
-import org.aptura.player.theme.ApturaTheme
-import org.aptura.player.theme.ApturaWindowChrome
-import org.aptura.player.theme.ThemeMode
-import org.aptura.player.core.platform.safeStartActivity
-import org.aptura.player.theme.themeModeForRoute
 
 /**
  * Single back-navigation policy used by the system Back gesture/button *and* the top-bar arrow.
@@ -208,7 +208,8 @@ fun MainNavigation(
     onPlayerRouteActiveChanged: (Boolean) -> Unit = {}
 ) {
     val context = LocalContext.current
-    val settingsRepository = remember { ApturaSettingsRepository(context) }
+    val container = remember { AppContainer(context) }
+    val settingsRepository = container.settings
     val currentVersionCode = remember(context) { AppVersion.versionCode(context) }
 
     // The app theme is applied here, above the start-destination gate, so the loading frame and every screen share it.
@@ -235,7 +236,7 @@ fun MainNavigation(
                 currentVersionCode = currentVersionCode
             ) { initialSettings, startKey ->
                 AppNavHost(
-                    settingsRepository = settingsRepository,
+                    container = container,
                     initialSettings = initialSettings,
                     startKey = startKey,
                     currentVersionCode = currentVersionCode,
@@ -258,7 +259,7 @@ fun MainNavigation(
 
 @Composable
 private fun AppNavHost(
-    settingsRepository: ApturaSettingsRepository,
+    container: AppContainer,
     initialSettings: ApturaSettings,
     startKey: NavKey,
     currentVersionCode: Int,
@@ -276,6 +277,9 @@ private fun AppNavHost(
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
+    val settingsRepository = container.settings
+    val mediaRepository = container.media
+    val playlistRepository = container.playlists
 
     val settings by settingsRepository.settingsFlow.collectAsStateWithLifecycle(initialValue = initialSettings)
 
@@ -287,10 +291,6 @@ private fun AppNavHost(
         }
     }
 
-    val database = remember { ApturaDatabase.getInstance(context) }
-    val mediaRepository = remember {
-        MediaRepositoryImpl(database.mediaItemDao(), database.bookmarkDao(), context.applicationContext, database = database)
-    }
     val libraryViewModel: MediaLibraryViewModel = viewModel {
         MediaLibraryViewModel(
             mediaRepository,
@@ -300,7 +300,6 @@ private fun AppNavHost(
         )
     }
 
-    val playlistRepository = remember { PlaylistRepositoryImpl(database.playlistDao(), database.mediaItemDao()) }
     val playlistsViewModel: PlaylistsViewModel = viewModel { PlaylistsViewModel(playlistRepository) }
 
     val playbackController = remember { PlayerManager.getOrCreate(context) }
@@ -316,7 +315,8 @@ private fun AppNavHost(
             audioEnhancementController = audioEnhancement,
             settingsRepository = settingsRepository,
             ownsAudioEnhancement = false,
-            loadSavedQueue = PlayerManager.savedQueue(context)::load
+            loadSavedQueue = PlayerManager.savedQueue(context)::load,
+            saveProgress = PlayerManager::saveProgress
         )
     }
 
@@ -562,6 +562,7 @@ private fun AppNavHost(
                     }
                 }
                 MediaLibraryScreen(
+                    transfers = container.transfers,
                     uiState = uiState,
                     nowPlaying = nowPlaying,
                     nowPlayingProgress = {
@@ -741,14 +742,7 @@ private fun AppNavHost(
                     if (uri != null) {
                         coroutineScope.launch {
                             try {
-                                val mediaItems = withContext(Dispatchers.IO) { database.mediaItemDao().getAllVideosRaw() }
-                                val bookmarks = withContext(Dispatchers.IO) { database.bookmarkDao().getAllBookmarksRaw() }
-                                val playlists = ApturaBackupCoordinator.playlistsOf(database)
-                                withContext(Dispatchers.IO) {
-                                    // "wt" empties the file first, so a longer old backup leaves no tail behind.
-                                    val stream = context.contentResolver.openOutputStream(uri, "wt")
-                                    ApturaBackupCoordinator.exportToStream(stream, settings, mediaItems, bookmarks, playlists)
-                                }
+                                container.backups.export(uri)
                                 showMainThreadToast(context, "Backup exported successfully", Toast.LENGTH_SHORT)
                             } catch (e: Exception) {
                                 ApturaDiagnostics.logEvent(
@@ -779,9 +773,7 @@ private fun AppNavHost(
                     if (uri != null) {
                         coroutineScope.launch {
                             try {
-                                backupToConfirm = withContext(Dispatchers.IO) {
-                                    ApturaBackupCoordinator.readBackup(context.contentResolver.openInputStream(uri))
-                                }
+                                backupToConfirm = container.backups.read(uri)
                             } catch (e: CancellationException) {
                                 throw e
                             } catch (e: Exception) {
@@ -801,7 +793,7 @@ private fun AppNavHost(
                             backupToConfirm = null
                             coroutineScope.launch {
                                 try {
-                                    val summary = ApturaBackupCoordinator.restore(backup, settingsRepository, database)
+                                    val summary = container.backups.restore(backup)
                                     if (summary.settingsRestored) playerViewModel.reloadAudioEffects()
                                     if (summary.videosWaiting > 0) MediaScanScheduler.scheduleImmediateScan(context)
                                     showMainThreadToast(context, restoreSummaryText(summary), Toast.LENGTH_LONG)
@@ -1025,137 +1017,30 @@ private fun AppNavHost(
 
                         PlayerScreen(
                             uiState = uiState,
-                            positionProvider = { positionState.value },
-                            statsProvider = { playbackStatsState.value },
                             player = playbackController.player,
+                            onEvent = { event ->
+                                when (event) {
+                                    PlayerEvent.Back -> handleBack(backStack, dismissPlayerAndResetOrientation)
+                                    PlayerEvent.EnterPip -> onEnterPip()
+                                    is PlayerEvent.SearchWebForSubtitles -> {
+                                        playerViewModel.checkpointPlayback()
+                                        playerViewModel.showWebSearchDialog(false)
+                                        context.searchWebForSubtitles(event)
+                                    }
+                                    is PlayerEvent.AttachRecentSubtitle -> {
+                                        val subtitle = event.subtitle
+                                        playerViewModel.addExternalSubtitle(subtitle.uri, subtitle.mimeType, subtitle.displayName)
+                                        playerViewModel.setRecentDownloadedSubtitle(null)
+                                        android.widget.Toast.makeText(context, "Attached: ${subtitle.displayName}", android.widget.Toast.LENGTH_SHORT).show()
+                                    }
+                                    else -> playerViewModel.onEvent(event)
+                                }
+                            },
                             isPipMode = isPipMode,
                             pipSupported = pipSupported,
                             orientationSupported = orientationSupported,
-                            onEnterPip = onEnterPip,
-                            onBackClick = { handleBack(backStack, dismissPlayerAndResetOrientation) },
-                            onPlayPauseClick = playerViewModel::togglePlayPause,
-                            onSeekRelative = { delta -> playerViewModel.seekRelative(delta) },
-                            onSeekRelativeWithSide = playerViewModel::seekRelative,
-                            onHorizontalSwipeSeekStart = playerViewModel::onHorizontalSwipeSeekStart,
-                            onHorizontalSwipeSeek = playerViewModel::onHorizontalSwipeSeek,
-                            onHorizontalSwipeSeekCommit = playerViewModel::onHorizontalSwipeSeekCommit,
-                            onHorizontalSwipeSeekCancel = playerViewModel::onHorizontalSwipeSeekCancel,
-                            onTriggerLockHint = playerViewModel::triggerLockHint,
-                            onTwoFingerTap = playerViewModel::togglePlayPause,
-                            onScrubStart = playerViewModel::onScrubStart,
-                            onScrubMove = playerViewModel::onScrubMove,
-                            onScrubEnd = playerViewModel::onScrubEnd,
-                            onControlsVisibilityToggle = playerViewModel::toggleControlsVisibility,
-                            onKeyboardNavigation = playerViewModel::showControls,
-                            onLockToggle = playerViewModel::toggleLock,
-                            onSpeedSelected = playerViewModel::setPlaybackSpeed,
-                            onResetSpeedToDefault = playerViewModel::resetSpeedToDefault,
-                            onStartHoldSpeed = playerViewModel::startHoldSpeedBoost,
-                            onEndHoldSpeed = playerViewModel::endHoldSpeedBoost,
-                            onResizeModeToggle = playerViewModel::toggleResizeMode,
-                            onResizeModeSelected = playerViewModel::setResizeMode,
-                            onResetResizeModeToDefault = playerViewModel::resetResizeModeToDefault,
-                            onSpeedSheetVisible = playerViewModel::setSpeedSheetVisible,
-                            onAudioSheetVisible = playerViewModel::setAudioSheetVisible,
-                            onSubtitleSheetVisible = playerViewModel::setSubtitleSheetVisible,
-                            onAudioTrackSelected = playerViewModel::selectAudioTrack,
-                            onSubtitleTrackSelected = playerViewModel::selectSubtitleTrack,
-                            onVolumePercentChanged = playerViewModel::setVolumePercent,
-                            onBrightnessPercentChanged = playerViewModel::setBrightnessPercent,
-                            onRetryPlayback = playerViewModel::retryPlayback,
-                            onAccessibilityPolicyChanged = playerViewModel::setAccessibilityControlsPolicy,
-                            onPlayModeToggle = playerViewModel::togglePlayMode,
-                            onSkipNext = playerViewModel::skipToNext,
-                            onSkipPrevious = playerViewModel::skipToPrevious,
-                            onAdvancedSheetVisible = playerViewModel::setAdvancedSheetVisible,
-                            onSubtitleDelayChanged = playerViewModel::setSubtitleDelay,
-                            onAudioDelayChanged = playerViewModel::setAudioDelay,
-                            onApplyAudioDelayToAll = playerViewModel::applyAudioDelayToAllVideos,
-                            onResetAudioDelayToDefault = playerViewModel::resetAudioDelayToDefault,
-                            onStartSleepTimer = playerViewModel::startSleepTimer,
-                            onCancelSleepTimer = playerViewModel::cancelSleepTimer,
-                            onExtendSleepTimer = playerViewModel::extendSleepTimer,
-                            onSleepAtEndOfVideo = playerViewModel::startSleepAtEndOfVideo,
-                            onDelayStepChanged = playerViewModel::setDelayStep,
-                            onEqualizerEnabledChanged = playerViewModel::setEqualizerEnabled,
-                            onEqualizerPresetSelected = playerViewModel::setEqualizerPreset,
-                            onEqualizerBandChanged = playerViewModel::setEqualizerBandLevel,
-                            onBassBoostChanged = playerViewModel::setBassBoost,
-                            onVirtualizerChanged = playerViewModel::setVirtualizer,
-                            onLoudnessBoostChanged = playerViewModel::setLoudnessBoost,
-                            onContrastChanged = playerViewModel::setContrast,
-                            onSaturationChanged = playerViewModel::setSaturation,
-                            onNightModeToggle = { enabled -> playerViewModel.setNightMode(enabled) },
-                            onNightModeWarmthChanged = { warmth -> playerViewModel.setNightMode(true, warmth) },
-                            onRotationChanged = playerViewModel::setRotationDegrees,
-                            onMirrorToggle = { playerViewModel.toggleMirrorFlip() },
-                            onResetPictureAdjustment = playerViewModel::resetPictureAdjustments,
-                            onSetAbPointA = playerViewModel::setAbPointA,
-                            onSetAbPointB = playerViewModel::setAbPointB,
-                            onClearAbRepeat = playerViewModel::clearAbRepeat,
-                            onStepFrame = playerViewModel::stepFrame,
-                            onCancelAutoAdvance = playerViewModel::cancelAutoAdvance,
-                            onPlayNextImmediately = playerViewModel::playNextImmediately,
-                            onExternalSubtitleSelected = { uri, mimeType, label ->
-                                playerViewModel.addExternalSubtitle(uri.toString(), mimeType, label)
-                            },
-                            onRemoveExternalSubtitle = playerViewModel::removeExternalSubtitle,
-                            onSubtitleFontSizeChanged = playerViewModel::setSubtitleFontSize,
-                            onSubtitleTextColorChanged = playerViewModel::setSubtitleTextColor,
-                            onSubtitleBackgroundChanged = playerViewModel::setSubtitleBackgroundEnabled,
-                            onSubtitleBackgroundOpacityChanged = playerViewModel::setSubtitleBackgroundOpacityPercent,
-                            onSubtitleBottomOffsetChanged = playerViewModel::setSubtitleBottomOffsetPercent,
-                            onSubtitleUseSystemStyleChanged = playerViewModel::setSubtitleUseSystemStyle,
-                            onSubtitleEncodingChanged = playerViewModel::setSubtitleEncoding,
-                            onAddBookmark = playerViewModel::addBookmark,
-                            onDeleteBookmark = playerViewModel::deleteBookmark,
-                            onUpdateBookmarkNote = playerViewModel::updateBookmarkNote,
-                            // In the player the choice belongs to this video only (it used to also overwrite the global default).
-                            onDecoderStrategyChanged = playerViewModel::setDecoderStrategy,
-                            onDismissCompatibilityNotice = playerViewModel::dismissCompatibilityNotice,
-                            onSearchWebClick = { playerViewModel.showWebSearchDialog(true) },
-                            onDismissWebSearchDialog = { playerViewModel.showWebSearchDialog(false) },
-                            onLaunchWebSearch = { query, provider ->
-                                playerViewModel.checkpointPlayback()
-                                playerViewModel.showWebSearchDialog(false)
-                                val targetUrl = when (provider) {
-                                    0 -> org.aptura.player.core.media.SubtitleQuerySanitizer.buildSubdlUrl(query)
-                                    1 -> org.aptura.player.core.media.SubtitleQuerySanitizer.buildOpenSubtitlesUrl(query)
-                                    else -> org.aptura.player.core.media.SubtitleQuerySanitizer.buildGoogleSearchUrl(query)
-                                }
-                                val browserIntent = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(targetUrl)).apply {
-                                    addCategory(Intent.CATEGORY_BROWSABLE)
-                                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                }
-                                context.safeStartActivity(browserIntent, errorMessage = "No web browser found to open link")
-                            },
-                            onAttachRecentSubtitle = { sidecar ->
-                                playerViewModel.addExternalSubtitle(sidecar.uri, sidecar.mimeType, sidecar.displayName)
-                                playerViewModel.setRecentDownloadedSubtitle(null)
-                                android.widget.Toast.makeText(context, "Attached: ${sidecar.displayName}", android.widget.Toast.LENGTH_SHORT).show()
-                            },
-                            onDismissRecentSubtitle = {
-                                playerViewModel.setRecentDownloadedSubtitle(null)
-                            },
-                            onDismissAutoPairToast = playerViewModel::dismissAutoPairToast,
-                            onQueueSheetVisible = playerViewModel::showQueueSheet,
-                            onJumpToQueueItem = playerViewModel::jumpToQueueItem,
-                            onMoveQueueItem = playerViewModel::moveQueueItem,
-                            onRemoveQueueItem = playerViewModel::removeFromQueue,
-                            onClearQueue = playerViewModel::clearQueue,
-                            onUndoClearQueue = playerViewModel::undoClearQueue,
-                            onReplayCurrentItem = playerViewModel::replayCurrentItem,
-                            onToggleStatsOverlay = playerViewModel::toggleStatsOverlay,
-                            onWhyCompatibilityClick = { playerViewModel.setWhyCompatibilitySheetVisible(true) },
-                            onDismissWhyCompatibilitySheet = { playerViewModel.setWhyCompatibilitySheetVisible(false) },
-                            onResetVideoPreferences = playerViewModel::resetVideoPreferences,
-                            onAudioOnlyChanged = playerViewModel::setAudioOnly,
-                            onSkipSilenceChanged = playerViewModel::setSkipSilenceEnabled,
-                            onSeekToPreviousChapter = playerViewModel::seekToPreviousChapter,
-                            onSeekToNextChapter = playerViewModel::seekToNextChapter,
-                            onChaptersSheetVisible = playerViewModel::setChaptersSheetVisible,
-                            onCloseAllSheets = playerViewModel::closeAllSheets,
-                            onPauseAutoHide = playerViewModel::pauseAutoHide
+                            positionProvider = { positionState.value },
+                            statsProvider = { playbackStatsState.value }
                         )
                     }
                 }
@@ -1165,6 +1050,19 @@ private fun AppNavHost(
     )
 
     AddToPlaylistHost(playlistsViewModel)
+}
+
+private fun Context.searchWebForSubtitles(search: PlayerEvent.SearchWebForSubtitles) {
+    val address = when (search.provider) {
+        0 -> SubtitleQuerySanitizer.buildSubdlUrl(search.query)
+        1 -> SubtitleQuerySanitizer.buildOpenSubtitlesUrl(search.query)
+        else -> SubtitleQuerySanitizer.buildGoogleSearchUrl(search.query)
+    }
+    val browser = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(address)).apply {
+        addCategory(Intent.CATEGORY_BROWSABLE)
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+    safeStartActivity(browser, errorMessage = "No web browser found to open link")
 }
 
 @Composable

@@ -18,6 +18,8 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.aptura.player.domain.model.Bookmark
 import org.aptura.player.domain.model.Chapter
+import org.aptura.player.data.playback.PlaybackProgressRecorder
+import org.aptura.player.data.playback.saveProgressOf
 import org.aptura.player.domain.model.DomainMediaItem
 import org.aptura.player.domain.model.DomainPlaybackQueue
 import org.aptura.player.domain.model.DomainPlaybackState
@@ -576,6 +578,7 @@ class PlayerViewModelTest {
         val repository = FakeMediaRepository()
         repository.items[sampleVideo.uri] = sampleVideo
 
+        recordProgress(controller, repository)
         val viewModel = PlayerViewModel(controller, repository, testDispatcher)
         viewModel.loadAndPlay(sampleVideo.uri)
         runCurrent()
@@ -1984,7 +1987,7 @@ class PlayerViewModelTest {
     fun autoAdvanceCountdown_whenConfiguredToOff_doesNotStartCountdown() = runTest(testDispatcher) {
         val controller = FakePlaybackController()
         val repository = FakeMediaRepository()
-        val settingsFlow = MutableStateFlow(org.aptura.player.data.settings.ApturaSettings(autoAdvanceCountdownSeconds = -1))
+        val settingsFlow = MutableStateFlow(org.aptura.player.core.settings.ApturaSettings(autoAdvanceCountdownSeconds = -1))
         val viewModel = PlayerViewModel(
             playbackController = controller,
             mediaRepository = repository,
@@ -2016,7 +2019,7 @@ class PlayerViewModelTest {
     fun autoAdvanceCountdown_whenConfiguredToInstant_skipsImmediatelyWithoutCountdown() = runTest(testDispatcher) {
         val controller = FakePlaybackController()
         val repository = FakeMediaRepository()
-        val settingsFlow = MutableStateFlow(org.aptura.player.data.settings.ApturaSettings(autoAdvanceCountdownSeconds = 0))
+        val settingsFlow = MutableStateFlow(org.aptura.player.core.settings.ApturaSettings(autoAdvanceCountdownSeconds = 0))
         val viewModel = PlayerViewModel(
             playbackController = controller,
             mediaRepository = repository,
@@ -2205,7 +2208,7 @@ class PlayerViewModelTest {
             mediaRepository = FakeMediaRepository(),
             dispatcher = testDispatcher,
             playbackSettingsFlow = MutableStateFlow(
-                org.aptura.player.data.settings.ApturaSettings(autoAdvanceCountdownSeconds = -1)
+                org.aptura.player.core.settings.ApturaSettings(autoAdvanceCountdownSeconds = -1)
             )
         )
         runCurrent()
@@ -2469,7 +2472,8 @@ class PlayerViewModelTest {
     fun checkpointPlayback_pausesAndPersistsPosition() = runTest(testDispatcher) {
         val controller = FakePlaybackController()
         val repository = FakeMediaRepository()
-        val viewModel = PlayerViewModel(controller, repository, testDispatcher)
+        val recorder = recordProgress(controller, repository)
+        val viewModel = PlayerViewModel(controller, repository, dispatcher = testDispatcher, saveProgress = recorder::saveNow)
 
         repository.items[sampleVideo.uri] = sampleVideo
         viewModel.loadAndPlay(sampleVideo.uri)
@@ -3255,25 +3259,61 @@ class PlayerViewModelTest {
     private fun realViewModel(
         controller: FakePlaybackController,
         repository: FakeMediaRepository,
-        store: androidx.lifecycle.ViewModelStore
+        store: androidx.lifecycle.ViewModelStore,
+        saveProgress: () -> Unit = {}
     ): PlayerViewModel = androidx.lifecycle.ViewModelProvider(
         store,
         object : androidx.lifecycle.ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T =
-                PlayerViewModel(controller, repository, testDispatcher) as T
+                PlayerViewModel(controller, repository, dispatcher = testDispatcher, saveProgress = saveProgress) as T
         }
     )[PlayerViewModel::class.java]
+
+    /** The recorder that lives with the player, on this test's player: the only writer of progress. */
+    private fun TestScope.recordProgress(
+        controller: FakePlaybackController,
+        repository: FakeMediaRepository
+    ): PlaybackProgressRecorder = PlaybackProgressRecorder(
+        playbackState = controller.playbackState,
+        playbackQueue = controller.playbackQueue,
+        save = repository::saveProgressOf
+    ).also { it.start(backgroundScope) }
+
+    @Test
+    fun theViewModel_writesNoProgressItself() = runTest(testDispatcher) {
+        // Two writers of one number is how a stale position could win (launch audit IMP-03).
+        val controller = FakePlaybackController()
+        val repository = FakeMediaRepository()
+        repository.items[sampleVideo.uri] = sampleVideo
+        var asked = 0
+        val viewModel = PlayerViewModel(controller, repository, dispatcher = testDispatcher, saveProgress = { asked++ })
+        viewModel.loadAndPlay(sampleVideo.uri)
+        runCurrent()
+        controller.emitPlayingTick(30_000L)
+        runCurrent()
+
+        viewModel.persistProgress()
+        viewModel.onPlayerDismissed()
+        runCurrent()
+        controller._playbackState.value = DomainPlaybackState.Ended(sampleVideo.durationMs)
+        runCurrent()
+        viewModel.clearForTesting()
+        runCurrent()
+
+        assertTrue("the view model wrote ${repository.savedPositions}", repository.savedPositions.isEmpty())
+        assertEquals("the background, leaving the player, and closing the screen each ask for a save", 3, asked)
+    }
 
     @Test
     fun clearingTheViewModel_stillSavesTheFinalPosition() = runTest(testDispatcher) {
         // A real ViewModelStore.clear() cancels viewModelScope BEFORE onCleared(); the old code launched its last save
-        // inside that cancelled scope, so the final position was silently dropped.
+        // inside that cancelled scope, so the final position was silently dropped. Now the player's recorder saves it.
         val controller = FakePlaybackController()
         val repository = FakeMediaRepository()
         repository.items[sampleVideo.uri] = sampleVideo
         val store = androidx.lifecycle.ViewModelStore()
-        val viewModel = realViewModel(controller, repository, store)
+        val viewModel = realViewModel(controller, repository, store, recordProgress(controller, repository)::saveNow)
         viewModel.loadAndPlay(sampleVideo.uri)
         runCurrent()
 
@@ -3295,6 +3335,7 @@ class PlayerViewModelTest {
         val controller = FakePlaybackController()
         val repository = FakeMediaRepository()
         repository.items[sampleVideo.uri] = sampleVideo
+        recordProgress(controller, repository)
         val viewModel = PlayerViewModel(controller, repository, testDispatcher)
         viewModel.loadAndPlay(sampleVideo.uri)
         runCurrent()
@@ -3319,6 +3360,7 @@ class PlayerViewModelTest {
         val next = sampleVideo.copy(uri = "content://media/2", title = "Next Video", playbackPositionMs = 0L)
         repository.items[sampleVideo.uri] = sampleVideo
         repository.items[next.uri] = next
+        recordProgress(controller, repository)
         val viewModel = PlayerViewModel(controller, repository, testDispatcher)
         viewModel.playQueue(listOf(sampleVideo, next), 0)
         runCurrent()
@@ -3351,7 +3393,7 @@ class PlayerViewModelTest {
 
     private fun effectsViewModel(
         controller: FakePlaybackController,
-        fx: org.aptura.player.data.playback.AudioEnhancementController,
+        fx: org.aptura.player.core.playback.AudioEnhancementController,
         store: FakeEffectsStore,
         viewModelStore: androidx.lifecycle.ViewModelStore,
         ownsEffects: Boolean = true
@@ -3372,7 +3414,7 @@ class PlayerViewModelTest {
             org.aptura.player.domain.model.AudioEffectsSettings(enabled = true, bassBoostPercent = 40)
         )
         val backend = org.aptura.player.data.playback.FakeBackend()
-        val fx = org.aptura.player.data.playback.AudioEnhancementController(backend)
+        val fx = org.aptura.player.core.playback.AudioEnhancementController(backend)
         val controller = FakePlaybackController()
         val viewModelStore = androidx.lifecycle.ViewModelStore()
         val viewModel = effectsViewModel(controller, fx, store, viewModelStore)
@@ -3394,7 +3436,7 @@ class PlayerViewModelTest {
     @Test
     fun soundEffects_followThePlayersAudioSession_andAreReleasedWithTheViewModel() = runTest(testDispatcher) {
         val backend = org.aptura.player.data.playback.FakeBackend()
-        val fx = org.aptura.player.data.playback.AudioEnhancementController(backend)
+        val fx = org.aptura.player.core.playback.AudioEnhancementController(backend)
         val controller = FakePlaybackController()
         val viewModelStore = androidx.lifecycle.ViewModelStore()
         effectsViewModel(controller, fx, FakeEffectsStore(), viewModelStore)
@@ -3420,7 +3462,7 @@ class PlayerViewModelTest {
     fun effectsLentByThePlayersOwner_surviveTheScreen_andTheirSettingsAreStillSaved() = runTest(testDispatcher) {
         val store = FakeEffectsStore()
         val backend = org.aptura.player.data.playback.FakeBackend()
-        val fx = org.aptura.player.data.playback.AudioEnhancementController(backend)
+        val fx = org.aptura.player.core.playback.AudioEnhancementController(backend)
         val controller = FakePlaybackController()
         val viewModelStore = androidx.lifecycle.ViewModelStore()
         val viewModel = effectsViewModel(controller, fx, store, viewModelStore, ownsEffects = false)
@@ -3558,6 +3600,7 @@ class PlayerViewModelTest {
         val second = sampleVideo.copy(uri = "content://media/2", title = "Tenet", playbackPositionMs = 0L)
         repository.items[first.uri] = first
         repository.items[second.uri] = second
+        recordProgress(controller, repository)
         val viewModel = PlayerViewModel(controller, repository, testDispatcher)
         viewModel.playQueue(listOf(first, second), 0)
         runCurrent()
@@ -3668,7 +3711,7 @@ class PlayerViewModelTest {
     @Test
     fun aTweakMadeJustBeforeTheViewModelIsCleared_isNotLost() = runTest(testDispatcher) {
         val store = FakeEffectsStore()
-        val fx = org.aptura.player.data.playback.AudioEnhancementController(org.aptura.player.data.playback.FakeBackend())
+        val fx = org.aptura.player.core.playback.AudioEnhancementController(org.aptura.player.data.playback.FakeBackend())
         val controller = FakePlaybackController()
         val viewModelStore = androidx.lifecycle.ViewModelStore()
         val viewModel = effectsViewModel(controller, fx, store, viewModelStore)
@@ -4402,7 +4445,7 @@ class PlayerViewModelTest {
         repo.items[lectureVideo.uri] = lectureVideo
 
         val settingsFlow = MutableStateFlow(
-            org.aptura.player.data.settings.ApturaSettings(
+            org.aptura.player.core.settings.ApturaSettings(
                 defaultPlaybackSpeed = 1.5f,
                 defaultResizeMode = AspectRatioMode.ZOOM.ordinal
             )
@@ -4477,7 +4520,7 @@ class PlayerViewModelTest {
         val controller = FakePlaybackController()
         val repo = FakeMediaRepository()
         val settingsFlow = MutableStateFlow(
-            org.aptura.player.data.settings.ApturaSettings(
+            org.aptura.player.core.settings.ApturaSettings(
                 skipSilenceEnabled = true,
                 subtitleBottomOffsetPercent = 15,
                 subtitleBackgroundOpacityPercent = 80
@@ -4505,6 +4548,38 @@ class PlayerViewModelTest {
         assertFalse(controller.skipSilenceEnabled)
         assertEquals(25, viewModel.uiState.value.subtitleBottomOffsetPercent)
         assertEquals(25, viewModel.uiState.value.subtitleBackgroundOpacityPercent)
+
+        viewModel.clearForTesting()
+    }
+
+    /** Launch audit IMP-03: the player screen sends events, and this is the only place that says what each one does. */
+    @Test
+    fun eventsFromTheScreen_reachWhatTheyAreFor() = runTest(testDispatcher) {
+        val controller = FakePlaybackController()
+        val viewModel = PlayerViewModel(controller, FakeMediaRepository(), testDispatcher)
+        runCurrent()
+
+        viewModel.onEvent(PlayerEvent.ShowSheet(PlayerSheet.Queue))
+        assertEquals(PlayerSheet.Queue, viewModel.uiState.value.activeSheet)
+        viewModel.onEvent(PlayerEvent.ShowSheet(null))
+        assertNull(viewModel.uiState.value.activeSheet)
+
+        viewModel.onEvent(PlayerEvent.ToggleLock)
+        assertTrue(viewModel.uiState.value.isLocked)
+        viewModel.onEvent(PlayerEvent.ToggleLock)
+        assertFalse(viewModel.uiState.value.isLocked)
+
+        viewModel.onEvent(PlayerEvent.SetSpeed(1.5f))
+        runCurrent()
+        assertEquals(1.5f, controller.lastSpeed)
+
+        viewModel.onEvent(PlayerEvent.SetSkipSilence(true))
+        runCurrent()
+        assertTrue(controller.skipSilenceEnabled)
+
+        val before = viewModel.uiState.value
+        viewModel.onEvent(PlayerEvent.Back) // For the app to act on, not the view model
+        assertEquals(before, viewModel.uiState.value)
 
         viewModel.clearForTesting()
     }

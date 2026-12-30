@@ -1,5 +1,6 @@
 package org.aptura.player.data.playback
 
+import org.aptura.player.core.playback.DrcProfileCalculator
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

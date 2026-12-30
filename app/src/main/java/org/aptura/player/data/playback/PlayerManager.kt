@@ -2,6 +2,7 @@
 
 package org.aptura.player.data.playback
 
+import org.aptura.player.core.playback.AudioEnhancementController
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -27,6 +28,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.plus
 import kotlinx.coroutines.withContext
 import org.aptura.player.domain.model.PlayMode
 import org.aptura.player.data.database.ApturaDatabase
@@ -51,6 +53,7 @@ object PlayerManager {
     private val processScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     /** Saves how far the person got in each video. */
+    private var progressRecorder: PlaybackProgressRecorder? = null
     private var progressRecorderJob: Job? = null
 
     private var privateModeJob: Job? = null
@@ -210,13 +213,15 @@ object PlayerManager {
             }
         }
 
-        // The screen's view model also saves progress, but it dies with the screen. This one lives with the player, so
-        // the sound that goes on after the task is swiped away still has its position kept.
-        progressRecorderJob = PlaybackProgressRecorder(
+        // It lives with the player, not with a screen, so the sound that goes on after the task is swiped away still has
+        // its position kept. On the player's thread, which reports a new video before that video's position.
+        val recorder = PlaybackProgressRecorder(
             playbackState = controller.playbackState,
             playbackQueue = controller.playbackQueue,
-            save = repository::savePlaybackPosition
-        ).start(processScope)
+            save = repository::saveProgressOf
+        )
+        progressRecorder = recorder
+        progressRecorderJob = recorder.start(processScope + Dispatchers.Main)
 
         savedQueueJob = savedQueue(appContext).follow(controller.playbackQueue, processScope)
 
@@ -258,6 +263,12 @@ object PlayerManager {
         }
     }
 
+    /** Puts the position of the current video on disk now: the app is going to the background, or the screen closes. */
+    @Synchronized
+    fun saveProgress() {
+        progressRecorder?.saveNow()
+    }
+
     /** Lock-screen / notification artwork: a real video frame thumbnail (Android 10+). Omitted in private mode (SEC-9). */
     private fun loadArtwork(context: Context, mediaUri: String): ByteArray? {
         if (isPrivateModeActive || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return null
@@ -281,6 +292,7 @@ object PlayerManager {
         videoDisabledForBackground = false
         progressRecorderJob?.cancel()
         progressRecorderJob = null
+        progressRecorder = null
         savedQueueJob?.cancel()
         savedQueueJob = null
         privateModeJob?.cancel()

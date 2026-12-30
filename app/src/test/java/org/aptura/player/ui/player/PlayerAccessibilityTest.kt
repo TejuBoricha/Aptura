@@ -80,24 +80,17 @@ class PlayerAccessibilityTest {
                         hasPrevious = true
                     ),
                     player = null,
-                    onBackClick = {},
-                    onPlayPauseClick = {},
-                    onSeekRelative = { calls.relativeSeeks += it },
-                    onScrubStart = { calls.scrub += "start:$it" },
-                    onScrubMove = { calls.scrub += "move:$it" },
-                    onScrubEnd = { calls.scrub += "end" },
-                    onControlsVisibilityToggle = {},
-                    onLockToggle = {},
-                    onSpeedSelected = {},
-                    onResizeModeToggle = { calls.aspectToggles++ },
-                    onSpeedSheetVisible = { if (it) calls.speedSheetOpens++ },
-                    onAudioSheetVisible = {},
-                    onSubtitleSheetVisible = {},
-                    onAudioTrackSelected = {},
-                    onSubtitleTrackSelected = {},
-                    onVolumePercentChanged = {},
-                    onBrightnessPercentChanged = {},
-                    onRetryPlayback = {}
+                    onEvent = { event ->
+                        when (event) {
+                            is PlayerEvent.SeekBy -> calls.relativeSeeks += event.deltaMs
+                            is PlayerEvent.ScrubStart -> calls.scrub += "start:${event.positionMs}"
+                            is PlayerEvent.ScrubMove -> calls.scrub += "move:${event.positionMs}"
+                            PlayerEvent.ScrubEnd -> calls.scrub += "end"
+                            PlayerEvent.NextResizeMode -> calls.aspectToggles++
+                            PlayerEvent.ShowSheet(PlayerSheet.Speed) -> calls.speedSheetOpens++
+                            else -> Unit
+                        }
+                    }
                 )
             }
             }

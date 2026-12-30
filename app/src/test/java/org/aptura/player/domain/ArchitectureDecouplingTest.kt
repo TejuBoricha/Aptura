@@ -1,5 +1,6 @@
 package org.aptura.player.domain
 
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -45,4 +46,42 @@ class ArchitectureDecouplingTest {
             violations.isEmpty()
         )
     }
+
+    /** Launch audit IMP-18: what a screen needs is handed to it, so it can be drawn and tested without the real data. */
+    @Test
+    fun screens_doNotReachIntoTheDataLayer() {
+        val screens = File("src/main/java/org/aptura/player/ui").walkTopDown().filter { it.extension == "kt" }.toList()
+        assertTrue("The ui directory must contain Kotlin source files", screens.isNotEmpty())
+
+        val violations = screens.flatMap { file ->
+            file.readLines().withIndex().filter { (_, line) -> reachesIntoData(line) }
+                .map { (index, line) -> "${file.name}:${index + 1} -> ${line.trim()}" }
+        }
+
+        assertTrue(
+            "ui/ must use domain and core, and get the rest from AppContainer.\nFound:\n${violations.joinToString("\n")}",
+            violations.isEmpty()
+        )
+    }
+
+    /** Launch audit IMP-03: a file that grows past this holds more than one thing; move a part out. */
+    @Test
+    fun screenFiles_stayShortEnoughToRead() {
+        val tooLong = File("src/main/java/org/aptura/player/ui").walkTopDown().filter { it.extension == "kt" }
+            .map { it.name to it.readLines().size }.filter { (_, lines) -> lines > MAX_SCREEN_FILE_LINES }.toList()
+        assertTrue("Files in ui/ over $MAX_SCREEN_FILE_LINES lines: $tooLong", tooLong.isEmpty())
+    }
+
+    @Test
+    fun theDataLayerCheck_noticesAnImportAndAFullName() {
+        assertTrue(reachesIntoData("import org.aptura.player.data.database.ApturaDatabase"))
+        assertTrue(reachesIntoData("    val db = org.aptura.player.data.database.ApturaDatabase.getInstance(context)"))
+        assertFalse(reachesIntoData("import org.aptura.player.domain.model.DomainMediaItem"))
+    }
+
+    private companion object {
+        const val MAX_SCREEN_FILE_LINES = 800
+    }
+
+    private fun reachesIntoData(line: String) = "org.aptura.player.data." in line
 }

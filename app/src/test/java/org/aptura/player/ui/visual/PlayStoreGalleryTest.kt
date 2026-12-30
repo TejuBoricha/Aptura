@@ -1,7 +1,7 @@
 package org.aptura.player.ui.visual
 
 import android.os.SystemClock
-import org.aptura.player.data.settings.ApturaSettings
+import org.aptura.player.core.settings.ApturaSettings
 import org.aptura.player.domain.model.AbRepeatState
 import org.aptura.player.domain.model.AudioEnhancementState
 import org.aptura.player.domain.model.Bookmark
@@ -72,24 +72,7 @@ class PlayStoreGalleryTest : GalleryBase() {
         PlayerScreen(
             uiState = state,
             player = null,
-            onBackClick = {},
-            onPlayPauseClick = {},
-            onSeekRelative = {},
-            onScrubStart = {},
-            onScrubMove = {},
-            onScrubEnd = {},
-            onControlsVisibilityToggle = {},
-            onLockToggle = {},
-            onSpeedSelected = {},
-            onResizeModeToggle = {},
-            onSpeedSheetVisible = {},
-            onAudioSheetVisible = {},
-            onSubtitleSheetVisible = {},
-            onAudioTrackSelected = {},
-            onSubtitleTrackSelected = {},
-            onVolumePercentChanged = {},
-            onBrightnessPercentChanged = {},
-            onRetryPlayback = {}
+            onEvent = {}
         )
     }
 

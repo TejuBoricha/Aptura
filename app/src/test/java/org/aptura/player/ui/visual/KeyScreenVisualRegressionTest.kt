@@ -13,7 +13,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
-import org.aptura.player.data.settings.ApturaSettings
+import org.aptura.player.core.settings.ApturaSettings
 import org.aptura.player.domain.model.DomainMediaItem
 import org.aptura.player.domain.model.LibraryLayout
 import org.aptura.player.domain.repository.LibraryStatistics
@@ -273,24 +273,7 @@ class PhonePortraitVisualRegressionTest : KeyScreenVisualRegressionBase() {
                         activeSheet = null
                     ),
                     player = null,
-                    onBackClick = {},
-                    onPlayPauseClick = {},
-                    onSeekRelative = {},
-                    onScrubStart = {},
-                    onScrubMove = {},
-                    onScrubEnd = {},
-                    onControlsVisibilityToggle = {},
-                    onLockToggle = {},
-                    onSpeedSelected = {},
-                    onResizeModeToggle = {},
-                    onSpeedSheetVisible = {},
-                    onAudioSheetVisible = {},
-                    onSubtitleSheetVisible = {},
-                    onAudioTrackSelected = {},
-                    onSubtitleTrackSelected = {},
-                    onVolumePercentChanged = {},
-                    onBrightnessPercentChanged = {},
-                    onRetryPlayback = {}
+                    onEvent = {}
                 )
             }
         }
@@ -322,24 +305,7 @@ class PhonePortraitVisualRegressionTest : KeyScreenVisualRegressionBase() {
                         activeSheet = PlayerSheet.Subtitle
                     ),
                     player = null,
-                    onBackClick = {},
-                    onPlayPauseClick = {},
-                    onSeekRelative = {},
-                    onScrubStart = {},
-                    onScrubMove = {},
-                    onScrubEnd = {},
-                    onControlsVisibilityToggle = {},
-                    onLockToggle = {},
-                    onSpeedSelected = {},
-                    onResizeModeToggle = {},
-                    onSpeedSheetVisible = {},
-                    onAudioSheetVisible = {},
-                    onSubtitleSheetVisible = {},
-                    onAudioTrackSelected = {},
-                    onSubtitleTrackSelected = {},
-                    onVolumePercentChanged = {},
-                    onBrightnessPercentChanged = {},
-                    onRetryPlayback = {}
+                    onEvent = {}
                 )
             }
         }

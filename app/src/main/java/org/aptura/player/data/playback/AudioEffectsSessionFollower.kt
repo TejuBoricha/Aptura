@@ -1,5 +1,6 @@
 package org.aptura.player.data.playback
 
+import org.aptura.player.core.playback.AudioEnhancementController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.StateFlow

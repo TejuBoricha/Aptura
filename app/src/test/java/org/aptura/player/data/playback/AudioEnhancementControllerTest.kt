@@ -1,5 +1,6 @@
 package org.aptura.player.data.playback
 
+import org.aptura.player.core.playback.AudioEnhancementController
 import org.aptura.player.domain.model.AudioEffectsSettings
 import org.aptura.player.domain.model.EqualizerPreset
 import org.junit.Assert.assertEquals

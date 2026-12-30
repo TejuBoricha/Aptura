@@ -1,7 +1,5 @@
 package org.aptura.player.ui.library
 
-import android.content.Context
-import android.content.Intent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
@@ -61,7 +59,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import org.aptura.player.core.media.MediaTransferProgress
@@ -486,26 +483,5 @@ internal fun MediaLibraryLoadingView(modifier: Modifier = Modifier) {
                 Spacer(Modifier.height(22.dp))
             }
         }
-    }
-}
-
-/**
- * Releases a temporary persistable SAF READ|WRITE grant acquired for a one-off copy/move destination once the
- * transfer finishes, unless that tree URI is one of the user's persisted library folders (audit DAT-10).
- */
-internal fun releaseTemporaryTransferGrant(
-    context: Context,
-    destinationUri: String,
-    persistedSafFolders: Set<String>
-) {
-    if (!destinationUri.startsWith("content://")) return
-    if (destinationUri in persistedSafFolders) return
-    try {
-        context.contentResolver.releasePersistableUriPermission(
-            destinationUri.toUri(),
-            Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-        )
-    } catch (_: SecurityException) {
-    } catch (_: IllegalArgumentException) {
     }
 }

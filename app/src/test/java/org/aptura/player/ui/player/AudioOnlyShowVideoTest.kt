@@ -41,25 +41,12 @@ class AudioOnlyShowVideoTest {
                         isControlsVisible = false
                     ),
                     player = null,
-                    onBackClick = {},
-                    onPlayPauseClick = {},
-                    onSeekRelative = {},
-                    onScrubStart = {},
-                    onScrubMove = {},
-                    onScrubEnd = {},
-                    onControlsVisibilityToggle = {},
-                    onLockToggle = {},
-                    onSpeedSelected = {},
-                    onResizeModeToggle = {},
-                    onSpeedSheetVisible = {},
-                    onAudioSheetVisible = {},
-                    onSubtitleSheetVisible = {},
-                    onAudioTrackSelected = {},
-                    onSubtitleTrackSelected = {},
-                    onVolumePercentChanged = {},
-                    onBrightnessPercentChanged = {},
-                    onRetryPlayback = {},
-                    onAudioOnlyChanged = { requested += it }
+                    onEvent = { event ->
+                        when (event) {
+                            is PlayerEvent.SetAudioOnly -> requested += event.enabled
+                            else -> Unit
+                        }
+                    }
                 )
             }
         }
