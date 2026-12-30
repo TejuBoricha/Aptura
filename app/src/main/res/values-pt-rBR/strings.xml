@@ -63,6 +63,7 @@
     <string name="common_rename">Renomear</string>
     <string name="common_rescan_library">Verificar a biblioteca de novo</string>
     <string name="common_reset">Redefinir</string>
+    <string name="common_seconds_short">%1$d s</string>
     <string name="common_select_more">Selecionar mais</string>
     <string name="common_selected">Selecionado</string>
     <string name="common_settings">Configurações</string>
@@ -330,6 +331,7 @@
     <string name="library_downloaded_subtitle">Legenda baixada</string>
     <string name="library_duration">Duração</string>
     <string name="library_dynamic_range">Faixa dinâmica</string>
+    <string name="library_exact_bytes">%1$s bytes</string>
     <string name="library_expand_sidebar">Expandir barra lateral</string>
     <string name="library_favorite">Favorito</string>
     <string name="library_favorites">Favoritos</string>
@@ -416,6 +418,9 @@
     <string name="library_progress">Progresso</string>
     <string name="library_progress_reset">Progresso redefinido</string>
     <string name="library_progress_reset_for">Progresso de \"%1$s\" redefinido</string>
+    <string name="library_quick_play_next">A seguir</string>
+    <string name="library_quick_queue">Fila</string>
+    <string name="library_quick_rename">Renomear</string>
     <string name="library_recently_added">Adicionados recentemente</string>
     <string name="library_recently_played">Reproduzidos recentemente</string>
     <string name="library_remove_from_favorites">Remover dos favoritos</string>
@@ -1022,6 +1027,7 @@
     <string name="settings_contact_developer">Falar com o desenvolvedor</string>
     <string name="settings_controls_selection_and_progress">Controles, seleção e progresso</string>
     <string name="settings_copy_report">Copiar relatório</string>
+    <string name="settings_countdown_off">Não</string>
     <string name="settings_cyan">Ciano</string>
     <string name="settings_dark">Escuro</string>
     <string name="settings_default_aspect_ratio">Proporção da tela padrão</string>
@@ -1115,7 +1121,7 @@
     <string name="settings_review_and_export_an_error_log">Revise e exporte um registro de erros sem nomes de arquivo e dados pessoais</string>
     <string name="settings_review_the_redacted_event_log_before">Revise o registro de eventos antes de compartilhar. Nomes de arquivo, títulos de vídeo e caminhos pessoais são removidos.</string>
     <string name="settings_rose">Rosa</string>
-    <string name="settings_runtime">Ambiente</string>
+    <string name="settings_runtime">Duração</string>
     <string name="settings_save_settings_progress_and_bookmarks_to">Salva configurações, progresso e marcadores em um arquivo JSON</string>
     <string name="settings_scanning_library_for_changes">Procurando mudanças na biblioteca…</string>
     <string name="settings_screen_security">Segurança da tela</string>

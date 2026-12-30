@@ -6,6 +6,7 @@ import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.RadialGradient
 import android.graphics.Shader
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.ViewRootForTest
@@ -70,6 +71,17 @@ abstract class GalleryBase {
         }
         settle()
     }
+
+    // The pictures can be drawn in any language, so look for things by their resource and not by their English text.
+
+    protected fun text(@StringRes id: Int, vararg args: Any): String = RuntimeEnvironment.getApplication().getString(id, *args)
+
+    /** The longest fixed part of a text that has a name in it, to find it without knowing the name. */
+    protected fun textAround(@StringRes id: Int): String = text(id, "\n").split("\n").maxBy { it.length }
+
+    /** [query] when the pictures are in English, null in another language, where that word would find nothing. */
+    protected fun inEnglish(query: String): String? =
+        query.takeIf { RuntimeEnvironment.getApplication().resources.configuration.locales[0].language == "en" }
 
     protected fun settle() {
         // Coil decodes off the main thread; give it a few turns of the looper before the pixels are read.

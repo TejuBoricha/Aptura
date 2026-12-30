@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
+import org.aptura.player.R
 import org.aptura.player.core.settings.ApturaSettings
 import org.aptura.player.domain.model.LibraryLayout
 import org.aptura.player.domain.repository.LibraryStatistics
@@ -73,8 +74,8 @@ abstract class LandscapePhoneScreens(private val size: String) : GalleryBase() {
 
     /** On a short screen the first card sits below the Continue watching shelf, so scroll to it before touching it. */
     private fun openFirstCardMenu() {
-        composeRule.onNodeWithTag(LIBRARY_VIDEO_GRID_TAG).performScrollToNode(hasContentDescription("More actions for", substring = true))
-        composeRule.onAllNodesWithContentDescription("More actions for", substring = true).onFirst().performClick()
+        composeRule.onNodeWithTag(LIBRARY_VIDEO_GRID_TAG).performScrollToNode(hasContentDescription(textAround(R.string.common_more_actions_for), substring = true))
+        composeRule.onAllNodesWithContentDescription(textAround(R.string.common_more_actions_for), substring = true).onFirst().performClick()
         settle()
     }
 
@@ -108,7 +109,7 @@ abstract class LandscapePhoneScreens(private val size: String) : GalleryBase() {
 
     @Test fun libraryViewSheet() {
         library(librarySuccess())
-        composeRule.onAllNodesWithContentDescription("View options").onFirst().performClick()
+        composeRule.onAllNodesWithContentDescription(text(R.string.library_view_options)).onFirst().performClick()
         settle()
         shoot(name("library_view_sheet"))
     }
@@ -122,7 +123,7 @@ abstract class LandscapePhoneScreens(private val size: String) : GalleryBase() {
     @Test fun libraryDeleteDialog() {
         library(librarySuccess())
         openFirstCardMenu()
-        composeRule.onNode(hasText("Delete", substring = true)).performClick()
+        composeRule.onNode(hasText(text(R.string.library_delete_video))).performClick()
         settle()
         shoot(name("library_delete_dialog"))
     }
@@ -130,7 +131,7 @@ abstract class LandscapePhoneScreens(private val size: String) : GalleryBase() {
     @Test fun libraryMoreFileActions() {
         library(librarySuccess())
         openFirstCardMenu()
-        composeRule.onNodeWithText("More file actions").performClick()
+        composeRule.onNodeWithText(text(R.string.library_more_file_actions)).performClick()
         settle()
         shoot(name("library_more_file_actions"))
     }
@@ -144,23 +145,23 @@ abstract class LandscapePhoneScreens(private val size: String) : GalleryBase() {
 
     @Test fun settingsScrolled() {
         settings(ThemeMode.DARK)
-        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Default aspect ratio"))
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText(text(R.string.settings_default_aspect_ratio)))
         settle()
         shoot(name("settings_scrolled"))
     }
 
     @Test fun settingsResetDialog() {
         settings(ThemeMode.LIGHT)
-        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Reset"))
-        composeRule.onNodeWithText("Reset").performClick()
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText(text(R.string.common_reset)))
+        composeRule.onNodeWithText(text(R.string.common_reset)).performClick()
         settle()
         shoot(name("settings_reset_dialog"))
     }
 
     @Test fun settingsCodecDialog() {
         settings(ThemeMode.LIGHT)
-        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Codec support"))
-        composeRule.onNodeWithText("Codec support").performClick()
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText(text(R.string.settings_codec_support)))
+        composeRule.onNodeWithText(text(R.string.settings_codec_support)).performClick()
         settle()
         shoot(name("settings_codec_dialog"))
     }

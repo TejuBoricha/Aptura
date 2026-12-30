@@ -2,6 +2,7 @@ package org.aptura.player.ui.player
 
 import androidx.annotation.StringRes
 import androidx.compose.ui.res.stringResource
+import java.util.Locale
 import kotlin.math.roundToInt
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.Offset
@@ -270,8 +271,8 @@ private fun AudioTracksAndSyncTab(
                 describe = { ms ->
                     when {
                         ms == 0L -> AppText.get(R.string.common_sound_and_picture_are_in_sync)
-                        ms > 0L -> AppText.get(R.string.player_sound_plays_after_the_picture, formatOffset(ms).drop(1))
-                        else -> AppText.get(R.string.player_sound_plays_before_the_picture, formatOffset(ms).drop(1))
+                        ms > 0L -> AppText.get(R.string.player_sound_plays_after_the_picture, formatOffsetSize(ms))
+                        else -> AppText.get(R.string.player_sound_plays_before_the_picture, formatOffsetSize(ms))
                     }
                 }
             )
@@ -450,18 +451,22 @@ private fun VerticalMixerFader(
     val currentLevel by rememberUpdatedState(band.levelMilliBels)
     val currentOnChange by rememberUpdatedState(onLevelChanged)
 
-    val freqLabel = if (band.centerFreqHz >= 1000) {
-        val k = band.centerFreqHz / 1000f
-        "${if (k % 1f == 0f) k.toInt().toString() else "%.1f".format(k)} kHz"
-    } else {
-        "${band.centerFreqHz} Hz"
-    }
+    val freqLabel = AppText.leftToRight(
+        if (band.centerFreqHz >= 1000) {
+            val k = band.centerFreqHz / 1000f
+            "${if (k % 1f == 0f) k.toInt().toString() else "%.1f".format(Locale.US, k)} kHz"
+        } else {
+            "${band.centerFreqHz} Hz"
+        }
+    )
     val dB = band.levelMilliBels / 100f
-    val dBText = when {
-        dB > 0f -> "+${"%.0f".format(dB)} dB"
-        dB < 0f -> "−${"%.0f".format(-dB)} dB"
-        else -> "0 dB"
-    }
+    val dBText = AppText.leftToRight(
+        when {
+            dB > 0f -> "+%.0f dB".format(Locale.US, dB)
+            dB < 0f -> "−%.0f dB".format(Locale.US, -dB)
+            else -> "0 dB"
+        }
+    )
 
     Column(
         modifier = Modifier

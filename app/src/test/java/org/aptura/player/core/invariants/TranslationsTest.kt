@@ -68,6 +68,15 @@ class TranslationsTest {
         }
     }
 
+    /** Without the invisible mark, a line written from right to left shows ".srt" as "srt." and "+5" as "5+". */
+    @Test
+    fun arabicMarksWhatIsReadFromLeftToRight() {
+        val arabic = languages.getValue("ar")
+        val texts = arabic.strings + arabic.plurals.flatMap { (name, forms) -> forms.map { "$name ${it.key}" to it.value } }
+        val unmarked = texts.filterValues { UNMARKED_LEFT_TO_RIGHT.containsMatchIn(it) }.keys
+        assertEquals(emptySet<String>(), unmarked)
+    }
+
     private fun values(text: String): Set<String> = VALUE.findAll(text).map { it.value }.toSortedSet()
 
     private fun parse(file: File) = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file)
@@ -87,6 +96,8 @@ class TranslationsTest {
     }
 
     private companion object {
+        /** An extension or a signed number at the start of a word, with no `\u200E` in front. */
+        val UNMARKED_LEFT_TO_RIGHT = Regex("""(?<![A-Za-z0-9%$]|\\u200E)(\.(srt|vtt|ass|ssa|ttml|sub|sup|idx|zip)\b|[+±−]\d)""")
         val VALUE = Regex("""%(\d+\$)?[\d.,]*[a-zA-Z]""")
 
         /** The forms a count takes, from the Unicode plural rules. */

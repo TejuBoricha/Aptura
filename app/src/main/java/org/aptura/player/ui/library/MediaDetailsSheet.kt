@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.windowInsetsPadding
+import java.util.Locale
 import org.aptura.player.R
 import org.aptura.player.core.platform.AppText
 import org.aptura.player.ui.components.StableNavigationBars
@@ -300,9 +301,9 @@ fun MediaDetailsContent(
             }
             Spacer(Modifier.height(16.dp))
             Row(modifier = Modifier.fillMaxWidth()) {
-                QuickAction(Icons.AutoMirrored.Filled.PlaylistPlay, stringResource(R.string.library_play_next), onPlayNextClick, Modifier.weight(1f))
-                QuickAction(Icons.AutoMirrored.Filled.PlaylistAdd, stringResource(R.string.common_queue), onAddToQueueClick, Modifier.weight(1f))
-                QuickAction(Icons.Default.Edit, stringResource(R.string.common_rename), onRenameClick, Modifier.weight(1f))
+                QuickAction(Icons.AutoMirrored.Filled.PlaylistPlay, stringResource(R.string.library_quick_play_next), onPlayNextClick, Modifier.weight(1f))
+                QuickAction(Icons.AutoMirrored.Filled.PlaylistAdd, stringResource(R.string.library_quick_queue), onAddToQueueClick, Modifier.weight(1f))
+                QuickAction(Icons.Default.Edit, stringResource(R.string.library_quick_rename), onRenameClick, Modifier.weight(1f))
                 QuickAction(Icons.Default.Share, stringResource(R.string.common_share), onShareClick, Modifier.weight(1f))
                 QuickAction(Icons.AutoMirrored.Filled.OpenInNew, stringResource(R.string.library_open_with), onOpenWithClick, Modifier.weight(1f))
             }
@@ -397,7 +398,7 @@ fun MediaDetailsContent(
                 MetadataRow(stringResource(R.string.library_resolution), MediaFormatters.formatResolution(item.width, item.height))
             }
             if (item.frameRate > 0f) {
-                MetadataRow(stringResource(R.string.library_frame_rate), "%.2f fps".format(item.frameRate))
+                MetadataRow(stringResource(R.string.library_frame_rate), AppText.leftToRight("%.2f fps".format(Locale.US, item.frameRate)))
             }
             // Label what the number really is: the container's overall bitrate is not the video stream's bitrate.
             val streamBitrate = extended?.videoBitrate?.takeIf { it > 0L }

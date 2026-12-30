@@ -2,6 +2,7 @@ package org.aptura.player.core.platform
 
 import android.app.Application
 import android.content.Context
+import android.view.View
 import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 
@@ -24,6 +25,16 @@ object AppText {
 
     fun get(@StringRes id: Int, vararg args: Any?): String =
         if (args.isEmpty()) application.resources.getString(id) else application.resources.getString(id, *args)
+
+    /**
+     * [value] as one left-to-right piece, for numbers with a Latin unit or a sign ("3.9 GB", "−200 ms"). In a language
+     * written from right to left, Android would otherwise draw the unit before the number and the sign behind it.
+     */
+    fun leftToRight(value: String): String = if (isRightToLeft) "\u2066$value\u2069" else value
+
+    private val isRightToLeft: Boolean
+        get() = ::application.isInitialized &&
+            application.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
 
     /** The wording for [quantity] things. The number itself is shown only if it is also one of [args]. */
     fun count(@PluralsRes id: Int, quantity: Int, vararg args: Any?): String =

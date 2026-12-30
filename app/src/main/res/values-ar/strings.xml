@@ -61,6 +61,7 @@
     <string name="common_rename">إعادة تسمية</string>
     <string name="common_rescan_library">إعادة فحص المكتبة</string>
     <string name="common_reset">إعادة ضبط</string>
+    <string name="common_seconds_short">%1$d ث</string>
     <string name="common_select_more">تحديد المزيد</string>
     <string name="common_selected">محدد</string>
     <string name="common_settings">الإعدادات</string>
@@ -188,7 +189,7 @@
     <string name="guide_grid_or_list_your_size">شبكة أو قائمة، بالحجم الذي تريده</string>
     <string name="guide_hold_anywhere">اضغط مطولًا في أي مكان</string>
     <string name="guide_ignores_every_touch_until_you_unlock">يتجاهل كل لمسة حتى تفتح القفل، وهذا مفيد في الجيب أو مع الأطفال.</string>
-    <string name="guide_import_srt_vtt_ass_or_a">استورد .srt أو .vtt أو .ass أو .zip، أو ابحث في متصفحك. اضبط التوقيت، وزامن بالنقر، وغيّر النمط.</string>
+    <string name="guide_import_srt_vtt_ass_or_a">استورد \u200E.srt أو \u200E.vtt أو \u200E.ass أو \u200E.zip، أو ابحث في متصفحك. اضبط التوقيت، وزامن بالنقر، وغيّر النمط.</string>
     <string name="guide_in_the_player">في المشغّل</string>
     <string name="guide_it_opens_your_browser_with_a">يفتح متصفحك بعنوان يمكنك تعديله. أما الفيديو نفسه فلا يغادر جهازك أبدًا.</string>
     <string name="guide_lecture_04">محاضرة 04</string>
@@ -334,6 +335,7 @@
     <string name="library_downloaded_subtitle">ترجمة تم تنزيلها</string>
     <string name="library_duration">المدة</string>
     <string name="library_dynamic_range">النطاق الديناميكي</string>
+    <string name="library_exact_bytes">%1$s بايت</string>
     <string name="library_expand_sidebar">توسيع الشريط الجانبي</string>
     <string name="library_favorite">مفضل</string>
     <string name="library_favorites">المفضلة</string>
@@ -388,7 +390,7 @@
     <string name="library_no_app_available_to_open_this">لا يوجد تطبيق لفتح هذا الفيديو</string>
     <string name="library_no_app_can_share_these_videos">لا يستطيع أي تطبيق مشاركة هذه الفيديوهات.</string>
     <string name="library_no_in_app_folders_found">لا توجد مجلدات في التطبيق</string>
-    <string name="library_no_results_for">لا نتائج عن “%1$s”</string>
+    <string name="library_no_results_for">لا نتائج عن «%1$s»</string>
     <string name="library_no_videos_in_this_folder">لا توجد فيديوهات في هذا المجلد</string>
     <string name="library_no_videos_selected">لم تُحدد أي فيديوهات</string>
     <string name="library_no_videos_yet">لا توجد فيديوهات بعد</string>
@@ -420,11 +422,14 @@
     <string name="library_progress">التقدم</string>
     <string name="library_progress_reset">أُعيد ضبط التقدم</string>
     <string name="library_progress_reset_for">أُعيد ضبط تقدم \"%1$s\"</string>
+    <string name="library_quick_play_next">تشغيل تاليًا</string>
+    <string name="library_quick_queue">قائمة الانتظار</string>
+    <string name="library_quick_rename">إعادة تسمية</string>
     <string name="library_recently_added">أُضيفت حديثًا</string>
     <string name="library_recently_played">شُغّلت حديثًا</string>
     <string name="library_remove_from_favorites">إزالة من المفضلة</string>
     <string name="library_remove_from_library">إزالة من المكتبة</string>
-    <string name="library_remove_from_your_library_the_file">هل تريد إزالة “%1$s” من مكتبتك؟ الملف غير متاح أصلًا، لذلك لن يُحذف شيء من التخزين. سيُزال موضع التشغيل المحفوظ والإشارات المرجعية. وإذا عاد الملف لاحقًا فسيُضاف كفيديو جديد.</string>
+    <string name="library_remove_from_your_library_the_file">هل تريد إزالة «%1$s» من مكتبتك؟ الملف غير متاح أصلًا، لذلك لن يُحذف شيء من التخزين. سيُزال موضع التشغيل المحفوظ والإشارات المرجعية. وإذا عاد الملف لاحقًا فسيُضاف كفيديو جديد.</string>
     <string name="library_remove_missing_video">إزالة الفيديو المفقود؟</string>
     <string name="library_remove_original_from_device">إزالة الأصل من الجهاز؟</string>
     <string name="library_rename_cancelled_the_file_name_was">أُلغيت إعادة التسمية. لم يتغير اسم الملف.</string>
@@ -462,7 +467,7 @@
     <string name="library_showing_only_the_videos_you_selected">تظهر الفيديوهات التي حددتها فقط. اختر المزيد، أو اسمح بها كلها من الإعدادات.</string>
     <string name="library_sort_by">الترتيب حسب</string>
     <string name="library_standard">قياسي</string>
-    <string name="library_stays_on_your_device_but_wont">سيبقى “%1$s” على جهازك لكنه لن يظهر في Aptura حتى بعد إعادة الفحص. يمكنك إظهار الفيديوهات المخفية من الإعدادات.</string>
+    <string name="library_stays_on_your_device_but_wont">سيبقى «%1$s» على جهازك لكنه لن يظهر في Aptura حتى بعد إعادة الفحص. يمكنك إظهار الفيديوهات المخفية من الإعدادات.</string>
     <string name="library_stopped_at">توقف عند %1$s</string>
     <string name="library_stopped_at_of">توقف عند %1$s من %2$s</string>
     <string name="library_storage_path_copied_to_clipboard">نُسخ مسار التخزين إلى الحافظة</string>
@@ -630,7 +635,7 @@
     <string name="player_1_to_720_minutes">من 1 إلى 720 دقيقة</string>
     <string name="player_2_0x_fast_forward">تقديم سريع 2.0x</string>
     <string name="player_5_1_surround">محيطي 5.1</string>
-    <string name="player_5_min">+5 د</string>
+    <string name="player_5_min">\u200E+5 د</string>
     <string name="player_7_1_surround">محيطي 7.1</string>
     <string name="player_a_b_loop">حلقة A–B</string>
     <string name="player_a_b_repeat">تكرار A–B</string>
@@ -717,7 +722,7 @@
     <string name="player_fast_forward_past_quiet_pauses_in">يسرّع فترات الصمت في المحاضرات والأحاديث</string>
     <string name="player_fastest_and_coolest_but_some_formats">الأسرع والأقل حرارة، لكن بعض التنسيقات لن تعمل</string>
     <string name="player_find_subtitles_online">البحث عن ترجمة على الإنترنت</string>
-    <string name="player_fine_step">ضبط دقيق (±0.05x)</string>
+    <string name="player_fine_step">ضبط دقيق (\u200E±0.05x)</string>
     <string name="player_flip_video_horizontally">قلب الفيديو أفقيًا</string>
     <string name="player_follow_android_accessibility_settings">اتباع إعدادات تسهيل الاستخدام في Android</string>
     <string name="player_for_troubleshooting">لحل المشكلات</string>
@@ -883,7 +888,7 @@
     <string name="player_showing">يظهر الآن: %1$s</string>
     <string name="player_skipped_file_unavailable">جرى تخطي \"%1$s\": الملف غير متاح</string>
     <string name="player_sleep_at_end">إيقاف عند النهاية</string>
-    <string name="player_sleep_ended_5_min">انتهى المؤقت · +5 د</string>
+    <string name="player_sleep_ended_5_min">انتهى المؤقت · \u200E+5 د</string>
     <string name="player_sleep_in">يتوقف بعد %1$s</string>
     <string name="player_sleep_timer">مؤقت النوم</string>
     <string name="player_sleep_timer_ended">انتهى مؤقت النوم</string>
@@ -923,7 +928,7 @@
     <string name="player_subtitle_size">حجم الترجمة</string>
     <string name="player_subtitle_timing">توقيت الترجمة</string>
     <string name="player_subtitles_follow_the_files_own_timing">تتبع الترجمة توقيت الملف نفسه</string>
-    <string name="player_supports_srt_vtt_ass_ssa_ttml">يدعم .srt و.vtt و.ass و.ssa و.ttml و.sub و.zip</string>
+    <string name="player_supports_srt_vtt_ass_ssa_ttml">يدعم \u200E.srt و\u200E.vtt و\u200E.ass و\u200E.ssa و\u200E.ttml و\u200E.sub و\u200E.zip</string>
     <string name="player_surround">محيطي</string>
     <string name="player_switched_to_alternate_audio_track">جرى التحويل إلى مسار صوتي آخر (%1$s)</string>
     <string name="player_tap_to_sync">المزامنة بالنقر</string>
@@ -964,7 +969,7 @@
     <string name="player_video_bitrate">معدل بت الفيديو</string>
     <string name="player_video_codec">ترميز الفيديو</string>
     <string name="player_video_decoder">مفكك ترميز الفيديو</string>
-    <string name="player_video_will_pause_automatically_download">سيتوقف الفيديو مؤقتًا تلقائيًا. نزّل ملف .srt أو .zip في متصفحك، ثم عُد إلى Aptura لإرفاقه بنقرة واحدة.</string>
+    <string name="player_video_will_pause_automatically_download">سيتوقف الفيديو مؤقتًا تلقائيًا. نزّل ملف \u200E.srt أو \u200E.zip في متصفحك، ثم عُد إلى Aptura لإرفاقه بنقرة واحدة.</string>
     <string name="player_warmer_colors_for_watching_in_the">ألوان أدفأ للمشاهدة في الظلام</string>
     <string name="player_warmth">الدفء</string>
     <string name="player_web_search_disclosure">يبقى Aptura دون اتصال. عند الضغط على «بحث» يفتح متصفحك ويرسل النص أعلاه (لا الفيديو) إلى الموقع الذي تختاره. راجعه أولًا، فقد تحتوي أسماء الملفات على بيانات شخصية.</string>
@@ -1086,6 +1091,7 @@
     <string name="settings_contact_developer">التواصل مع المطوّر</string>
     <string name="settings_controls_selection_and_progress">أدوات التحكم والتحديد والتقدم</string>
     <string name="settings_copy_report">نسخ التقرير</string>
+    <string name="settings_countdown_off">إيقاف</string>
     <string name="settings_cyan">سماوي</string>
     <string name="settings_dark">داكن</string>
     <string name="settings_default_aspect_ratio">نسبة العرض الافتراضية</string>
@@ -1179,7 +1185,7 @@
     <string name="settings_review_and_export_an_error_log">راجع سجل الأخطاء وصدّره بعد إزالة أسماء الملفات والبيانات الشخصية</string>
     <string name="settings_review_the_redacted_event_log_before">راجع سجل الأحداث المنقّح قبل مشاركته. تُزال أسماء الملفات وعناوين الفيديوهات والمسارات الشخصية.</string>
     <string name="settings_rose">وردي</string>
-    <string name="settings_runtime">بيئة التشغيل</string>
+    <string name="settings_runtime">المدة</string>
     <string name="settings_save_settings_progress_and_bookmarks_to">حفظ الإعدادات والتقدم والإشارات المرجعية في ملف JSON</string>
     <string name="settings_scanning_library_for_changes">جارٍ البحث عن تغييرات في المكتبة…</string>
     <string name="settings_screen_security">أمان الشاشة</string>
@@ -1324,12 +1330,12 @@
 
     <!-- Subtitle files -->
     <string name="subtitle_access_denied">رُفض الوصول</string>
-    <string name="subtitle_blu_ray_pgs_is_an_image">Blu-ray PGS (%1$s) تنسيق ترجمة بالصور ولا يمكن استيراده كملف مستقل. تعمل مسارات PGS المضمّنة في حاويات MKV تلقائيًا، أو اختر ترجمة نصية (.srt أو .vtt أو .ass).</string>
-    <string name="subtitle_cannot_import_please_select_a_srt">لا يمكن استيراد %1$s (%2$s). اختر ملف ترجمة .srt أو .vtt أو .ass.</string>
+    <string name="subtitle_blu_ray_pgs_is_an_image">Blu-ray PGS (%1$s) تنسيق ترجمة بالصور ولا يمكن استيراده كملف مستقل. تعمل مسارات PGS المضمّنة في حاويات MKV تلقائيًا، أو اختر ترجمة نصية (\u200E.srt أو \u200E.vtt أو \u200E.ass).</string>
+    <string name="subtitle_cannot_import_please_select_a_srt">لا يمكن استيراد %1$s (%2$s). اختر ملف ترجمة \u200E.srt أو \u200E.vtt أو \u200E.ass.</string>
     <string name="subtitle_cannot_open_file_stream_for">لا يمكن فتح الملف %1$s.</string>
     <string name="subtitle_cannot_open_input_stream_for_zip">لا يمكن قراءة ملف zip</string>
     <string name="subtitle_corrupted_zip_archive">أرشيف zip تالف: %1$s</string>
-    <string name="subtitle_dvd_vobsub_is_an_image_based">DVD VobSub (%1$s) تنسيق ترجمة بالصور (.idx/.sub) ولا يمكن استيراده كملف مستقل. تعمل مسارات VobSub المضمّنة في حاويات MKV أو MP4 تلقائيًا، أو اختر ترجمة نصية (.srt أو .vtt أو .ass).</string>
+    <string name="subtitle_dvd_vobsub_is_an_image_based">DVD VobSub (%1$s) تنسيق ترجمة بالصور (\u200E.idx/\u200E.sub) ولا يمكن استيراده كملف مستقل. تعمل مسارات VobSub المضمّنة في حاويات MKV أو MP4 تلقائيًا، أو اختر ترجمة نصية (\u200E.srt أو \u200E.vtt أو \u200E.ass).</string>
     <string name="subtitle_extracted_file_contains_binary_data_not">يحتوي الملف المستخرج (%1$s) على بيانات ثنائية وليس نص ترجمة صالحًا.</string>
     <string name="subtitle_extracted_from_zip">مستخرجة من zip</string>
     <string name="subtitle_extracted_subtitle_file_from_zip_is">ملف الترجمة المستخرج من zip فارغ.</string>
@@ -1341,21 +1347,21 @@
     <string name="subtitle_selected_file_is_a_pdf_document">الملف المحدد مستند PDF (%1$s).</string>
     <string name="subtitle_selected_file_is_a_video_please">الملف المحدد فيديو (%1$s). اختر ملف ترجمة.</string>
     <string name="subtitle_selected_file_is_an_audio_track">الملف المحدد مسار صوتي (%1$s). اختر ملف ترجمة.</string>
-    <string name="subtitle_selected_file_is_an_image_please">الملف المحدد صورة (%1$s). اختر ملف ترجمة صالحًا .srt أو .vtt أو .ass.</string>
+    <string name="subtitle_selected_file_is_an_image_please">الملف المحدد صورة (%1$s). اختر ملف ترجمة صالحًا \u200E.srt أو \u200E.vtt أو \u200E.ass.</string>
     <string name="subtitle_selected_subtitle_file_is_empty">ملف الترجمة المحدد (%1$s) فارغ.</string>
-    <string name="subtitle_type_7_zip_archive">أرشيف 7-Zip (استخرج منه ملف .srt أولًا)</string>
+    <string name="subtitle_type_7_zip_archive">أرشيف 7-Zip (استخرج منه ملف \u200E.srt أولًا)</string>
     <string name="subtitle_type_android_package">حزمة Android</string>
     <string name="subtitle_type_audio_file">ملف صوتي</string>
     <string name="subtitle_type_image_file">ملف صورة</string>
     <string name="subtitle_type_pdf_document">مستند PDF</string>
-    <string name="subtitle_type_rar_archive">أرشيف Rar (استخرج منه ملف .srt أولًا)</string>
+    <string name="subtitle_type_rar_archive">أرشيف Rar (استخرج منه ملف \u200E.srt أولًا)</string>
     <string name="subtitle_type_tar_archive">أرشيف Tar</string>
     <string name="subtitle_type_video_file">ملف فيديو</string>
     <string name="subtitle_unable_to_read_file">تعذّرت قراءة الملف: %1$s</string>
-    <string name="subtitle_unsupported_file_extension_supported_subtitle">امتداد الملف \'.%1$s\' غير مدعوم. تنسيقات الترجمة المدعومة هي .srt و.vtt و.ass و.ssa و.sub و.ttml.</string>
-    <string name="subtitle_unsupported_sub_format_only_microdvd_text">تنسيق .sub غير مدعوم (%1$s). لا تُدعم إلا ترجمات .sub النصية من نوع MicroDVD.</string>
-    <string name="subtitle_zip_archive_contains_blu_ray_pgs">يحتوي أرشيف zip على ترجمة بالصور من نوع Blu-ray PGS أو DVD VobSub (.sup / .idx / .sub)، ولا يمكن استيرادها كملفات خارجية مستقلة. تعمل مسارات PGS وVobSub المضمّنة في حاويات MKV أو MP4 تلقائيًا، أو اختر ترجمة نصية (.srt أو .vtt أو .ass).</string>
-    <string name="subtitle_zip_archive_contains_no_recognized_subtitle">لا يحتوي أرشيف zip على ملفات ترجمة معروفة (.srt أو .vtt أو .ass)</string>
+    <string name="subtitle_unsupported_file_extension_supported_subtitle">امتداد الملف \'\u200E.%1$s\' غير مدعوم. تنسيقات الترجمة المدعومة هي \u200E.srt و\u200E.vtt و\u200E.ass و\u200E.ssa و\u200E.sub و\u200E.ttml.</string>
+    <string name="subtitle_unsupported_sub_format_only_microdvd_text">تنسيق \u200E.sub غير مدعوم (%1$s). لا تُدعم إلا ترجمات \u200E.sub النصية من نوع MicroDVD.</string>
+    <string name="subtitle_zip_archive_contains_blu_ray_pgs">يحتوي أرشيف zip على ترجمة بالصور من نوع Blu-ray PGS أو DVD VobSub (\u200E.sup / \u200E.idx / \u200E.sub)، ولا يمكن استيرادها كملفات خارجية مستقلة. تعمل مسارات PGS وVobSub المضمّنة في حاويات MKV أو MP4 تلقائيًا، أو اختر ترجمة نصية (\u200E.srt أو \u200E.vtt أو \u200E.ass).</string>
+    <string name="subtitle_zip_archive_contains_no_recognized_subtitle">لا يحتوي أرشيف zip على ملفات ترجمة معروفة (\u200E.srt أو \u200E.vtt أو \u200E.ass)</string>
     <string name="subtitle_zip_entry_too_large">خطأ أمني: يتجاوز ملف الترجمة الحد الأقصى المسموح (20 ميغابايت)</string>
     <string name="subtitle_zip_too_large_unpacked">يزيد حجم zip هذا بعد فك الضغط على 64 ميغابايت، وهو أكبر من أن يُستورد بأمان. استخرج ملف الترجمة منه أولًا.</string>
     <string name="subtitle_zip_too_many_entries">في zip هذا ملفات كثيرة جدًا (أكثر من 1000) لاستيراده بأمان. استخرج ملف الترجمة منه أولًا.</string>

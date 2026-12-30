@@ -37,7 +37,7 @@
     <string name="common_external_subtitle">Externer Untertitel</string>
     <string name="common_external_video">Externes Video</string>
     <string name="common_fill">Füllen</string>
-    <string name="common_fit">Einpassen</string>
+    <string name="common_fit">Passend</string>
     <string name="common_got_it">Verstanden</string>
     <string name="common_grid">Raster</string>
     <string name="common_hardware">Hardware</string>
@@ -61,6 +61,7 @@
     <string name="common_rename">Umbenennen</string>
     <string name="common_rescan_library">Bibliothek neu durchsuchen</string>
     <string name="common_reset">Zurücksetzen</string>
+    <string name="common_seconds_short">%1$d s</string>
     <string name="common_select_more">Mehr auswählen</string>
     <string name="common_selected">Ausgewählt</string>
     <string name="common_settings">Einstellungen</string>
@@ -266,7 +267,7 @@
     <string name="library_add_to_favorites">Zu Favoriten hinzufügen</string>
     <string name="library_add_to_queue">Zur Warteschlange hinzufügen</string>
     <string name="library_added">Hinzugefügt</string>
-    <string name="library_added_2">Hinzugefügt: %1$s</string>
+    <string name="library_added_2">Neu: %1$s</string>
     <string name="library_adds_the_picture_quality_and_when">Zeigt zusätzlich die Bildqualität und das Hinzufügedatum.</string>
     <string name="library_all_videos">Alle Videos</string>
     <string name="library_allow_access_to_your_videos">Erlaube Zugriff auf deine Videos</string>
@@ -326,6 +327,7 @@
     <string name="library_downloaded_subtitle">Heruntergeladener Untertitel</string>
     <string name="library_duration">Dauer</string>
     <string name="library_dynamic_range">Dynamikumfang</string>
+    <string name="library_exact_bytes">%1$s Bytes</string>
     <string name="library_expand_sidebar">Seitenleiste ausklappen</string>
     <string name="library_favorite">Favorit</string>
     <string name="library_favorites">Favoriten</string>
@@ -338,8 +340,8 @@
     <string name="library_folders_appear_here_after_a_scan">Ordner erscheinen hier nach einer Suche oder wenn du einen Speicherordner hinzufügst.</string>
     <string name="library_format">Format</string>
     <string name="library_frame_rate">Bildrate</string>
-    <string name="library_h_left">Noch %1$s Std.</string>
-    <string name="library_h_min_left">Noch %1$s Std. %2$s Min.</string>
+    <string name="library_h_left">Noch %1$s h</string>
+    <string name="library_h_min_left">Noch %1$s h %2$s min</string>
     <string name="library_hidden_from_library">„%1$s“ aus der Bibliothek ausgeblendet</string>
     <string name="library_hide">Ausblenden</string>
     <string name="library_hide_from_library">Aus Bibliothek ausblenden</string>
@@ -353,7 +355,7 @@
     <string name="library_keep_this_file_and_paste_a">Diese Datei behalten und eine Kopie in einen anderen Ordner einfügen</string>
     <string name="library_largest_first">Größte zuerst</string>
     <string name="library_layout">Layout</string>
-    <string name="library_less_than_1_min_left">Noch weniger als 1 Min.</string>
+    <string name="library_less_than_1_min_left">Noch unter 1 min</string>
     <string name="library_library">Bibliothek</string>
     <string name="library_limited_access">Eingeschränkter Zugriff</string>
     <string name="library_locating_file">Datei wird gesucht…</string>
@@ -362,7 +364,7 @@
     <string name="library_looking_for_videos">Videos werden gesucht…</string>
     <string name="library_looking_for_videos_the_first_scan">Videos werden gesucht. Die erste Suche kann etwas dauern.</string>
     <string name="library_may_not_play_here">Wird hier vielleicht nicht abgespielt</string>
-    <string name="library_min_left">Noch %1$s Min.</string>
+    <string name="library_min_left">Noch %1$s min</string>
     <string name="library_missing">Fehlt</string>
     <string name="library_modified">Geändert</string>
     <string name="library_more_actions_for_selected_videos">Weitere Aktionen für ausgewählte Videos</string>
@@ -412,6 +414,9 @@
     <string name="library_progress">Fortschritt</string>
     <string name="library_progress_reset">Fortschritt zurückgesetzt</string>
     <string name="library_progress_reset_for">Fortschritt für „%1$s“ zurückgesetzt</string>
+    <string name="library_quick_play_next">Als Nächstes</string>
+    <string name="library_quick_queue">Einreihen</string>
+    <string name="library_quick_rename">Name ändern</string>
     <string name="library_recently_added">Zuletzt hinzugefügt</string>
     <string name="library_recently_played">Zuletzt abgespielt</string>
     <string name="library_remove_from_favorites">Aus Favoriten entfernen</string>
@@ -422,16 +427,16 @@
     <string name="library_rename_cancelled_the_file_name_was">Umbenennen abgebrochen. Der Dateiname wurde nicht geändert.</string>
     <string name="library_rename_video">Video umbenennen</string>
     <string name="library_renamed_to">Umbenannt in „%1$s“</string>
-    <string name="library_rescan">Neu durchsuchen</string>
+    <string name="library_rescan">Neu scannen</string>
     <string name="library_rescanning">Wird neu durchsucht…</string>
     <string name="library_rescanning_library">Bibliothek wird neu durchsucht</string>
     <string name="library_resolution">Auflösung</string>
     <string name="library_results">Ergebnisse</string>
     <string name="library_resume">%1$s fortsetzen, %2$s</string>
     <string name="library_resume_2">Fortsetzen</string>
-    <string name="library_runtime_hours">%1$d Std.</string>
-    <string name="library_runtime_hours_minutes">%1$d Std. %2$d Min.</string>
-    <string name="library_runtime_minutes">%1$d Min.</string>
+    <string name="library_runtime_hours">%1$d h</string>
+    <string name="library_runtime_hours_minutes">%1$d h %2$d min</string>
+    <string name="library_runtime_minutes">%1$d min</string>
     <string name="library_runtime_total">"%1$s gesamt  ·  %2$s"</string>
     <string name="library_sd_card">SD-Karte</string>
     <string name="library_search">Suchen</string>
@@ -752,8 +757,8 @@
     <string name="player_playback_queue">Wiedergabeliste</string>
     <string name="player_playback_speed_x">Wiedergabegeschwindigkeit %1$sx</string>
     <string name="player_playback_speed_x_2">Wiedergabegeschwindigkeit (%1$sx)</string>
-    <string name="player_playback_stats">Wiedergabestatistik</string>
-    <string name="player_playback_tools">Wiedergabewerkzeuge</string>
+    <string name="player_playback_stats">Statistik</string>
+    <string name="player_playback_tools">Werkzeuge</string>
     <string name="player_playing_in_compatibility_mode_software_decoder">Wiedergabe im Kompatibilitätsmodus (Software-Decoder)</string>
     <string name="player_pop_up">Pop-up</string>
     <string name="player_portrait_locked">Hochformat gesperrt</string>
@@ -974,7 +979,7 @@
     <string name="settings_add">Hinzufügen</string>
     <string name="settings_allow">Erlauben</string>
     <string name="settings_allowed_aptura_can_list_the_videos">Erlaubt. Aptura kann die Videos auf diesem Gerät auflisten.</string>
-    <string name="settings_amber">Bernstein</string>
+    <string name="settings_amber">Amber</string>
     <string name="settings_appearance">Darstellung</string>
     <string name="settings_aptura_is_100_free_offline_and" formatted="false">Aptura ist 100 % kostenlos, offline und privat, ohne Werbung oder Tracking. Unterstütze unabhängige Entwicklung mit einem Stern für das Repository auf GitHub oder indem du die App weiterempfiehlst.</string>
     <string name="settings_aptura_is_an_offline_video_player">Aptura ist ein Offline-Videoplayer, der alles auf deinem Telefon behält und nichts sammelt:\n\n• Keine Netzwerkberechtigung: Aptura fordert android.permission.INTERNET nicht an und kann keine Netzwerkverbindung öffnen.\n\n• 100 %% auf dem Gerät: Deine Dateien, dein Fortschritt, deine Lesezeichen und Einstellungen verlassen nie dein Gerät.\n\n• Kein Tracking: keine Analysen, Absturzmeldungen, Werbe-SDKs oder Konten.\n\n• Begrenzter Speicherzugriff: Aptura sieht nur die Videos, die Android es lesen lässt, und Ordner, die du selbst hinzufügst.\n\nFragen: %1$s</string>
@@ -998,6 +1003,7 @@
     <string name="settings_contact_developer">Entwickler kontaktieren</string>
     <string name="settings_controls_selection_and_progress">Steuerung, Auswahl und Fortschritt</string>
     <string name="settings_copy_report">Bericht kopieren</string>
+    <string name="settings_countdown_off">Aus</string>
     <string name="settings_cyan">Cyan</string>
     <string name="settings_dark">Dunkel</string>
     <string name="settings_default_aspect_ratio">Standard-Seitenverhältnis</string>
@@ -1076,8 +1082,8 @@
     <string name="settings_remove_missing_videos">Fehlende Videos entfernen?</string>
     <string name="settings_report_copied_to_clipboard">Bericht in die Zwischenablage kopiert</string>
     <string name="settings_require_touching_and_holding_unlock_so">„Entsperren“ muss gehalten werden, damit Handballen oder Kinder die Sperre nicht aufheben</string>
-    <string name="settings_reset_playback_defaults">Wiedergabestandards zurücksetzen?</string>
-    <string name="settings_reset_playback_defaults_2">Wiedergabestandards zurücksetzen</string>
+    <string name="settings_reset_playback_defaults">Wiedergabe zurücksetzen?</string>
+    <string name="settings_reset_playback_defaults_2">Wiedergabe zurücksetzen</string>
     <string name="settings_restore">Wiederherstellen</string>
     <string name="settings_restore_contains">Die Sicherung enthält %1$s und %2$s.</string>
     <string name="settings_restore_contains_dated">Die Sicherung vom %3$s enthält %1$s und %2$s.</string>

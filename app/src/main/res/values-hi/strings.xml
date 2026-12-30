@@ -63,6 +63,7 @@
     <string name="common_rename">नाम बदलें</string>
     <string name="common_rescan_library">लाइब्रेरी फिर से स्कैन करें</string>
     <string name="common_reset">रीसेट करें</string>
+    <string name="common_seconds_short">%1$d से॰</string>
     <string name="common_select_more">और चुनें</string>
     <string name="common_selected">चुना गया</string>
     <string name="common_settings">सेटिंग</string>
@@ -328,6 +329,7 @@
     <string name="library_downloaded_subtitle">डाउनलोड किया गया सबटाइटल</string>
     <string name="library_duration">अवधि</string>
     <string name="library_dynamic_range">डायनैमिक रेंज</string>
+    <string name="library_exact_bytes">%1$s बाइट</string>
     <string name="library_expand_sidebar">साइडबार बड़ा करें</string>
     <string name="library_favorite">पसंदीदा</string>
     <string name="library_favorites">पसंदीदा</string>
@@ -414,6 +416,9 @@
     <string name="library_progress">प्रगति</string>
     <string name="library_progress_reset">प्रगति रीसेट हो गई</string>
     <string name="library_progress_reset_for">\"%1$s\" की प्रगति रीसेट हो गई</string>
+    <string name="library_quick_play_next">अगला चलाएँ</string>
+    <string name="library_quick_queue">क्यू</string>
+    <string name="library_quick_rename">नाम बदलें</string>
     <string name="library_recently_added">हाल में जोड़े गए</string>
     <string name="library_recently_played">हाल में चलाए गए</string>
     <string name="library_remove_from_favorites">पसंदीदा से हटाएँ</string>
@@ -1000,6 +1005,7 @@
     <string name="settings_contact_developer">डेवलपर से संपर्क करें</string>
     <string name="settings_controls_selection_and_progress">कंट्रोल, चयन और प्रगति</string>
     <string name="settings_copy_report">रिपोर्ट कॉपी करें</string>
+    <string name="settings_countdown_off">बंद</string>
     <string name="settings_cyan">सियान</string>
     <string name="settings_dark">गहरी</string>
     <string name="settings_default_aspect_ratio">डिफ़ॉल्ट आस्पेक्ट रेशियो</string>
@@ -1093,7 +1099,7 @@
     <string name="settings_review_and_export_an_error_log">फ़ाइल के नाम और निजी जानकारी हटाकर गड़बड़ी का लॉग देखें और एक्सपोर्ट करें</string>
     <string name="settings_review_the_redacted_event_log_before">शेयर करने से पहले इवेंट लॉग देख लें। फ़ाइल के नाम, वीडियो के शीर्षक और निजी पाथ हटा दिए जाते हैं।</string>
     <string name="settings_rose">गुलाबी</string>
-    <string name="settings_runtime">रनटाइम</string>
+    <string name="settings_runtime">अवधि</string>
     <string name="settings_save_settings_progress_and_bookmarks_to">सेटिंग, प्रगति और बुकमार्क JSON फ़ाइल में सेव करें</string>
     <string name="settings_scanning_library_for_changes">लाइब्रेरी में बदलाव ढूँढे जा रहे हैं…</string>
     <string name="settings_screen_security">स्क्रीन सुरक्षा</string>

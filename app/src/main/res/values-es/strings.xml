@@ -61,6 +61,7 @@
     <string name="common_rename">Cambiar nombre</string>
     <string name="common_rescan_library">Volver a explorar la biblioteca</string>
     <string name="common_reset">Restablecer</string>
+    <string name="common_seconds_short">%1$d s</string>
     <string name="common_select_more">Seleccionar más</string>
     <string name="common_selected">Seleccionado</string>
     <string name="common_settings">Ajustes</string>
@@ -328,6 +329,7 @@
     <string name="library_downloaded_subtitle">Subtítulo descargado</string>
     <string name="library_duration">Duración</string>
     <string name="library_dynamic_range">Rango dinámico</string>
+    <string name="library_exact_bytes">%1$s bytes</string>
     <string name="library_expand_sidebar">Expandir barra lateral</string>
     <string name="library_favorite">Favorito</string>
     <string name="library_favorites">Favoritos</string>
@@ -414,6 +416,9 @@
     <string name="library_progress">Progreso</string>
     <string name="library_progress_reset">Progreso restablecido</string>
     <string name="library_progress_reset_for">Progreso restablecido de \"%1$s\"</string>
+    <string name="library_quick_play_next">A continuación</string>
+    <string name="library_quick_queue">Cola</string>
+    <string name="library_quick_rename">Cambiar nombre</string>
     <string name="library_recently_added">Añadidos recientemente</string>
     <string name="library_recently_played">Reproducidos recientemente</string>
     <string name="library_remove_from_favorites">Quitar de favoritos</string>
@@ -1020,6 +1025,7 @@
     <string name="settings_contact_developer">Contactar con el desarrollador</string>
     <string name="settings_controls_selection_and_progress">Controles, selección y progreso</string>
     <string name="settings_copy_report">Copiar informe</string>
+    <string name="settings_countdown_off">No</string>
     <string name="settings_cyan">Cian</string>
     <string name="settings_dark">Oscuro</string>
     <string name="settings_default_aspect_ratio">Relación de aspecto predeterminada</string>
@@ -1113,7 +1119,7 @@
     <string name="settings_review_and_export_an_error_log">Revisa y exporta un registro de errores sin nombres de archivo ni datos personales</string>
     <string name="settings_review_the_redacted_event_log_before">Revisa el registro de eventos antes de compartirlo. Se quitan los nombres de archivo, los títulos de los videos y las rutas personales.</string>
     <string name="settings_rose">Rosa</string>
-    <string name="settings_runtime">Entorno</string>
+    <string name="settings_runtime">Duración</string>
     <string name="settings_save_settings_progress_and_bookmarks_to">Guarda ajustes, progreso y marcadores en un archivo JSON</string>
     <string name="settings_scanning_library_for_changes">Buscando cambios en la biblioteca…</string>
     <string name="settings_screen_security">Seguridad de la pantalla</string>

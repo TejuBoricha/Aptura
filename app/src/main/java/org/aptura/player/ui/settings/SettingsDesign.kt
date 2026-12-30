@@ -30,6 +30,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
@@ -536,7 +537,9 @@ internal fun ReadoutCell(value: String, caption: String, modifier: Modifier = Mo
             color = ApturaColors.TextHighEmphasis,
             fontWeight = FontWeight.Bold,
             maxLines = 1,
-            softWrap = false
+            softWrap = false,
+            // "9 h 24 min" is longer than "9h 24m": shrink the figure rather than cut it.
+            autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = valueSp, stepSize = 1.sp)
         )
         Spacer(Modifier.height(2.dp))
         Text(

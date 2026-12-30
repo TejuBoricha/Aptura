@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import org.aptura.player.R
 import org.aptura.player.core.settings.ApturaSettings
 import org.aptura.player.domain.model.AbRepeatState
 import org.aptura.player.domain.model.AudioEnhancementState
@@ -66,7 +67,7 @@ class SettingsGalleryTest : GalleryBase() {
 
     @Test fun phoneSupportSection() {
         settings(ThemeMode.DARK, AccentColor.GOLD, isSupporter = true)
-        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Support Independent Development"))
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText(text(R.string.settings_support_independent_development)))
         settle()
         shoot("settings_phone_support_section")
     }
@@ -75,7 +76,7 @@ class SettingsGalleryTest : GalleryBase() {
 
     @Test fun phoneScrolled() {
         settings(ThemeMode.DARK)
-        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Default aspect ratio"))
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText(text(R.string.settings_default_aspect_ratio)))
         settle()
         shoot("settings_phone_scrolled_dark")
     }
@@ -86,7 +87,7 @@ class SettingsGalleryTest : GalleryBase() {
     @Config(qualifiers = "w411dp-h5200dp-xhdpi")
     @Test fun dialogs() {
         settings(ThemeMode.LIGHT)
-        composeRule.onNodeWithText("Reset").performClick()
+        composeRule.onNodeWithText(text(R.string.common_reset)).performClick()
         settle()
         shoot("settings_reset_dialog")
     }
@@ -94,7 +95,7 @@ class SettingsGalleryTest : GalleryBase() {
     @Config(qualifiers = "w411dp-h5200dp-xhdpi")
     @Test fun deleteDiagnosticsDialog() {
         settings(ThemeMode.DARK)
-        composeRule.onNodeWithText("Delete diagnostic data").performClick()
+        composeRule.onNodeWithText(text(R.string.settings_delete_diagnostic_data)).performClick()
         settle()
         shoot("settings_delete_diag_dialog")
     }
@@ -102,7 +103,7 @@ class SettingsGalleryTest : GalleryBase() {
     @Config(qualifiers = "w411dp-h5200dp-xhdpi")
     @Test fun codecDialog() {
         settings(ThemeMode.LIGHT)
-        composeRule.onNodeWithText("Codec support").performClick()
+        composeRule.onNodeWithText(text(R.string.settings_codec_support)).performClick()
         settle()
         shoot("settings_codec_dialog")
     }
@@ -136,7 +137,7 @@ class OnboardingGalleryTest : GalleryBase() {
         }
         for (page in 0 until 5) {
             shoot("${prefix}_$page")
-            val next = composeRule.onAllNodes(hasText("Continue"))
+            val next = composeRule.onAllNodes(hasText(text(R.string.common_continue)))
             if (next.fetchSemanticsNodes().isEmpty()) break
             next[0].performClick()
             settle()
@@ -333,23 +334,23 @@ class PlayerGalleryTest : GalleryBase() {
         // filter), which Robolectric cannot draw into a software canvas.
     )
 
-    private fun tab(sheet: PlayerSheet, tabLabel: String?, name: String) {
+    private fun tab(sheet: PlayerSheet, tabLabel: Int?, name: String) {
         player(tuned.copy(activeSheet = sheet))
         if (tabLabel != null) {
-            composeRule.onAllNodes(androidx.compose.ui.test.hasText(tabLabel))[0].performClick()
+            composeRule.onAllNodes(androidx.compose.ui.test.hasText(text(tabLabel)))[0].performClick()
             settle()
         }
         shoot(name)
     }
 
     @Config(qualifiers = "w411dp-h1700dp-xhdpi") @Test fun tAudioTracks() = tab(PlayerSheet.Audio, null, "tab_audio_tracks")
-    @Config(qualifiers = "w411dp-h1700dp-xhdpi") @Test fun tAudioEq() = tab(PlayerSheet.Audio, "Equalizer", "tab_audio_eq")
-    @Config(qualifiers = "w411dp-h1700dp-xhdpi") @Test fun tAudioFx() = tab(PlayerSheet.Audio, "Effects", "tab_audio_fx")
+    @Config(qualifiers = "w411dp-h1700dp-xhdpi") @Test fun tAudioEq() = tab(PlayerSheet.Audio, R.string.player_equalizer, "tab_audio_eq")
+    @Config(qualifiers = "w411dp-h1700dp-xhdpi") @Test fun tAudioFx() = tab(PlayerSheet.Audio, R.string.player_effects, "tab_audio_fx")
     @Config(qualifiers = "w411dp-h1700dp-xhdpi") @Test fun tSubTracks() = tab(PlayerSheet.Subtitle, null, "tab_sub_tracks")
-    @Config(qualifiers = "w411dp-h1700dp-xhdpi") @Test fun tSubTiming() = tab(PlayerSheet.Subtitle, "Timing", "tab_sub_timing")
-    @Config(qualifiers = "w411dp-h1700dp-xhdpi") @Test fun tSubStyle() = tab(PlayerSheet.Subtitle, "Style", "tab_sub_style")
+    @Config(qualifiers = "w411dp-h1700dp-xhdpi") @Test fun tSubTiming() = tab(PlayerSheet.Subtitle, R.string.player_timing, "tab_sub_timing")
+    @Config(qualifiers = "w411dp-h1700dp-xhdpi") @Test fun tSubStyle() = tab(PlayerSheet.Subtitle, R.string.player_style, "tab_sub_style")
     @Config(qualifiers = "w411dp-h1700dp-xhdpi") @Test fun tPlayback() = tab(PlayerSheet.Advanced, null, "tab_playback")
-    @Config(qualifiers = "w411dp-h1700dp-xhdpi") @Test fun tPicture() = tab(PlayerSheet.Advanced, "Picture", "tab_picture")
+    @Config(qualifiers = "w411dp-h1700dp-xhdpi") @Test fun tPicture() = tab(PlayerSheet.Advanced, R.string.player_picture, "tab_picture")
 
     @Config(qualifiers = "w411dp-h1700dp-xhdpi") @Test fun tPlaybackSleepAtEnd() {
         player(tuned.copy(activeSheet = PlayerSheet.Advanced, sleepTimerEndsAtElapsedRealtime = null, sleepAtEndOfVideo = true))

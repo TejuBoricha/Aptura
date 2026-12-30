@@ -239,7 +239,7 @@ fun StatsOverlay(
                             verticalArrangement = Arrangement.spacedBy(if (largeFont) 8.dp else 6.dp)
                         ) {
                             // Decoder Section
-                            StatsRow(label = stringResource(R.string.player_decode_path), value = stats.decoderPath)
+                            StatsRow(label = stringResource(R.string.player_decode_path), value = stats.decoderPath.ifBlank { stringResource(R.string.player_auto_hardware) })
                             StatsRow(label = stringResource(R.string.player_video_decoder), value = stats.videoDecoderName.ifBlank { stringResource(R.string.player_auto) })
                             if (stats.videoCodec.isNotBlank()) {
                                 StatsRow(label = stringResource(R.string.player_video_codec), value = stats.videoCodec)
@@ -250,16 +250,16 @@ fun StatsOverlay(
                                 val fpsStr = if (stats.frameRate > 0f) " @ %.1f fps".format(Locale.US, stats.frameRate) else ""
                                 StatsRow(
                                     label = stringResource(R.string.player_resolution_fps),
-                                    value = "${stats.videoResolution}$fpsStr",
+                                    value = AppText.leftToRight("${stats.videoResolution}$fpsStr"),
                                     isTabular = true
                                 )
                             }
 
                             val bitrateStr = if (stats.videoBitrateKbps > 0) {
                                 if (stats.videoBitrateKbps >= 1000) {
-                                    "%.1f Mbps".format(Locale.US, stats.videoBitrateKbps / 1000f)
+                                    AppText.leftToRight("%.1f Mbps".format(Locale.US, stats.videoBitrateKbps / 1000f))
                                 } else {
-                                    "${stats.videoBitrateKbps} kbps"
+                                    AppText.leftToRight("${stats.videoBitrateKbps} kbps")
                                 }
                             } else stringResource(R.string.common_unknown)
                             StatsRow(label = stringResource(R.string.player_video_bitrate), value = bitrateStr, isTabular = true)
@@ -267,7 +267,7 @@ fun StatsOverlay(
                             val dropPctStr = "%.1f%%".format(Locale.US, stats.dropPercentage)
                             StatsRow(
                                 label = stringResource(R.string.player_dropped_frames),
-                                value = "${stats.droppedFrames} ($dropPctStr)",
+                                value = AppText.leftToRight("${stats.droppedFrames} ($dropPctStr)"),
                                 isTabular = true,
                                 isWarning = stats.dropPercentage > 5f
                             )
@@ -286,13 +286,16 @@ fun StatsOverlay(
                             }
                             StatsRow(
                                 label = stringResource(R.string.player_audio_channels),
-                                value = if (stats.audioSampleRateHz > 0) "${stats.audioChannels} · ${stats.audioSampleRateHz} Hz" else stats.audioChannels,
+                                value = listOfNotNull(
+                                    stats.audioChannels.ifBlank { stringResource(R.string.common_unknown) },
+                                    AppText.leftToRight("${stats.audioSampleRateHz} Hz").takeIf { stats.audioSampleRateHz > 0 }
+                                ).joinToString(" · "),
                                 isTabular = true
                             )
                             if (stats.audioBitrateKbps > 0) {
                                 StatsRow(
                                     label = stringResource(R.string.player_audio_bitrate),
-                                    value = "${stats.audioBitrateKbps} kbps",
+                                    value = AppText.leftToRight("${stats.audioBitrateKbps} kbps"),
                                     isTabular = true
                                 )
                             }
@@ -302,12 +305,12 @@ fun StatsOverlay(
                             val subSign = if (stats.subtitleDelayMs > 0) "+" else ""
                             StatsRow(
                                 label = stringResource(R.string.player_a_v_sync_offset),
-                                value = "$avSign${stats.audioDelayMs} ms",
+                                value = AppText.leftToRight("$avSign${stats.audioDelayMs} ms"),
                                 isTabular = true
                             )
                             StatsRow(
                                 label = stringResource(R.string.player_subtitle_offset),
-                                value = "$subSign${stats.subtitleDelayMs} ms",
+                                value = AppText.leftToRight("$subSign${stats.subtitleDelayMs} ms"),
                                 isTabular = true
                             )
                         }
@@ -444,16 +447,16 @@ private fun StatsRowLayout(modifier: Modifier = Modifier, content: @Composable (
 private fun buildDiagnosticsString(stats: PlaybackStatsInfo): String {
     return buildString {
         appendLine("Aptura Playback Diagnostics (FR-DIAG-001)")
-        appendLine("Decode Path: ${stats.decoderPath}")
-        appendLine("Video Decoder: ${stats.videoDecoderName}")
+        appendLine("Decode Path: ${stats.decoderPath.ifBlank { "Auto" }}")
+        appendLine("Video Decoder: ${stats.videoDecoderName.ifBlank { "Auto" }}")
         appendLine("Video Codec: ${stats.videoCodec}")
         appendLine("Resolution: ${stats.videoResolution}")
         appendLine("Frame Rate: ${stats.frameRate} fps")
         appendLine("Video Bitrate: ${stats.videoBitrateKbps} kbps")
         appendLine("Dropped Frames: ${stats.droppedFrames} (${stats.dropPercentage}%)")
-        appendLine("Audio Decoder: ${stats.audioDecoderName}")
+        appendLine("Audio Decoder: ${stats.audioDecoderName.ifBlank { "Auto" }}")
         appendLine("Audio Codec: ${stats.audioCodec}")
-        appendLine("Audio Channels: ${stats.audioChannels}")
+        appendLine("Audio Channels: ${stats.audioChannels.ifBlank { "Unknown" }}")
         appendLine("Audio Sample Rate: " + if (stats.audioSampleRateHz > 0) "${stats.audioSampleRateHz} Hz" else "Unknown")
         val avSign = if (stats.audioDelayMs > 0) "+" else ""
         val subSign = if (stats.subtitleDelayMs > 0) "+" else ""

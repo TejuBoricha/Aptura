@@ -63,6 +63,7 @@
     <string name="common_rename">Renommer</string>
     <string name="common_rescan_library">Analyser à nouveau la bibliothèque</string>
     <string name="common_reset">Réinitialiser</string>
+    <string name="common_seconds_short">%1$d s</string>
     <string name="common_select_more">En sélectionner d’autres</string>
     <string name="common_selected">Sélectionné</string>
     <string name="common_settings">Paramètres</string>
@@ -330,6 +331,7 @@
     <string name="library_downloaded_subtitle">Sous-titre téléchargé</string>
     <string name="library_duration">Durée</string>
     <string name="library_dynamic_range">Plage dynamique</string>
+    <string name="library_exact_bytes">%1$s octets</string>
     <string name="library_expand_sidebar">Développer la barre latérale</string>
     <string name="library_favorite">Favori</string>
     <string name="library_favorites">Favoris</string>
@@ -416,6 +418,9 @@
     <string name="library_progress">Progression</string>
     <string name="library_progress_reset">Progression réinitialisée</string>
     <string name="library_progress_reset_for">Progression de « %1$s » réinitialisée</string>
+    <string name="library_quick_play_next">Lire ensuite</string>
+    <string name="library_quick_queue">File d’attente</string>
+    <string name="library_quick_rename">Renommer</string>
     <string name="library_recently_added">Ajoutées récemment</string>
     <string name="library_recently_played">Lues récemment</string>
     <string name="library_remove_from_favorites">Retirer des favoris</string>
@@ -1022,6 +1027,7 @@
     <string name="settings_contact_developer">Contacter le développeur</string>
     <string name="settings_controls_selection_and_progress">Commandes, sélection et progression</string>
     <string name="settings_copy_report">Copier le rapport</string>
+    <string name="settings_countdown_off">Non</string>
     <string name="settings_cyan">Cyan</string>
     <string name="settings_dark">Sombre</string>
     <string name="settings_default_aspect_ratio">Format d’image par défaut</string>
@@ -1115,13 +1121,13 @@
     <string name="settings_review_and_export_an_error_log">Vérifiez et exportez un journal d’erreurs sans noms de fichiers ni données personnelles</string>
     <string name="settings_review_the_redacted_event_log_before">Vérifiez le journal d’événements avant de le partager. Les noms de fichiers, les titres des vidéos et les chemins personnels sont retirés.</string>
     <string name="settings_rose">Rose</string>
-    <string name="settings_runtime">Environnement</string>
+    <string name="settings_runtime">Durée</string>
     <string name="settings_save_settings_progress_and_bookmarks_to">Enregistre les paramètres, la progression et les signets dans un fichier JSON</string>
     <string name="settings_scanning_library_for_changes">Recherche de changements dans la bibliothèque…</string>
     <string name="settings_screen_security">Sécurité de l’écran</string>
     <string name="settings_search_settings">Rechercher dans les paramètres</string>
     <string name="settings_selected_videos_only_you_can_pick">Vidéos sélectionnées uniquement. Vous pouvez en choisir d’autres ou toutes les autoriser.</string>
-    <string name="settings_share_app">Partager l’application</string>
+    <string name="settings_share_app">Partager l’appli</string>
     <string name="settings_share_aptura">Partager Aptura</string>
     <string name="settings_share_diagnostic_report">Partager le rapport de diagnostic</string>
     <string name="settings_share_message">Découvrez Aptura : un lecteur vidéo Android 100 %% hors connexion, respectueux de la vie privée et sans autorisation Internet : %1$s</string>
