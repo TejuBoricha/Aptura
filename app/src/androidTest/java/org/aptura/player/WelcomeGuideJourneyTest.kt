@@ -93,7 +93,11 @@ class WelcomeGuideJourneyTest {
         val deadline = System.currentTimeMillis() + TIMEOUT_MS
         while (!condition()) {
             device.dismissNotRespondingDialogOfOtherApps()
-            if (System.currentTimeMillis() > deadline) throw AssertionError("Waited in vain for $what. ${device.whatIsOnScreen()}")
+            if (System.currentTimeMillis() > deadline) {
+                // Twice on CI the guide was showing and still took no press for the whole test, in both tests of this
+                // class. The words on screen did not say why, so the message also names the window that has focus.
+                throw AssertionError("Waited in vain for $what. ${device.whatIsOnScreen()} ${device.whoHasFocus()}")
+            }
             Thread.sleep(200)
         }
     }
