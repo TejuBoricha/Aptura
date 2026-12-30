@@ -44,6 +44,13 @@ import org.junit.runners.model.Statement
 class PlaybackSmokeTest {
 
     private val context: Context get() = InstrumentationRegistry.getInstrumentation().targetContext
+
+    /**
+     * A name of its own for every test. The clip of the test before is deleted, but the bar at the bottom still names it
+     * while the player holds it, and so does the library until the next scan. With one shared name the tap could land on
+     * either and open a file that is gone (seen in CI on 2026-12-30).
+     */
+    private val clipWord = "zqprobe" + (1..8).map { ('a'..'z').random() }.joinToString("")
     private var clipUri: Uri? = null
     private var hevcUri: Uri? = null
 
@@ -65,7 +72,7 @@ class PlaybackSmokeTest {
 
     @Before
     fun putClipsInMediaStore() {
-        clipUri = seedVideo(CLIP_NAME, "smoke_clip.mp4")
+        clipUri = seedVideo("${clipWord}_clip.mp4", "smoke_clip.mp4")
         hevcUri = seedVideo(HEVC_NAME, "smoke_hevc.mp4")
     }
 
@@ -153,7 +160,7 @@ class PlaybackSmokeTest {
     fun aVideoPickedInTheLibrary_plays() {
         MediaScanScheduler.scheduleImmediateScan(context)
 
-        val card = hasText(CLIP_WORD, substring = true, ignoreCase = true)
+        val card = hasText(clipWord, substring = true, ignoreCase = true)
         composeRule.waitUntil(timeoutMillis = 30_000) {
             composeRule.onAllNodes(card).fetchSemanticsNodes().isNotEmpty()
         }
@@ -237,8 +244,6 @@ class PlaybackSmokeTest {
     }
 
     private companion object {
-        const val CLIP_NAME = "zqprobe_clip.mp4"
-        const val CLIP_WORD = "zqprobe"
         const val HEVC_NAME = "zqhevc_clip.mp4"
         const val PLAY_TIMEOUT_MS = 20_000L
         const val MIN_POSITION_MS = 700L
