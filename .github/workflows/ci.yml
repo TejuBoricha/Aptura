@@ -175,7 +175,7 @@ jobs:
           echo "All verification checks (unit-tests, lint, release) passed successfully."
 
   # The unit gate is JVM-only. DocumentsProviderRenameTest needs a real DocumentsProvider and ApturaAppE2eTest needs a
-  # real activity, so they run here on an API 35 tablet image. This is the same command verified locally; the job is
+  # real activity, so they run here on an API 35 phone image (the tablet runs nightly). This is the same command verified locally; the job is
   # deliberately separate so an emulator outage cannot hide a unit, lint or release regression.
   connected:
     runs-on: ubuntu-latest
@@ -197,13 +197,13 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Instrumented tests on an API 35 tablet
+      - name: Instrumented tests on an API 35 phone
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
           api-level: 35
           target: google_apis
           arch: x86_64
-          profile: pixel_tablet
+          profile: pixel_7
           # The AVD's default 6 GB data partition is checked at 1.2x that size (7.4 GB) before the emulator creates it,
           # and a runner has about 7.1 GB free, so it exits with "Not enough space to create userdata partition" and
           # never boots. 4 GB needs 4.9 GB, which fits with room for the build, and is plenty for one APK and test media.

@@ -68,6 +68,10 @@ jobs:
           - api-level: 36
             target: google_apis
             profile: pixel_7
+          # Pull requests run on a phone, so the tablet layout is checked here.
+          - api-level: 35
+            target: google_apis
+            profile: pixel_tablet
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -95,7 +99,7 @@ jobs:
           disk-size: 4096M
           disable-animations: true
           emulator-options: -no-window -no-snapshot -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          # Every instrumented test on both ends of the supported range (minSdk 26, newest API). The tests seed their own
+          # Every instrumented test on both ends of the supported range (minSdk 26, newest API) and on a tablet. The tests seed their own
           # media for the API level they run on (MediaSeeding.kt), so no leg needs a test filter (#186).
           script: ./gradlew connectedDebugAndroidTest --stacktrace
 
