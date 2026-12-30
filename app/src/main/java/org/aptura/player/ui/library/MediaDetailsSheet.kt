@@ -280,7 +280,9 @@ fun MediaDetailsContent(
                 canOpenInExternalApp = !item.uri.startsWith("file:", ignoreCase = true),
                 onOpenWithClick = onOpenWithClick
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            // Side by side, a word such as "Fortsetzen" breaks in two at large text sizes, so there the buttons stack.
+            val stacked = LocalDensity.current.fontScale > 1.3f
+            val playButtons: @Composable (Modifier) -> Unit = { button ->
                 ApturaButton(
                     // "Resume" only when the player will: the same rule it uses, so the button never promises a resume that then
                     // starts from the beginning (audit FUNC-08).
@@ -291,14 +293,19 @@ fun MediaDetailsContent(
                     },
                     icon = Icons.Default.PlayArrow,
                     onClick = onPlayClick,
-                    modifier = Modifier.weight(1f)
+                    modifier = button
                 )
                 ApturaOutlinedButton(
                     text = stringResource(R.string.common_audio_only),
                     icon = Icons.Default.Headphones,
                     onClick = onPlayAudioOnlyClick,
-                    modifier = Modifier.weight(1f)
+                    modifier = button
                 )
+            }
+            if (stacked) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { playButtons(Modifier.fillMaxWidth()) }
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { playButtons(Modifier.weight(1f)) }
             }
             Spacer(Modifier.height(16.dp))
             val quickActions = listOf(
@@ -313,6 +320,8 @@ fun MediaDetailsContent(
             quickActions.chunked(perRow).forEach { row ->
                 Row(modifier = Modifier.fillMaxWidth()) {
                     row.forEach { (icon, label, onClick) -> QuickAction(icon, label, onClick, Modifier.weight(1f)) }
+                    // A shorter last row keeps the columns of the row above.
+                    repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
         }
