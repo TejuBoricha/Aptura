@@ -2108,14 +2108,39 @@ class PlayerViewModel(
         }
     }
 
-    fun onPlayerDismissed() {
-        autoAdvanceJob?.cancel()
+    /**
+     * The person left the player. A picture nobody sees is paused; sound the person asked for on its own goes on while
+     * they browse, with the library's bar to pause it (launch audit ADD-04). Unless they leave for another app
+     * ([staysInApp] false): then nothing is left on screen to stop it.
+     */
+    fun onPlayerDismissed(staysInApp: Boolean = false) {
         playbackController.setStatsObservationActive(false)
+        if (staysInApp && _uiState.value.isAudioOnly && _uiState.value.isPlaying) {
+            persistCurrentPosition()
+            return
+        }
+        autoAdvanceJob?.cancel()
         _uiState.update { it.copy(autoAdvanceCountdownSeconds = null, nextItemTitle = null) }
         viewModelScope.launch(dispatcher + errorHandler) {
             playbackController.pause()
             persistCurrentPosition()
         }
+    }
+
+    /** Closes the video that waits in the library's bar, keeping its position. */
+    fun closePlayback() {
+        autoAdvanceJob?.cancel()
+        _uiState.update { it.copy(autoAdvanceCountdownSeconds = null, nextItemTitle = null) }
+        viewModelScope.launch(dispatcher + errorHandler) {
+            playbackController.pause()
+            persistCurrentPosition()
+            playbackController.closeQueue()
+        }
+    }
+
+    /** Closes the player when [uri] is what it holds: the video has just been hidden or deleted. */
+    fun closePlaybackOf(uri: String) {
+        if (playbackController.playbackQueue.value.currentItem?.uri == uri) closePlayback()
     }
 
     fun clearForTesting() {

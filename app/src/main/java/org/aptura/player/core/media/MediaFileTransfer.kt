@@ -33,7 +33,7 @@ data class MediaTransferResult(
     val copied: Int get() = copiedUris.size
 }
 
-/** Live figures for the transfer dialog. [fraction] prefers bytes, then falls back to file count. */
+/** Live figures for the dock and the transfer dialog. [fraction] prefers bytes, then falls back to file count. */
 data class MediaTransferProgress(
     val completedFiles: Int,
     val totalFiles: Int,

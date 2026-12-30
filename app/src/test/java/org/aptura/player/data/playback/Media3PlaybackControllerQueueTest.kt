@@ -336,6 +336,11 @@ class Media3PlaybackControllerQueueTest {
         settle()
         assertEquals(listOf(items[0].uri), playerUris())
         assertEquals(1, controller.playbackQueue.value.items.size)
+
+        controller.closeQueue() // lets go of that one too
+        settle()
+        assertEquals(emptyList<String>(), playerUris())
+        assertEquals(0, controller.playbackQueue.value.items.size)
     }
 
     /** Launch audit BUG-12: Screen security turned on during playback also cleans what is already queued. */

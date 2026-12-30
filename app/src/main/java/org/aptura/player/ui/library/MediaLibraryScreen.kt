@@ -138,6 +138,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -308,8 +309,13 @@ fun MediaLibraryScreen(
     onDismissSettingsResetNotice: () -> Unit = {},
     viewPrefs: LibraryViewPrefs = LibraryViewPrefs(),
     onViewPrefsChanged: (LibraryViewPrefs) -> Unit = {},
+    nowPlaying: NowPlaying? = null,
+    nowPlayingProgress: () -> Float = { 0f },
+    nowPlayingActions: NowPlayingActions? = null,
     modifier: Modifier = Modifier
 ) {
+    var transferStatus by remember { mutableStateOf<TransferStatus?>(null) }
+    var transferDetailsOpen by remember { mutableStateOf(false) }
     var undoPrompt by remember { mutableStateOf<LibraryUndoPrompt?>(null) }
     val a11yContext = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(undoPrompt?.token) {
@@ -334,7 +340,16 @@ fun MediaLibraryScreen(
         // The player hides the system bars and shows them again as it closes. With the default, visibility-aware
         // insets the library lays out without them for the first frames of the way back and then jumps down by the
         // height of the status bar; the sizes themselves never change, so use those.
-        contentWindowInsets = StableSystemBars
+        contentWindowInsets = StableSystemBars,
+        bottomBar = {
+            LibraryDock(
+                transfer = transferStatus,
+                onOpenTransfer = { transferDetailsOpen = true },
+                nowPlaying = nowPlaying,
+                nowPlayingProgress = nowPlayingProgress,
+                nowPlayingActions = nowPlayingActions
+            )
+        }
     ) { innerPadding ->
         Box(modifier = Modifier.fillMaxSize()) {
             when (uiState) {
@@ -435,6 +450,12 @@ fun MediaLibraryScreen(
                         onDismissSettingsResetNotice = onDismissSettingsResetNotice,
                         viewPrefs = viewPrefs,
                         onViewPrefsChanged = onViewPrefsChanged,
+                        onTransferStatus = {
+                            transferStatus = it
+                            if (it == null) transferDetailsOpen = false
+                        },
+                        transferDetailsOpen = transferDetailsOpen,
+                        onHideTransferDetails = { transferDetailsOpen = false },
                         topPadding = innerPadding.calculateTopPadding(),
                         bottomPadding = innerPadding.calculateBottomPadding()
                     )
@@ -497,6 +518,9 @@ private fun MediaLibraryContentView(
     onDismissSettingsResetNotice: () -> Unit = {},
     viewPrefs: LibraryViewPrefs = LibraryViewPrefs(),
     onViewPrefsChanged: (LibraryViewPrefs) -> Unit = {},
+    onTransferStatus: (TransferStatus?) -> Unit = {},
+    transferDetailsOpen: Boolean = false,
+    onHideTransferDetails: () -> Unit = {},
     topPadding: androidx.compose.ui.unit.Dp = 0.dp,
     bottomPadding: androidx.compose.ui.unit.Dp,
     modifier: Modifier = Modifier
@@ -637,9 +661,14 @@ private fun MediaLibraryContentView(
         }
     }
 
+    /** The library stays usable during a transfer, so a selection made meanwhile, of other videos, is kept. */
+    fun dropSelectionOf(job: MediaTransferJob) {
+        if (selectedUris.any { it in job.sources }) selectedUris = emptySet()
+    }
+
     fun finishCancelledTransfer(job: MediaTransferJob) {
         val copied = job.copiedUris.size
-        selectedUris = emptySet()
+        dropSelectionOf(job)
         if (copied > 0) onRefresh()
         transferResult = TransferResultMessage(
             title = "Transfer cancelled",
@@ -667,7 +696,7 @@ private fun MediaLibraryContentView(
     }
 
     fun finishFailedTransfer(job: MediaTransferJob) {
-        selectedUris = emptySet()
+        dropSelectionOf(job)
         if (job.copiedUris.isNotEmpty()) onRefresh()
         transferResult = when (job.failure) {
             MediaTransferFailure.NOT_ENOUGH_SPACE -> {
@@ -720,7 +749,7 @@ private fun MediaLibraryContentView(
         val titles = state.videos.associate { it.uri to it.title }
         val onFinished: (DeleteBatchResult) -> Unit = { deletion ->
             deletingOriginalsOf = null
-            selectedUris = emptySet()
+            dropSelectionOf(job)
             forgetTransferredClipboard(deletion.deletedUris, job.fromClipboard)
             onRefresh()
             transferResult = moveResultMessage(
@@ -751,7 +780,7 @@ private fun MediaLibraryContentView(
             return
         }
 
-        selectedUris = emptySet()
+        dropSelectionOf(job)
         if (job.copiedUris.isNotEmpty()) {
             forgetTransferredClipboard(job.copiedUris, job.fromClipboard)
             onRefresh()
@@ -1749,7 +1778,7 @@ private fun MediaLibraryContentView(
 
             null -> Unit
         }
-        transferJob?.takeUnless { it.copyFinished }?.let { job ->
+        val transferUnderWay = transferJob?.takeUnless { it.copyFinished }?.let { job ->
             val progress = transferWorkInfo?.progress?.let(MediaTransferWorker::progressFrom)
                 ?: MediaTransferProgress(
                     completedFiles = job.copiedUris.size,
@@ -1758,14 +1787,21 @@ private fun MediaLibraryContentView(
                     totalBytes = if (job.totalFiles == 1) job.inProgressSourceSize else 0L,
                     currentName = job.inProgressSource?.substringAfterLast('/').orEmpty()
                 )
+            TransferStatus(progress, isMove = job.isMove, isCancelling = transferCancelling)
+        }
+        // The dock shows it, outside this view, so that the library stays usable meanwhile (launch audit IMP-11).
+        LaunchedEffect(transferUnderWay) { onTransferStatus(transferUnderWay) }
+        DisposableEffect(Unit) { onDispose { onTransferStatus(null) } }
+        if (transferUnderWay != null && transferDetailsOpen) {
             TransferProgressDialog(
-                progress = progress,
-                isMove = job.isMove,
-                isCancelling = transferCancelling,
+                progress = transferUnderWay.progress,
+                isMove = transferUnderWay.isMove,
+                isCancelling = transferUnderWay.isCancelling,
                 onCancel = {
                     transferCancelling = true
-                    MediaTransferScheduler.cancel(context, job.id)
-                }
+                    transferJob?.let { MediaTransferScheduler.cancel(context, it.id) }
+                },
+                onHide = onHideTransferDetails
             )
         }
         transferResult?.let { result ->

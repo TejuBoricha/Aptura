@@ -20,7 +20,7 @@ import org.aptura.player.core.media.PartialDestination
  * preempts a long run. Checkpointed partial destination files are retained across WorkManager's 10-minute slices and
  * resumed by verified byte offset (audit DATA-03, DEC-016). It intentionally does not post a notification: R1 posts no
  * non-media notifications, because that would break the media-session `POST_NOTIFICATIONS` exemption (FR-PLAT-002).
- * Progress and Cancel live in the library's transfer dialog; the journal keeps the job safe while that dialog is gone.
+ * Progress and Cancel live in the library's dock; the journal keeps the job safe while the library is gone.
  */
 class MediaTransferWorker(
     appContext: Context,
