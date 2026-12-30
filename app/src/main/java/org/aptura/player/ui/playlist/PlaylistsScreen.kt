@@ -136,7 +136,7 @@ fun AddToPlaylistSheet(
 
 @Composable
 internal fun AddToPlaylistContent(videoCount: Int, playlists: List<Playlist>, onNew: () -> Unit, onAddTo: (Playlist) -> Unit) {
-    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).navigationBarsPadding()) {
+    Column(modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
         Text(
             text = if (videoCount == 1) "Add to playlist" else "Add ${videosText(videoCount)} to playlist",
             style = ApturaTypography.titleLarge,
