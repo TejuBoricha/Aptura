@@ -27,6 +27,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -35,6 +36,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -43,6 +45,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.LayoutDirection
@@ -85,6 +88,7 @@ internal fun SpeedRail(
 ) {
     if (speeds.isEmpty()) return
     val haptic = LocalHapticFeedback.current
+    val inputModeManager = LocalInputModeManager.current
     val density = LocalDensity.current
     val fontScale = density.fontScale
     val currentOnSelect by rememberUpdatedState(onSelect)
@@ -155,6 +159,10 @@ internal fun SpeedRail(
                     .fillMaxWidth()
                     .height(railHeight)
                     .testTag("speed_rail")
+                    // Like a button: a keyboard reaches it, a touch gives it no focus. A plain focusable() took focus
+                    // whenever its sheet opened by touch, and the sheet then scrolled to it, past its own title at
+                    // large text sizes.
+                    .focusProperties { canFocus = inputModeManager.inputMode != InputMode.Touch }
                     .focusable()
                     .onKeyEvent { event ->
                         if (event.type == KeyEventType.KeyDown) {

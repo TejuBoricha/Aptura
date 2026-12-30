@@ -3,6 +3,8 @@ package org.aptura.player.ui.player
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -11,6 +13,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.requestFocus
+import androidx.test.platform.app.InstrumentationRegistry
 import org.aptura.player.theme.ApturaTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -62,6 +66,28 @@ class PlayerSpeedRailTest {
                 )
             }
         }
+    }
+
+    /**
+     * Opened by touch, the ramp took focus and its sheet scrolled to it; at large text sizes that hid the top of the
+     * sheet's title (seen in the pictures of the translated screens).
+     */
+    @Test
+    fun openedByTouch_theRampTakesNoFocus() {
+        InstrumentationRegistry.getInstrumentation().setInTouchMode(true)
+        showSheet()
+
+        composeRule.onNodeWithTag("speed_rail").assertIsNotFocused()
+    }
+
+    @Test
+    fun withAKeyboard_theRampCanStillBeFocused() {
+        InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
+        showSheet()
+
+        composeRule.onNodeWithTag("speed_rail").requestFocus()
+
+        composeRule.onNodeWithTag("speed_rail").assertIsFocused()
     }
 
     @Test
