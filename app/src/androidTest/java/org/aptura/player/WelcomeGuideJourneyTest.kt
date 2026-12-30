@@ -74,7 +74,7 @@ class WelcomeGuideJourneyTest {
         val deadline = System.currentTimeMillis() + TIMEOUT_MS
         while (!condition()) {
             device.dismissNotRespondingDialogOfOtherApps()
-            if (System.currentTimeMillis() > deadline) throw AssertionError("Waited in vain for $what")
+            if (System.currentTimeMillis() > deadline) throw AssertionError("Waited in vain for $what. ${device.whatIsOnScreen()}")
             Thread.sleep(200)
         }
     }
