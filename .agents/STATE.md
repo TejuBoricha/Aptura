@@ -88,10 +88,8 @@ copy found elsewhere, such as an old branch or `.agents/MEMORY.md`, as current. 
 - **Merge queue is unavailable** (it needs an organization-owned repo). `main` has a ruleset (active since
   2026-10-28): PR required, `verify` and `connected` must pass on an up-to-date branch, linear history, no force-push
   or deletion. `verify` also runs the agent coordination checks (`tools/agents/pr_checks.py`).
-- **Owner approval for changes to the checks (launch audit IMP-13):** `.github/workflows/owner-approval.yml` holds
-  PRs that change `.github/`, `tools/` or the invariant tests until the owner approves (docs/AGENT_WORKFLOW.md §5). **Not in force yet
-  (2026-12-30):** it holds nothing back until the owner is the required reviewer of the `owner-approval` environment
-  and `owner-approval` is a required check in the ruleset. Correct this line when both are done.
+- **No owner approval step:** agents also merge changes to the checks on green checks. That is an accepted risk
+  (DEC-030); a rule that waited for the owner was built and withdrawn on 2026-12-30.
 
 ## Hot files (one open PR at a time)
 
