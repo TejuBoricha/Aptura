@@ -1,0 +1,73 @@
+name: Owner approval
+
+# Agents merge on green checks (AGENTS.md). A pull request that changes the checks themselves would pass the checks
+# it has just changed, so those pull requests wait here until the owner approves them (launch audit IMP-13). The
+# files are listed in tools/agents/owner-approval-files.txt.
+#
+# Why pull_request_target: it runs this file and the script as they are on the base branch, so a pull request cannot
+# edit its own gate away. That is safe only because nothing here checks out or runs the pull request's code; the job
+# reads the list of changed files and nothing else. Keep it that way.
+#
+# The wait is the `owner-approval` environment, whose required reviewer is the owner (repository settings). The
+# `owner-approval` job at the end is the required status check: it reports on every pull request, and stays pending
+# while the wait is open. A new push asks again, because the approval was for the earlier commit.
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: owner-approval-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  sensitive-files:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      needed: ${{ steps.files.outputs.needed }}
+    steps:
+      # No `ref`: on pull_request_target this is the base branch, never the pull request.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          sparse-checkout: tools/agents
+          persist-credentials: false
+
+      - name: Does this pull request change a file that needs the owner's approval?
+        id: files
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 tools/agents/owner_approval.py
+
+  wait-for-owner:
+    needs: sensitive-files
+    if: needs.sensitive-files.outputs.needed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: owner-approval
+    steps:
+      - run: echo "Approved by a required reviewer of the owner-approval environment."
+
+  owner-approval:
+    needs: [sensitive-files, wait-for-owner]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verdict
+        env:
+          FILES: ${{ needs.sensitive-files.result }}
+          NEEDED: ${{ needs.sensitive-files.outputs.needed }}
+          WAIT: ${{ needs.wait-for-owner.result }}
+        run: |
+          if [ "$FILES" = "success" ] && [ "$NEEDED" = "false" ] && [ "$WAIT" = "skipped" ]; then
+            echo "No file here needs the owner's approval."
+          elif [ "$FILES" = "success" ] && [ "$NEEDED" = "true" ] && [ "$WAIT" = "success" ]; then
+            echo "The owner approved this commit."
+          else
+            echo "::error::Not approved (file check: $FILES, approval needed: '$NEEDED', approval: $WAIT)."
+            exit 1
+          fi

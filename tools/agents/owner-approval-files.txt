@@ -1,0 +1,5 @@
+# Files whose changes wait for the owner's approval before they can merge (see AGENTS.md, "Owner approval").
+# These are the checks themselves: a pull request that weakens them would otherwise pass them. Everything else is
+# guarded by these checks. One glob per line, matched against the repository path; `*` also matches `/`.
+.github/*
+tools/*

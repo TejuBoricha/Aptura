@@ -34,4 +34,23 @@ python -m unittest discover -s tools/agents
 - Run `.\tools\gate.ps1` before every push.
 - Prove failure paths as well as happy paths on checks, invariants, and error handling (`"Prove it fails when it should"`).
 - Security, privacy invariants, and Room migrations are gated by automated checks (`MergedManifestInvariantsTest`, `DependencyInvariantsTest`, `PlatformInvariantsTest`, `verifyReleaseApk`, `verifyReleaseBundle`, `ApturaDatabaseSchemaValidationTest`, `check_no_secret_files.py`); run a second-model review only if explicitly requested by the owner.
-- Once `verify` and `connected` pass on the current head, rebase-merge with `--match-head-commit` and delete the branch.
+- Once `verify`, `connected` and `owner-approval` pass on the current head, rebase-merge with `--match-head-commit` and delete the branch.
+
+## 5. Owner approval for changes to the checks
+
+Agents merge on green checks, so a PR that changes the checks themselves needs one more pair of eyes. It is the only
+place where the owner has to act on a PR.
+
+- **Which PRs:** those that change a path in `tools/agents/owner-approval-files.txt` (`.github/` and `tools/`).
+- **What happens:** `.github/workflows/owner-approval.yml` runs `tools/agents/owner_approval.py` from `main`, never
+  from the PR. For such a PR the job `wait-for-owner` pauses in the `owner-approval` environment and the required
+  `owner-approval` check stays pending. For every other PR the check passes in a few seconds.
+- **What the owner does:** open the PR, press **Review deployments** on the waiting check, tick `owner-approval` and
+  approve. The GitHub phone app offers the same. A later push to the PR asks again.
+- **What an agent does:** say once which PR waits and why, then wait. Never approve it, and never change the
+  environment or the ruleset.
+- **Setup, once, in the repository settings:** Environments, `owner-approval`, required reviewers: the owner, with
+  "Prevent self-review" off (every agent opens PRs from the owner's account, so with it on nobody could approve). In
+  the ruleset of `main`, `owner-approval` is a required status check.
+- **What it does not do:** it guards against mistakes, not against someone signed in as the owner. If the changed
+  files cannot be read, it asks for approval instead of passing.
