@@ -114,6 +114,9 @@ if ($python) {
     Run-Step "Release smoke script tests (tools/smoke)" {
         & $python -m unittest discover -s tools/smoke
     }
+    Run-Step "Speed check tests (tools/performance)" {
+        & $python -m unittest discover -s tools/performance
+    }
     Run-Step "FFmpeg LGPL guard tests (tools/ffmpeg)" {
         & $python -m unittest discover -s tools/ffmpeg
     }

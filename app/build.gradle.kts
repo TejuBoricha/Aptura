@@ -21,6 +21,7 @@ plugins {
   alias(libs.plugins.ksp)
   alias(libs.plugins.kover)
   alias(libs.plugins.detekt)
+  alias(libs.plugins.androidx.baselineprofile)
 }
 
 /** Short git hash of HEAD, or "unknown" when git (or a repository) is not available, e.g. building from a source archive. */
@@ -760,6 +761,13 @@ tasks.matching { it.name == "assembleRelease" }.configureEach { finalizedBy(veri
 tasks.matching { it.name == "bundleRelease" }.configureEach { finalizedBy(verifyReleaseBundle) }
 
 // Room writes each schema version here (committed) so migrations can be verified against real history.
+baselineProfile {
+  // One committed file for every build. A build never generates it: that needs a device.
+  mergeIntoMain = true
+  saveInSrc = true
+  automaticGenerationDuringBuild = false
+}
+
 ksp {
   arg("room.schemaLocation", "$projectDir/schemas")
 }
@@ -884,6 +892,9 @@ dependencies {
   testImplementation(libs.androidx.work.testing) // in-memory WorkManager database for the cold-start scan test
   testImplementation(libs.androidx.room.testing) // MigrationTestHelper schema validation (QA-06)
   testImplementation(libs.androidx.compose.ui.test.junit4)
+
+  // Which device recorded the profile does not matter to the app; :macrobenchmark makes it (docs/TESTING.md, "Speed").
+  baselineProfile(project(":macrobenchmark"))
 
   // Baseline Profile installer
   implementation(libs.androidx.profileinstaller)

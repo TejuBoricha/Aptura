@@ -175,6 +175,48 @@ jobs:
           path: release-smoke-logcat.txt
           if-no-files-found: ignore
 
+  # Start, scrolling and opening the player, measured on the release code (launch audit IMP-08). A hosted emulator is
+  # noisy, so a slower night is a warning on the run; a run that measured nothing is a failure. Limits for a real phone
+  # are checked before a release (docs/TESTING.md, "Speed").
+  speed:
+    name: Speed (API 35 phone)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Measure
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          disk-size: 4096M
+          disable-animations: false
+          emulator-options: -no-window -no-snapshot -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: ./gradlew :macrobenchmark:connectedBenchmarkReleaseAndroidTest -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.enabledRules=Macrobenchmark -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.suppressErrors=EMULATOR --stacktrace
+
+      - name: Compare with the last recorded run
+        run: |
+          code=0
+          python3 tools/performance/check_speed.py macrobenchmark/build/outputs/connected_android_test_additional_output --kind emulator || code=$?
+          if [ "$code" -eq 1 ]; then echo "::warning title=Slower than recorded::See the numbers in this step's log."; exit 0; fi
+          exit "$code"
+
   dependency-advisories:
     # A library that arrives through another one (Guava, through Media3, which is held at 1.5.x) never gets a Dependabot
     # update, and an advisory can be published against a version that was clean yesterday. So the libraries that really

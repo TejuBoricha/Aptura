@@ -1,0 +1,8 @@
+{
+  "phone": {
+    "coldStart/timeToInitialDisplayMs/median": 1000,
+    "scrollLibrary/frameDurationCpuMs/P90": 16.6,
+    "openPlayer/frameDurationCpuMs/P90": 16.6
+  },
+  "emulator": {}
+}
