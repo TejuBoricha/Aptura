@@ -1531,6 +1531,7 @@ fun PlayerScreen(
                         // On a phone the title is the primary orientation cue, so the secondary actions move into an
                         // overflow menu instead of squeezing it down to "lo…" (audit P1-10).
                         val compactTopBar = screenWidth < TOP_BAR_INLINE_MIN_WIDTH
+                        val showCaptions = playerCaptionsFit(screenWidth, LocalDensity.current.fontScale, TOP_BAR_INLINE_MIN_WIDTH)
                         var overflowOpen by remember { mutableStateOf(false) }
                         LaunchedEffect(overflowOpen) {
                             onPauseAutoHide(overflowOpen)
@@ -1538,12 +1539,12 @@ fun PlayerScreen(
 
                         if (!compactTopBar) {
                             if (orientationSupported) {
-                                TopBarIconButton(Icons.Filled.ScreenRotation, "Screen orientation", orientationTint, onOrientationClick)
+                                CaptionedIconButton(Icons.Filled.ScreenRotation, "Screen orientation", "Rotate", showCaptions, orientationTint, onOrientationClick)
                             }
                             if (pipSupported) {
-                                TopBarIconButton(Icons.Filled.PictureInPictureAlt, "Picture in picture", ApturaColors.TextHighEmphasis, onEnterPip)
+                                CaptionedIconButton(Icons.Filled.PictureInPictureAlt, "Picture in picture", "Pop-up", showCaptions, ApturaColors.TextHighEmphasis, onEnterPip)
                             }
-                            TopBarIconButton(Icons.Filled.AspectRatio, "Aspect ratio", aspectTint, onResizeModeToggle)
+                            CaptionedIconButton(Icons.Filled.AspectRatio, "Aspect ratio", "Aspect", showCaptions, aspectTint, onResizeModeToggle)
 
                             TopBarSpeedChip(uiState.playbackSpeed) { onSpeedSheetVisible(true) }
                         }
@@ -1919,95 +1920,77 @@ fun PlayerScreen(
                             )
                         }
 
-                        // Bottom Actions Row (Lock, Subs, Audio, Repeat)
+                        // Bottom Actions Row (Lock, Subs, Audio, Play mode, Tools)
+                        val showCaptions = playerCaptionsFit(screenWidth, LocalDensity.current.fontScale, BOTTOM_CAPTIONS_MIN_WIDTH)
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            IconButton(
-                                onClick = onLockToggle,
-                                modifier = Modifier.size(48.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.LockOpen,
-                                    contentDescription = "Lock controls",
-                                    tint = ApturaColors.TextMediumEmphasis
+                            CaptionedIconButton(
+                                icon = Icons.Filled.LockOpen,
+                                description = "Lock controls",
+                                caption = "Lock",
+                                showCaption = showCaptions,
+                                tint = ApturaColors.TextMediumEmphasis,
+                                onClick = onLockToggle
+                            )
+
+                            Row(horizontalArrangement = Arrangement.spacedBy(if (showCaptions) 2.dp else 8.dp)) {
+                                CaptionedIconButton(
+                                    icon = Icons.Filled.Subtitles,
+                                    description = "Subtitles",
+                                    caption = "Subtitles",
+                                    showCaption = showCaptions,
+                                    tint = if (uiState.selectedSubtitleTrackIndex != null) ApturaColors.AccentPrimary else ApturaColors.TextMediumEmphasis,
+                                    onClick = { onSubtitleSheetVisible(true) }
                                 )
-                            }
 
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                IconButton(
-                                    onClick = { onSubtitleSheetVisible(true) },
-                                    modifier = Modifier.size(48.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.Subtitles,
-                                        contentDescription = "Subtitles",
-                                        tint = if (uiState.selectedSubtitleTrackIndex != null)
-                                            ApturaColors.AccentPrimary
-                                        else
-                                            ApturaColors.TextMediumEmphasis
-                                    )
-                                }
+                                CaptionedIconButton(
+                                    icon = Icons.Filled.Audiotrack,
+                                    description = "Audio track",
+                                    caption = "Audio",
+                                    showCaption = showCaptions,
+                                    tint = ApturaColors.TextMediumEmphasis,
+                                    onClick = { onAudioSheetVisible(true) }
+                                )
 
-                                IconButton(
-                                    onClick = { onAudioSheetVisible(true) },
-                                    modifier = Modifier.size(48.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.Audiotrack,
-                                        contentDescription = "Audio track",
-                                        tint = ApturaColors.TextMediumEmphasis
-                                    )
-                                }
+                                CaptionedIconButton(
+                                    icon = when (uiState.playMode) {
+                                        PlayMode.REPEAT_ONE -> Icons.Filled.RepeatOne
+                                        PlayMode.REPEAT_ALL -> Icons.Filled.Repeat
+                                        PlayMode.SHUFFLE -> Icons.Filled.Shuffle
+                                        PlayMode.NORMAL -> Icons.AutoMirrored.Filled.ArrowForward // not the Play triangle beside it
+                                    },
+                                    description = "Play mode: " + when (uiState.playMode) {
+                                        PlayMode.NORMAL -> "play in order"
+                                        PlayMode.REPEAT_ONE -> "repeat this video"
+                                        PlayMode.REPEAT_ALL -> "repeat all"
+                                        PlayMode.SHUFFLE -> "shuffle"
+                                    },
+                                    caption = playModeCaption(uiState.playMode),
+                                    showCaption = showCaptions,
+                                    tint = if (uiState.playMode != PlayMode.NORMAL) ApturaColors.AccentPrimary else ApturaColors.TextLowEmphasis,
+                                    onClick = onPlayModeToggle
+                                )
 
-                                IconButton(
-                                    onClick = onPlayModeToggle,
-                                    modifier = Modifier.size(48.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = when (uiState.playMode) {
-                                            PlayMode.REPEAT_ONE -> Icons.Filled.RepeatOne
-                                            PlayMode.REPEAT_ALL -> Icons.Filled.Repeat
-                                            PlayMode.SHUFFLE -> Icons.Filled.Shuffle
-                                            PlayMode.NORMAL -> Icons.AutoMirrored.Filled.ArrowForward // not the Play triangle beside it
-                                        },
-                                        contentDescription = "Play mode: " + when (uiState.playMode) {
-                                            PlayMode.NORMAL -> "play in order"
-                                            PlayMode.REPEAT_ONE -> "repeat this video"
-                                            PlayMode.REPEAT_ALL -> "repeat all"
-                                            PlayMode.SHUFFLE -> "shuffle"
-                                        },
-                                        tint = if (uiState.playMode != PlayMode.NORMAL)
-                                            ApturaColors.AccentPrimary
-                                        else
-                                            ApturaColors.TextLowEmphasis
-                                    )
-                                }
-
-                                IconButton(
-                                    onClick = { onAdvancedSheetVisible(true) },
-                                    modifier = Modifier.size(48.dp)
-                                ) {
-                                    val isToolsActive = uiState.subtitleDelayMs != 0L ||
-                                        uiState.audioDelayMs != 0L ||
-                                        uiState.sleepTimerEndsAtElapsedRealtime != null ||
-                                        uiState.sleepTimerExpired ||
-                                        uiState.sleepAtEndOfVideo ||
-                                        uiState.abRepeat.pointA != null ||
-                                        uiState.pictureAdjustment != org.aptura.player.domain.model.PictureAdjustmentState() ||
-                                        uiState.isAudioOnly ||
-                                        uiState.isStatsOverlayVisible
-                                    Icon(
-                                        imageVector = Icons.Filled.Tune,
-                                        contentDescription = "Playback tools",
-                                        tint = if (isToolsActive)
-                                            ApturaColors.AccentPrimary
-                                        else
-                                            ApturaColors.TextMediumEmphasis
-                                    )
-                                }
+                                val isToolsActive = uiState.subtitleDelayMs != 0L ||
+                                    uiState.audioDelayMs != 0L ||
+                                    uiState.sleepTimerEndsAtElapsedRealtime != null ||
+                                    uiState.sleepTimerExpired ||
+                                    uiState.sleepAtEndOfVideo ||
+                                    uiState.abRepeat.pointA != null ||
+                                    uiState.pictureAdjustment != org.aptura.player.domain.model.PictureAdjustmentState() ||
+                                    uiState.isAudioOnly ||
+                                    uiState.isStatsOverlayVisible
+                                CaptionedIconButton(
+                                    icon = Icons.Filled.Tune,
+                                    description = "Playback tools",
+                                    caption = "Tools",
+                                    showCaption = showCaptions,
+                                    tint = if (isToolsActive) ApturaColors.AccentPrimary else ApturaColors.TextMediumEmphasis,
+                                    onClick = { onAdvancedSheetVisible(true) }
+                                )
                             }
                         }
                     }
@@ -2176,6 +2159,9 @@ private val AUDIO_PANEL_CLUSTER_CLEARANCE = 44.dp
 
 /** Below this much height the panel is one row instead of a column; the column itself needs about 230 dp. */
 private val AUDIO_PANEL_COLUMN_HEIGHT = 250.dp
+
+/** Room for five captioned buttons at the normal text size; a 360 dp phone is the narrowest common one. */
+private val BOTTOM_CAPTIONS_MIN_WIDTH = 360.dp
 
 /** A top-bar action with the full 48 dp touch target. */
 @Composable
