@@ -132,6 +132,8 @@ Download the APK suited for your device architecture, or grab the universal APK:
 
 ---
 
+Before a release, also measure the speed on a phone and record it: [`TESTING.md`, "Speed"](TESTING.md#6-speed).
+
 ## 6. Rolling out, and stopping a bad release
 
 Aptura has no crash SDK (DEC-012), so Google Play's own crash and freeze reports (Android vitals) and tester mail are the only signals. Nothing is watched automatically: a rollout goes on only after a person has looked.

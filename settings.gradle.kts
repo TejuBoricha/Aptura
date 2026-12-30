@@ -31,3 +31,4 @@ plugins {
 
 rootProject.name = "Aptura"
 include(":app")
+include(":macrobenchmark")

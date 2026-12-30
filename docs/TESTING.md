@@ -98,6 +98,24 @@ Unconditional Robolectric native-graphics pixel and layout regression tests (`ui
 
 See [BUILDING.md](BUILDING.md#design-gallery) for commands and limits.
 
+### 6. Speed
+
+`:macrobenchmark` drives the release code from outside: cold start, scrolling a library of 120 clips, and opening the player. It needs Android 13 or newer, and it adds its clips to `Movies/Speed` once.
+
+```bash
+# Measure on the connected phone. On an emulator add -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.suppressErrors=EMULATOR
+./gradlew :macrobenchmark:connectedBenchmarkReleaseAndroidTest -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.enabledRules=Macrobenchmark
+python3 tools/performance/check_speed.py macrobenchmark/build/outputs/connected_android_test_additional_output --kind phone
+
+# Record the baseline profile again after the start, the library or the player changed a lot
+./gradlew :app:generateBaselineProfile
+```
+
+- `tools/performance/budgets.json` holds the limits for a mid-range phone: a cold start under 1 second, and 90% of frames within 16.6 ms.
+- `check_speed.py` fails over a limit, and when a number is more than 10% slower than the last recorded run. Before a release, run it on a phone and add `--record <version>`; commit `recorded.json`.
+- The nightly run does this on an emulator. Its numbers are kept apart, and a slower night is a warning, because a hosted emulator is noisy.
+- The benchmark build is signed with the debug key, so it replaces nothing on a phone that has Aptura from Google Play: Android refuses it. Use a phone without the store version.
+
 ## Invariants
 
 Some properties are too important to leave to a code review:
