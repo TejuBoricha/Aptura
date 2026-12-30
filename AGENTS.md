@@ -64,21 +64,18 @@ Details and examples live in [`docs/AGENT_WORKFLOW.md`](docs/AGENT_WORKFLOW.md).
   human commit ends with `Human-authored: yes` instead. CI rejects commits with neither.
 - Keep branches current by rebasing on `origin/main` and using `git push --force-with-lease` on your own branch only.
 - Fill in the PR template, explicitly listing what was **not** verified on physical hardware.
-- **Agents merge without asking the owner** (standing instruction) when the `verify`, `connected` and `owner-approval` CI checks are green on the PR's head commit, the branch is up to date with `main`, `.\tools\gate.ps1` passed locally, and no hold was requested.
+- **Agents merge without asking the owner** (standing instruction) when `verify` and `connected` CI checks are green on the PR's head commit, the branch is up to date with `main`, `.\tools\gate.ps1` passed locally, and no hold was requested.
 
   Merge with **rebase** and pass `--match-head-commit` so an intervening push cannot merge unchecked code.
-- **Changes to the checks wait for the owner.** A PR that changes `.github/`, `tools/` or
-  `app/src/test/java/org/aptura/player/core/invariants/` (the list is `tools/agents/owner-approval-files.txt`) would
-  pass the checks it has just changed, so its `owner-approval` check stays pending until the owner approves it on
-  GitHub. Tell the owner once, with the link, and wait. An agent never approves it, and never changes the
-  `owner-approval` environment or the ruleset of `main`. Every push asks again, and so does an edit of the PR's title
-  or description, so finish those first.
 
 ## Verification & invariants
 
-- Every change passes `.\tools\gate.ps1`, CI (`verify` + `connected` + `owner-approval`), and `.agents/rules/qa-and-code-review.md`.
+- Every change passes `.\tools\gate.ps1`, CI (`verify` + `connected`), and `.agents/rules/qa-and-code-review.md`.
 - Security, privacy invariants, and Room migrations are enforced by automated deterministic checks (`MergedManifestInvariantsTest`, `DependencyInvariantsTest`, `PlatformInvariantsTest`, `verifyReleaseApk`, `verifyReleaseBundle`, `ApturaDatabaseSchemaValidationTest`, `check_no_secret_files.py`, `pr_checks.py`) rather than mandatory cross-model review loops (obtain a second review only if the owner explicitly requests one).
 - A check or test never overrides a failing assertion. A defect that escaped gets a regression test in the fix.
+- **Never weaken a check, test or workflow to get green.** Agents merge changes to the checks on the same green
+  checks as everything else (accepted risk, DEC-030), so a PR that changes `.github/`, `tools/` or a test's assertion
+  says in its description what it changes and why.
 - **Prove it fails when it should.** For any check, gate, script or error handling, test the failure path as well as the
   happy path so checks fail loudly instead of passing silently.
 
