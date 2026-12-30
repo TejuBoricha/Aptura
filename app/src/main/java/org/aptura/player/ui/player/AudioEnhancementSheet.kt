@@ -1,5 +1,7 @@
 package org.aptura.player.ui.player
 
+import androidx.annotation.StringRes
+import androidx.compose.ui.res.stringResource
 import kotlin.math.roundToInt
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.Offset
@@ -87,6 +89,8 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import org.aptura.player.R
+import org.aptura.player.core.platform.AppText
 import org.aptura.player.ui.components.ApturaTextButton
 import org.aptura.player.ui.components.ApturaTone
 import org.aptura.player.ui.components.bottomSheetScrollInterceptor
@@ -144,8 +148,8 @@ fun AudioEnhancementSheet(
         ) {
             PlayerSheetHeader(
                 icon = Icons.AutoMirrored.Filled.VolumeUp,
-                title = "Audio",
-                subtitle = if (audioEnhancement.enabled) "Sound effects on" else "Original sound",
+                title = stringResource(R.string.common_audio),
+                subtitle = if (audioEnhancement.enabled) stringResource(R.string.player_sound_effects_on) else stringResource(R.string.player_original_sound),
                 subtitleIsActive = audioEnhancement.enabled,
                 onClose = onDismissRequest
             )
@@ -154,9 +158,9 @@ fun AudioEnhancementSheet(
 
             PlayerSheetTabs(
                 tabs = listOf(
-                    "Tracks" to Icons.Default.Sync,
-                    "Equalizer" to Icons.Default.GraphicEq,
-                    "Effects" to Icons.Default.SurroundSound
+                    stringResource(R.string.player_tracks) to Icons.Default.Sync,
+                    stringResource(R.string.player_equalizer) to Icons.Default.GraphicEq,
+                    stringResource(R.string.player_effects) to Icons.Default.SurroundSound
                 ),
                 selectedIndex = selectedTab,
                 onSelect = { selectedTab = it }
@@ -218,9 +222,9 @@ private fun AudioTracksAndSyncTab(
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(22.dp)
     ) {
-        SheetSection("Audio track") {
+        SheetSection(stringResource(R.string.player_audio_track)) {
             if (audioTracks.isEmpty()) {
-                SheetRowText("Default track", "This video has one audio track.")
+                SheetRowText(stringResource(R.string.player_default_track), stringResource(R.string.player_this_video_has_one_audio_track))
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     audioTracks.forEach { track ->
@@ -228,8 +232,8 @@ private fun AudioTracksAndSyncTab(
                             title = formatTrackLabel(track),
                             subtitle = when {
                                 // Listed, so the person can see the video has it, but it would leave the video silent.
-                                !track.isSupported -> "Not supported on this device"
-                                track.isExternal -> "Added file"
+                                !track.isSupported -> stringResource(R.string.player_not_supported_on_this_device)
+                                track.isExternal -> stringResource(R.string.player_added_file)
                                 else -> null
                             },
                             selected = if (selectedAudioTrackIndex != null) track.index == selectedAudioTrackIndex else track.isSelected,
@@ -245,10 +249,10 @@ private fun AudioTracksAndSyncTab(
         // so the fix for them is "Earlier". The old one-tap "Buds (+150ms)" preset made them worse, so device presets
         // are gone: the words now say which way to move.
         SheetSection(
-            "Audio sync",
+            stringResource(R.string.player_audio_sync),
             trailing = {
                 Text(
-                    text = if (audioDelayOverridden) "Set for this video" else "Using the default",
+                    text = if (audioDelayOverridden) stringResource(R.string.player_set_for_this_video) else stringResource(R.string.player_using_the_default),
                     style = ApturaTypography.bodySmall,
                     color = ApturaColors.TextLowEmphasis,
                     modifier = Modifier.padding(end = 4.dp)
@@ -260,14 +264,14 @@ private fun AudioTracksAndSyncTab(
                 onOffsetChange = onAudioDelayChanged,
                 rangeMs = AUDIO_SYNC_RANGE_MS,
                 stepMs = delayStepMs.coerceAtLeast(10L),
-                earlierLabel = "Sound earlier",
-                laterLabel = "Sound later",
-                label = "Audio sync",
+                earlierLabel = stringResource(R.string.player_sound_earlier),
+                laterLabel = stringResource(R.string.player_sound_later),
+                label = stringResource(R.string.player_audio_sync),
                 describe = { ms ->
                     when {
-                        ms == 0L -> "Sound and picture are in sync"
-                        ms > 0L -> "Sound plays ${formatOffset(ms).drop(1)} after the picture"
-                        else -> "Sound plays ${formatOffset(ms).drop(1)} before the picture"
+                        ms == 0L -> AppText.get(R.string.common_sound_and_picture_are_in_sync)
+                        ms > 0L -> AppText.get(R.string.player_sound_plays_after_the_picture, formatOffset(ms).drop(1))
+                        else -> AppText.get(R.string.player_sound_plays_before_the_picture, formatOffset(ms).drop(1))
                     }
                 }
             )
@@ -278,12 +282,12 @@ private fun AudioTracksAndSyncTab(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     ApturaTextButton(
-                        text = "Use default",
+                        text = stringResource(R.string.player_use_default),
                         onClick = onResetAudioDelayToDefault,
                         tone = ApturaTone.Neutral
                     )
                     ApturaTextButton(
-                        text = "Apply to all videos",
+                        text = stringResource(R.string.player_apply_to_all_videos),
                         onClick = onApplyAudioDelayToAll,
                         tone = ApturaTone.Accent
                     )
@@ -301,20 +305,20 @@ private fun AudioTracksAndSyncTab(
                         .padding(start = 14.dp, top = 6.dp, bottom = 6.dp, end = 4.dp)
                 ) {
                     Text(
-                        text = "Bluetooth is connected, and wireless sound often runs late. A good place to start:",
+                        text = stringResource(R.string.player_bluetooth_is_connected_and_wireless_sound),
                         style = ApturaTypography.bodySmall,
                         color = ApturaColors.TextMediumEmphasis,
                         modifier = Modifier.weight(1f)
                     )
                     ApturaTextButton(
-                        text = "Try ${formatOffset(-BLUETOOTH_SUGGESTED_OFFSET_MS)}",
+                        text = stringResource(R.string.player_try, formatOffset(-BLUETOOTH_SUGGESTED_OFFSET_MS)),
                         onClick = { onAudioDelayChanged(-BLUETOOTH_SUGGESTED_OFFSET_MS) },
                         tone = ApturaTone.Accent
                     )
                 }
             } else {
                 Text(
-                    text = "Hearing voices after lips move, for example on Bluetooth headphones? Move toward Sound earlier.",
+                    text = stringResource(R.string.player_hearing_voices_after_lips_move_for),
                     style = ApturaTypography.bodySmall,
                     color = ApturaColors.TextLowEmphasis
                 )
@@ -371,10 +375,10 @@ private fun EqualizerTab(
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(22.dp)
     ) {
-        SheetSection("Tone") {
+        SheetSection(stringResource(R.string.player_tone)) {
             SheetSwitchRow(
-                title = "Equalizer",
-                subtitle = if (audioEnhancement.enabled) "Shaping the sound with the bands below" else "Off: equalizer and sound effects bypassed",
+                title = stringResource(R.string.player_equalizer),
+                subtitle = if (audioEnhancement.enabled) stringResource(R.string.player_shaping_the_sound_with_the_bands) else stringResource(R.string.player_off_equalizer_and_sound_effects_bypassed),
                 checked = audioEnhancement.enabled,
                 onCheckedChange = onEqualizerEnabledChanged
             )
@@ -386,7 +390,7 @@ private fun EqualizerTab(
             ) {
                 EqualizerPreset.entries.filter { it != EqualizerPreset.CUSTOM || audioEnhancement.preset == it }.forEach { preset ->
                     SheetChip(
-                        label = preset.displayName,
+                        label = stringResource(preset.nameRes()),
                         selected = audioEnhancement.enabled && audioEnhancement.preset == preset,
                         onClick = {
                             if (!audioEnhancement.enabled) onEqualizerEnabledChanged(true)
@@ -397,9 +401,9 @@ private fun EqualizerTab(
             }
         }
 
-        SheetSection("Bands") {
+        SheetSection(stringResource(R.string.player_bands)) {
             if (audioEnhancement.bands.isEmpty()) {
-                SheetRowText("Not available", "This device doesn't offer an equalizer to apps.")
+                SheetRowText(stringResource(R.string.player_not_available), stringResource(R.string.player_this_device_doesnt_offer_an_equalizer))
             } else {
                 val bandsModifier = if (audioEnhancement.bands.size > 5) {
                     Modifier
@@ -484,7 +488,7 @@ private fun VerticalMixerFader(
                 .weight(1f)
                 .width(48.dp)
                 .semantics {
-                    contentDescription = "$freqLabel band"
+                    contentDescription = AppText.get(R.string.player_band, freqLabel)
                     stateDescription = dBText
                     progressBarRangeInfo = ProgressBarRangeInfo(band.levelMilliBels.toFloat(), minLevel..maxLevel)
                     if (enabled) {
@@ -561,32 +565,32 @@ private fun SoundEffectsTab(
     ) {
         // One slider per effect. When the master bypass switch on the Equalizer tab was turned off, expose a
         // direct re-enable toggle here too and label saved non-zero sliders honestly as bypassed (audit SHT-11).
-        SheetSection("Effects") {
+        SheetSection(stringResource(R.string.player_effects)) {
             if (!audioEnhancement.enabled) {
                 SheetSwitchRow(
-                    title = "Sound processing",
-                    subtitle = "Bypassed — turn on or move any slider below",
+                    title = stringResource(R.string.player_sound_processing),
+                    subtitle = stringResource(R.string.player_bypassed_turn_on_or_move_any),
                     checked = false,
                     onCheckedChange = onEqualizerEnabledChanged
                 )
             }
             SoundEffectRow(
-                title = "Bass boost",
-                subtitle = "More low end, best on headphones",
+                title = stringResource(R.string.player_bass_boost),
+                subtitle = stringResource(R.string.player_more_low_end_best_on_headphones),
                 valuePercent = audioEnhancement.bassBoostPercent,
                 enabled = audioEnhancement.enabled,
                 onValueChanged = onBassBoostChanged
             )
             SoundEffectRow(
-                title = "Surround",
-                subtitle = "Widens stereo so it feels less inside your head",
+                title = stringResource(R.string.player_surround),
+                subtitle = stringResource(R.string.player_widens_stereo_so_it_feels_less),
                 valuePercent = audioEnhancement.virtualizerPercent,
                 enabled = audioEnhancement.enabled,
                 onValueChanged = onVirtualizerChanged
             )
             SoundEffectRow(
-                title = "Dialogue boost",
-                subtitle = "Lifts quiet voices and compresses loud peaks for night listening",
+                title = stringResource(R.string.player_dialogue_boost),
+                subtitle = stringResource(R.string.player_lifts_quiet_voices_and_compresses_loud),
                 valuePercent = audioEnhancement.loudnessBoostPercent,
                 enabled = audioEnhancement.enabled,
                 onValueChanged = onLoudnessBoostChanged
@@ -604,9 +608,9 @@ private fun SoundEffectRow(
     onValueChanged: (Int) -> Unit
 ) {
     val label = when {
-        valuePercent <= 0 -> "Off"
+        valuePercent <= 0 -> stringResource(R.string.common_off)
         enabled -> "$valuePercent%"
-        else -> "Bypassed ($valuePercent%)"
+        else -> stringResource(R.string.player_bypassed, valuePercent)
     }
     SheetSliderRow(
         title = title,
@@ -624,7 +628,19 @@ private fun SoundEffectRow(
 private fun formatTrackLabel(track: TrackInfo): String {
     val raw = track.label.trim()
     if (raw.isBlank() || raw.equals("und", ignoreCase = true) || raw.equals("null", ignoreCase = true)) {
-        return "Track ${track.index + 1}"
+        return AppText.get(R.string.player_track, track.index + 1)
     }
     return raw
+}
+
+@StringRes
+private fun EqualizerPreset.nameRes(): Int = when (this) {
+    EqualizerPreset.FLAT -> R.string.player_preset_flat
+    EqualizerPreset.BASS_BOOST -> R.string.player_preset_bass_boost
+    EqualizerPreset.VOCAL_BOOST -> R.string.player_preset_vocal_boost
+    EqualizerPreset.ROCK -> R.string.player_preset_rock
+    EqualizerPreset.POP -> R.string.player_preset_pop
+    EqualizerPreset.CLASSICAL -> R.string.player_preset_classical
+    EqualizerPreset.JAZZ -> R.string.player_preset_jazz
+    EqualizerPreset.CUSTOM -> R.string.player_preset_custom
 }

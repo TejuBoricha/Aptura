@@ -6,6 +6,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import java.io.File
 
 /**
@@ -14,6 +17,8 @@ import java.io.File
  * gets a misleading-metadata rejection and bad reviews. These tests check the numbers and names the listing states
  * against the code, and keep out the claims that are not verified.
  */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class StoreListingClaimsTest {
 
     private fun metadata(name: String): String {

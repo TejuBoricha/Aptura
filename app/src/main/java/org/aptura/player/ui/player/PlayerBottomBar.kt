@@ -46,12 +46,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import org.aptura.player.R
 import org.aptura.player.domain.model.PictureAdjustmentState
 import org.aptura.player.domain.model.PlayMode
 import org.aptura.player.theme.ApturaColors
@@ -169,7 +171,7 @@ private fun ChapterRow(uiState: PlayerUiState, onEvent: (PlayerEvent) -> Unit) {
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = activeChapter?.title ?: "Chapters",
+                        text = activeChapter?.title ?: stringResource(R.string.player_chapters),
                         style = ApturaTypography.labelSmall,
                         color = ApturaColors.TextHighEmphasis,
                         fontWeight = FontWeight.Medium,
@@ -180,7 +182,7 @@ private fun ChapterRow(uiState: PlayerUiState, onEvent: (PlayerEvent) -> Unit) {
                     Spacer(modifier = Modifier.width(4.dp))
                     Icon(
                         imageVector = Icons.Filled.ChevronRight,
-                        contentDescription = "Open chapters",
+                        contentDescription = stringResource(R.string.player_open_chapters),
                         tint = ApturaColors.TextMediumEmphasis,
                         modifier = Modifier.size(14.dp)
                     )
@@ -196,7 +198,7 @@ private fun ChapterRow(uiState: PlayerUiState, onEvent: (PlayerEvent) -> Unit) {
                 ) {
                     Icon(
                         imageVector = Icons.Filled.SkipPrevious,
-                        contentDescription = "Previous chapter",
+                        contentDescription = stringResource(R.string.player_previous_chapter),
                         tint = ApturaColors.TextMediumEmphasis,
                         modifier = Modifier.size(22.dp)
                     )
@@ -209,7 +211,7 @@ private fun ChapterRow(uiState: PlayerUiState, onEvent: (PlayerEvent) -> Unit) {
                 ) {
                     Icon(
                         imageVector = Icons.Filled.SkipNext,
-                        contentDescription = "Next chapter",
+                        contentDescription = stringResource(R.string.player_next_chapter),
                         tint = ApturaColors.TextMediumEmphasis,
                         modifier = Modifier.size(22.dp)
                     )
@@ -230,8 +232,8 @@ private fun PlayerActionsRow(uiState: PlayerUiState, screenWidth: Dp, onEvent: (
     ) {
         CaptionedIconButton(
             icon = Icons.Filled.LockOpen,
-            description = "Lock controls",
-            caption = "Lock",
+            description = stringResource(R.string.player_lock_controls),
+            caption = stringResource(R.string.player_lock),
             showCaption = showCaptions,
             tint = ApturaColors.TextMediumEmphasis,
             onClick = { onEvent(PlayerEvent.ToggleLock) }
@@ -240,8 +242,8 @@ private fun PlayerActionsRow(uiState: PlayerUiState, screenWidth: Dp, onEvent: (
         Row(horizontalArrangement = Arrangement.spacedBy(if (showCaptions) 2.dp else 8.dp)) {
             CaptionedIconButton(
                 icon = Icons.Filled.Subtitles,
-                description = "Subtitles",
-                caption = "Subtitles",
+                description = stringResource(R.string.common_subtitles),
+                caption = stringResource(R.string.common_subtitles),
                 showCaption = showCaptions,
                 tint = if (uiState.selectedSubtitleTrackIndex != null) ApturaColors.AccentPrimary else ApturaColors.TextMediumEmphasis,
                 onClick = { onEvent(PlayerEvent.ShowSheet(PlayerSheet.Subtitle)) }
@@ -249,8 +251,8 @@ private fun PlayerActionsRow(uiState: PlayerUiState, screenWidth: Dp, onEvent: (
 
             CaptionedIconButton(
                 icon = Icons.Filled.Audiotrack,
-                description = "Audio track",
-                caption = "Audio",
+                description = stringResource(R.string.player_audio_track),
+                caption = stringResource(R.string.common_audio),
                 showCaption = showCaptions,
                 tint = ApturaColors.TextMediumEmphasis,
                 onClick = { onEvent(PlayerEvent.ShowSheet(PlayerSheet.Audio)) }
@@ -263,12 +265,12 @@ private fun PlayerActionsRow(uiState: PlayerUiState, screenWidth: Dp, onEvent: (
                     PlayMode.SHUFFLE -> Icons.Filled.Shuffle
                     PlayMode.NORMAL -> Icons.AutoMirrored.Filled.ArrowForward // not the Play triangle beside it
                 },
-                description = "Play mode: " + when (uiState.playMode) {
-                    PlayMode.NORMAL -> "play in order"
-                    PlayMode.REPEAT_ONE -> "repeat this video"
-                    PlayMode.REPEAT_ALL -> "repeat all"
-                    PlayMode.SHUFFLE -> "shuffle"
-                },
+                description = stringResource(R.string.player_play_mode, when (uiState.playMode) {
+                    PlayMode.NORMAL -> stringResource(R.string.player_play_in_order)
+                    PlayMode.REPEAT_ONE -> stringResource(R.string.player_repeat_this_video)
+                    PlayMode.REPEAT_ALL -> stringResource(R.string.player_repeat_all_2)
+                    PlayMode.SHUFFLE -> stringResource(R.string.player_mode_shuffle)
+                }),
                 caption = playModeCaption(uiState.playMode),
                 showCaption = showCaptions,
                 tint = if (uiState.playMode != PlayMode.NORMAL) ApturaColors.AccentPrimary else ApturaColors.TextLowEmphasis,
@@ -286,8 +288,8 @@ private fun PlayerActionsRow(uiState: PlayerUiState, screenWidth: Dp, onEvent: (
                 uiState.isStatsOverlayVisible
             CaptionedIconButton(
                 icon = Icons.Filled.Tune,
-                description = "Playback tools",
-                caption = "Tools",
+                description = stringResource(R.string.player_playback_tools),
+                caption = stringResource(R.string.common_tools),
                 showCaption = showCaptions,
                 tint = if (isToolsActive) ApturaColors.AccentPrimary else ApturaColors.TextMediumEmphasis,
                 onClick = { onEvent(PlayerEvent.ShowSheet(PlayerSheet.Advanced)) }

@@ -16,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FolderOff
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.WarningAmber
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -24,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import org.aptura.player.R
 import org.aptura.player.core.media.MediaPlayability
 import org.aptura.player.theme.ApturaColors
 import org.aptura.player.theme.ApturaTypography
@@ -80,12 +82,12 @@ internal fun PlayabilityNotice(
 ) {
     val (title, message) = when (playability) {
         is MediaPlayability.VideoUnsupported ->
-            "May not play here" to
-                "This device has no ${playability.codecLabel} video decoder. Aptura uses your device's built-in video decoders only."
+            stringResource(R.string.library_may_not_play_here) to
+                stringResource(R.string.library_this_device_has_no_video_decoder, playability.codecLabel)
         is MediaPlayability.AudioUnsupported -> {
             val codecs = playability.unsupportedCodecs.joinToString(", ")
-            "Audio may not play here" to
-                "This device has no decoder for $codecs audio. Video may play without sound."
+            stringResource(R.string.library_audio_may_not_play_here) to
+                stringResource(R.string.library_this_device_has_no_decoder_for, codecs)
         }
         MediaPlayability.Unknown, MediaPlayability.Playable -> return
     }
@@ -97,7 +99,7 @@ internal fun PlayabilityNotice(
     ) {
         if (canOpenInExternalApp) {
             ApturaTextButton(
-                text = "Open in another player",
+                text = stringResource(R.string.library_open_in_another_player),
                 onClick = onOpenWithClick,
                 tone = ApturaTone.Accent
             )
@@ -169,12 +171,11 @@ internal fun DetailsSection(title: String, content: @Composable ColumnScope.() -
 internal fun MissingVideoNotice(onRemoveMissingClick: () -> Unit) {
     NoticeBanner(
         icon = Icons.Default.FolderOff,
-        title = "File unavailable",
-        message = "It may have been moved, deleted, or stored on a disconnected drive. Playback, rename, move and " +
-            "share are off until the file returns.",
+        title = stringResource(R.string.library_file_unavailable),
+        message = stringResource(R.string.library_it_may_have_been_moved_deleted),
         tint = ApturaColors.StatusError
     ) {
-        ApturaTextButton(text = "Remove from library", onClick = onRemoveMissingClick, tone = ApturaTone.Destructive)
+        ApturaTextButton(text = stringResource(R.string.library_remove_from_library), onClick = onRemoveMissingClick, tone = ApturaTone.Destructive)
     }
 }
 

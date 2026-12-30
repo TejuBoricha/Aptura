@@ -5,7 +5,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import org.aptura.player.R
 import org.aptura.player.core.media.ThumbnailRepository
+import org.aptura.player.core.platform.AppText
 import org.aptura.player.domain.model.DomainMediaItem
 
 /**
@@ -46,7 +48,7 @@ internal class LibraryActions(
     /** Hides a video from the library, with a moment to take it back. The file stays. */
     fun hideWithUndo(item: DomainMediaItem) {
         onRemoveVideo(item.uri)
-        onShowUndo("\"${MediaFormatters.cleanTitle(item.title)}\" hidden from library") { onUnhideVideo(item.uri) }
+        onShowUndo(AppText.get(R.string.library_hidden_from_library, MediaFormatters.cleanTitle(item.title))) { onUnhideVideo(item.uri) }
     }
 
     /** The details page where the app has one, a sheet over the library otherwise. */

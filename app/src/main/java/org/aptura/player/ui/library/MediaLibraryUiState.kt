@@ -1,6 +1,9 @@
 package org.aptura.player.ui.library
 
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
+import org.aptura.player.R
+import org.aptura.player.core.platform.AppText
 import org.aptura.player.domain.model.DomainMediaItem
 import java.util.Locale
 
@@ -61,13 +64,15 @@ data class FolderSummary(
     val coverDateModifiedSec: Long = 0L
 )
 
-enum class LibrarySortOrder(val displayName: String) {
-    DATE_ADDED_DESC("Recently added"),
-    DATE_ADDED_ASC("Oldest first"),
-    LAST_PLAYED_DESC("Recently played"),
-    TITLE_ASC("Title (A–Z)"),
-    DURATION_DESC("Longest first"),
-    SIZE_DESC("Largest first")
+enum class LibrarySortOrder(@param:StringRes private val nameRes: Int) {
+    DATE_ADDED_DESC(R.string.library_recently_added),
+    DATE_ADDED_ASC(R.string.library_oldest_first),
+    LAST_PLAYED_DESC(R.string.library_recently_played),
+    TITLE_ASC(R.string.library_title_a_z),
+    DURATION_DESC(R.string.library_longest_first),
+    SIZE_DESC(R.string.library_largest_first);
+
+    val displayName: String get() = AppText.get(nameRes)
 }
 
 @Immutable
@@ -102,14 +107,14 @@ object MediaFormatters {
 
     /** Compact collection runtime for the library sidebar: "11h 51m", "45m", "2h". */
     fun formatRuntime(durationMs: Long): String {
-        if (durationMs <= 0L) return "0m"
+        if (durationMs <= 0L) return AppText.get(R.string.library_runtime_minutes, 0)
         val totalMinutes = (durationMs + 59_999L) / 60_000L
         val hours = totalMinutes / 60L
         val minutes = totalMinutes % 60L
         return when {
-            hours > 0L && minutes > 0L -> "${hours}h ${minutes}m"
-            hours > 0L -> "${hours}h"
-            else -> "${minutes}m"
+            hours > 0L && minutes > 0L -> AppText.get(R.string.library_runtime_hours_minutes, hours, minutes)
+            hours > 0L -> AppText.get(R.string.library_runtime_hours, hours)
+            else -> AppText.get(R.string.library_runtime_minutes, minutes)
         }
     }
 
@@ -168,23 +173,23 @@ object MediaFormatters {
 
     /** "12 min left", "1 h 5 min left", "Less than 1 min left" — what a viewer wants to know about a half-watched video. */
     fun formatRemaining(positionMs: Long, durationMs: Long): String {
-        if (durationMs <= 0L) return "Unknown length"
+        if (durationMs <= 0L) return AppText.get(R.string.library_unknown_length)
         val remainingMinutes = ((durationMs - positionMs).coerceAtLeast(0L) + 59_999L) / 60_000L
         return when {
-            remainingMinutes < 1L -> "Less than 1 min left"
-            remainingMinutes < 60L -> "$remainingMinutes min left"
-            remainingMinutes % 60L == 0L -> "${remainingMinutes / 60L} h left"
-            else -> "${remainingMinutes / 60L} h ${remainingMinutes % 60L} min left"
+            remainingMinutes < 1L -> AppText.get(R.string.library_less_than_1_min_left)
+            remainingMinutes < 60L -> AppText.get(R.string.library_min_left, remainingMinutes)
+            remainingMinutes % 60L == 0L -> AppText.get(R.string.library_h_left, remainingMinutes / 60L)
+            else -> AppText.get(R.string.library_h_min_left, remainingMinutes / 60L, remainingMinutes % 60L)
         }
     }
 
     fun formatExactBytes(bytes: Long, locale: Locale = Locale.getDefault()): String {
-        if (bytes <= 0L) return "0 bytes"
+        if (bytes <= 0L) return AppText.get(R.string.library_0_bytes)
         return String.format(locale, "%,d bytes", bytes)
     }
 
     fun formatTimestamp(seconds: Long, locale: Locale = Locale.getDefault()): String {
-        if (seconds <= 0L) return "Unknown"
+        if (seconds <= 0L) return AppText.get(R.string.common_unknown)
         val date = java.util.Date(seconds * 1000L)
         val datePart = java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM, locale).format(date)
         val timePart = java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT, locale).format(date)
@@ -192,7 +197,7 @@ object MediaFormatters {
     }
 
     fun formatResolution(width: Int, height: Int): String {
-        if (width <= 0 || height <= 0) return "Unknown"
+        if (width <= 0 || height <= 0) return AppText.get(R.string.common_unknown)
         val shortEdge = minOf(width, height)
         val longEdge = maxOf(width, height)
         val quality = when {
@@ -234,9 +239,10 @@ object MediaFormatters {
             "video/quicktime" -> "MOV"
             "video/mp2ts" -> "MPEG-TS"
             "video/x-msvideo" -> "AVI"
-            else -> mimeType?.substringAfter('/')?.uppercase(Locale.ROOT) ?: "Unknown"
+            else -> mimeType?.substringAfter('/')?.uppercase(Locale.ROOT) ?: AppText.get(R.string.common_unknown)
         }
     }
 
-    fun cleanTitle(rawTitle: String): String = org.aptura.player.domain.model.cleanDisplayTitle(rawTitle)
+    fun cleanTitle(rawTitle: String): String =
+        if (rawTitle.isBlank()) AppText.get(R.string.common_untitled) else org.aptura.player.domain.model.cleanDisplayTitle(rawTitle)
 }

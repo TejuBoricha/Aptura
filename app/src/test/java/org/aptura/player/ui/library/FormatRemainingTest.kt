@@ -2,7 +2,12 @@ package org.aptura.player.ui.library
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class FormatRemainingTest {
     private val min = 60_000L
 

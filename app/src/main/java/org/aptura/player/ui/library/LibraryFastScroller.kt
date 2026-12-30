@@ -47,6 +47,8 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import org.aptura.player.R
+import org.aptura.player.core.platform.AppText
 import org.aptura.player.domain.model.DomainMediaItem
 import org.aptura.player.domain.model.cleanDisplayTitle
 import org.aptura.player.theme.ApturaColors
@@ -88,14 +90,14 @@ internal fun fastScrollerSectionLabel(
     LibrarySortOrder.DATE_ADDED_DESC,
     LibrarySortOrder.DATE_ADDED_ASC -> {
         if (item.dateAddedSec <= 0L) {
-            "Unknown date"
+            AppText.get(R.string.library_unknown_date)
         } else {
             DateFormat.getDateInstance(DateFormat.MEDIUM, locale).format(Date(item.dateAddedSec * 1_000L))
         }
     }
     LibrarySortOrder.LAST_PLAYED_DESC -> {
         if (item.lastPlayedTimestamp <= 0L) {
-            "Unplayed"
+            AppText.get(R.string.library_unplayed)
         } else {
             DateFormat.getDateInstance(DateFormat.MEDIUM, locale).format(Date(item.lastPlayedTimestamp))
         }

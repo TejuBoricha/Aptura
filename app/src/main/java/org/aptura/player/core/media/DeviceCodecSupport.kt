@@ -8,6 +8,8 @@ import android.os.Build
 import androidx.annotation.VisibleForTesting
 import androidx.media3.decoder.ffmpeg.FfmpegLibrary
 import java.util.Locale
+import org.aptura.player.R
+import org.aptura.player.core.platform.AppText
 
 /**
  * Pre-playback compatibility assessment for a local media file against this device's decoders (audit PROD-G3).
@@ -228,7 +230,7 @@ object DeviceCodecSupport {
                 .map { track ->
                     track.codec.takeIf { it.isNotBlank() }
                         ?: track.mime?.let(::labelFor)
-                        ?: "Unknown"
+                        ?: AppText.get(R.string.common_unknown)
                 }
                 .distinct()
             return MediaPlayability.AudioUnsupported(codecs)

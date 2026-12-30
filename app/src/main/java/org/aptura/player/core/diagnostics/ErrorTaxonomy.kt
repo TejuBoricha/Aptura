@@ -3,6 +3,8 @@
 package org.aptura.player.core.diagnostics
 
 import androidx.media3.common.PlaybackException
+import org.aptura.player.R
+import org.aptura.player.core.platform.AppText
 
 /**
  * Stable, privacy-preserving Error Taxonomy per spec/04 FR-PLAY-003 and FR-PLAY-004.
@@ -55,23 +57,23 @@ object ErrorTaxonomy {
     fun playbackNotStarted(seconds: Long, isSoftwareAlreadyAttempted: Boolean, hardwareOnly: Boolean = false): TaxonomyError =
         TaxonomyError(
             code = "PLAYBACK_STALLED",
-            title = "Playback Did Not Start",
+            title = AppText.get(R.string.error_playback_did_not_start),
             whatHappened = if (isSoftwareAlreadyAttempted) {
-                "The video opened but did not start playing within $seconds seconds, even after switching to the software decoder."
+                AppText.get(R.string.error_the_video_opened_but_did_not_2, seconds)
             } else {
-                "The video opened but did not start playing within $seconds seconds."
+                AppText.get(R.string.error_the_video_opened_but_did_not, seconds)
             },
             whatWasTried = when {
-                isSoftwareAlreadyAttempted -> "Hardware decoding and then platform software decoding were both tried."
+                isSoftwareAlreadyAttempted -> AppText.get(R.string.error_hardware_decoding_and_then_platform_software)
                 // Hardware is the person's choice: the app does not switch decoders behind their back (audit FUNC-10).
-                hardwareOnly -> "Hardware decoding only is selected, so the software decoder was not tried."
-                else -> "Playback was requested and the player was waited on."
+                hardwareOnly -> AppText.get(R.string.error_hardware_decoding_only_is_selected_so)
+                else -> AppText.get(R.string.error_playback_was_requested_and_the_player)
             },
             suggestedActions = listOfNotNull(
-                if (hardwareOnly) "Choose Software under Decoder in the player tools" else null,
-                "Retry playback",
-                "Open video in an external player app",
-                "Copy diagnostic report"
+                if (hardwareOnly) AppText.get(R.string.error_choose_software_under_decoder_in_the) else null,
+                AppText.get(R.string.error_retry_playback),
+                AppText.get(R.string.error_open_video_in_an_external_player),
+                AppText.get(R.string.error_copy_diagnostic_report)
             ),
             canSwitchToSoftware = false,
             isRecoverable = true
@@ -87,13 +89,13 @@ object ErrorTaxonomy {
         if (isAudioError(exception)) {
             return TaxonomyError(
                 code = "AUDIO_INIT_FAILED",
-                title = "Audio Track Incompatible",
-                whatHappened = "This video's audio stream uses a format or surround codec (such as DTS, E-AC-3, or TrueHD) not supported by your device's audio decoders.",
-                whatWasTried = "Platform MediaCodec audio decoders and audio output paths were evaluated.",
+                title = AppText.get(R.string.error_audio_track_incompatible),
+                whatHappened = AppText.get(R.string.error_this_videos_audio_stream_uses_a),
+                whatWasTried = AppText.get(R.string.error_platform_mediacodec_audio_decoders_and_audio),
                 suggestedActions = listOf(
-                    "Switch to another audio track if available",
-                    "Open video in an external player app",
-                    "Copy diagnostic report"
+                    AppText.get(R.string.error_switch_to_another_audio_track_if),
+                    AppText.get(R.string.error_open_video_in_an_external_player),
+                    AppText.get(R.string.error_copy_diagnostic_report)
                 ),
                 canSwitchToSoftware = false,
                 isRecoverable = true
@@ -120,27 +122,27 @@ object ErrorTaxonomy {
                 if (isUnsupportedProfileOrExceedsCapabilities) {
                     TaxonomyError(
                         code = "UNSUPPORTED_PROFILE",
-                        title = "Decoder Profile Incompatible",
+                        title = AppText.get(R.string.error_decoder_profile_incompatible),
                         whatHappened = if (isSoftwareAlreadyAttempted) {
-                            "Neither hardware nor platform software decoders on this device can process this video stream (10-bit HEVC profile or format exceeds device capabilities)."
+                            AppText.get(R.string.error_neither_hardware_nor_platform_software_decoders)
                         } else {
-                            "Your device hardware decoder could not process this video stream (10-bit HEVC profile or format exceeds decoder capabilities)."
+                            AppText.get(R.string.error_your_device_hardware_decoder_could_not)
                         },
                         whatWasTried = if (isSoftwareAlreadyAttempted) {
-                            "Hardware decode and platform software fallback were both attempted and failed."
+                            AppText.get(R.string.error_hardware_decode_and_platform_software_fallback)
                         } else {
-                            "Hardware decode and automated fallback paths were attempted."
+                            AppText.get(R.string.error_hardware_decode_and_automated_fallback_paths)
                         },
                         suggestedActions = if (isSoftwareAlreadyAttempted) {
                             listOf(
-                                "Open video in an external player app",
-                                "Copy diagnostic report"
+                                AppText.get(R.string.error_open_video_in_an_external_player),
+                                AppText.get(R.string.error_copy_diagnostic_report)
                             )
                         } else {
                             listOf(
-                                "Try switching to Software Decoder",
-                                "Open video in an external player app",
-                                "Copy diagnostic report"
+                                AppText.get(R.string.error_try_switching_to_software_decoder),
+                                AppText.get(R.string.error_open_video_in_an_external_player),
+                                AppText.get(R.string.error_copy_diagnostic_report)
                             )
                         },
                         canSwitchToSoftware = !isSoftwareAlreadyAttempted,
@@ -149,28 +151,28 @@ object ErrorTaxonomy {
                 } else {
                     TaxonomyError(
                         code = "DECODER_FAILURE",
-                        title = "Video Decoder Failed",
+                        title = AppText.get(R.string.error_video_decoder_failed),
                         whatHappened = if (isSoftwareAlreadyAttempted) {
-                            "Both hardware and platform software decoders encountered an unrecoverable rendering or composition error on this device."
+                            AppText.get(R.string.error_both_hardware_and_platform_software_decoders)
                         } else {
-                            "The device video decoder encountered an unrecoverable rendering or composition error."
+                            AppText.get(R.string.error_the_device_video_decoder_encountered_an)
                         },
                         whatWasTried = if (isSoftwareAlreadyAttempted) {
-                            "Platform hardware and software codec initializations were both attempted."
+                            AppText.get(R.string.error_platform_hardware_and_software_codec_initializations)
                         } else {
-                            "Platform codec initialization was attempted."
+                            AppText.get(R.string.error_platform_codec_initialization_was_attempted)
                         },
                         suggestedActions = if (isSoftwareAlreadyAttempted) {
                             listOf(
-                                "Open video in an external player app",
-                                "Retry playback",
-                                "Copy diagnostic report"
+                                AppText.get(R.string.error_open_video_in_an_external_player),
+                                AppText.get(R.string.error_retry_playback),
+                                AppText.get(R.string.error_copy_diagnostic_report)
                             )
                         } else {
                             listOf(
-                                "Try switching to Software Decoder",
-                                "Open video in an external player app",
-                                "Retry playback"
+                                AppText.get(R.string.error_try_switching_to_software_decoder),
+                                AppText.get(R.string.error_open_video_in_an_external_player),
+                                AppText.get(R.string.error_retry_playback)
                             )
                         },
                         canSwitchToSoftware = !isSoftwareAlreadyAttempted,
@@ -182,12 +184,12 @@ object ErrorTaxonomy {
             errorCode == PlaybackException.ERROR_CODE_FAILED_RUNTIME_CHECK -> {
                 TaxonomyError(
                     code = "RENDERER_RUNTIME_ERROR",
-                    title = "Display Surface Lost",
-                    whatHappened = "The video rendering surface was detached or reset by the system during playback.",
-                    whatWasTried = "Surface composition was re-evaluated.",
+                    title = AppText.get(R.string.error_display_surface_lost),
+                    whatHappened = AppText.get(R.string.error_the_video_rendering_surface_was_detached),
+                    whatWasTried = AppText.get(R.string.error_surface_composition_was_re_evaluated),
                     suggestedActions = listOf(
-                        "Resume playback",
-                        "Open video in an external player app"
+                        AppText.get(R.string.error_resume_playback),
+                        AppText.get(R.string.error_open_video_in_an_external_player)
                     ),
                     canSwitchToSoftware = false,
                     isRecoverable = true
@@ -198,12 +200,12 @@ object ErrorTaxonomy {
             errorCode == PlaybackException.ERROR_CODE_PARSING_MANIFEST_UNSUPPORTED -> {
                 TaxonomyError(
                     code = "UNSUPPORTED_CONTAINER",
-                    title = "Unsupported Container",
-                    whatHappened = "The file format or container structure is not recognized or unsupported.",
-                    whatWasTried = "ISO BMFF and Matroska extractors were evaluated.",
+                    title = AppText.get(R.string.error_unsupported_container),
+                    whatHappened = AppText.get(R.string.error_the_file_format_or_container_structure),
+                    whatWasTried = AppText.get(R.string.error_iso_bmff_and_matroska_extractors_were),
                     suggestedActions = listOf(
-                        "Verify file integrity",
-                        "Open video in an external player app"
+                        AppText.get(R.string.error_verify_file_integrity),
+                        AppText.get(R.string.error_open_video_in_an_external_player)
                     ),
                     canSwitchToSoftware = false,
                     isRecoverable = false
@@ -214,12 +216,12 @@ object ErrorTaxonomy {
             errorCode == PlaybackException.ERROR_CODE_PARSING_MANIFEST_MALFORMED -> {
                 TaxonomyError(
                     code = "CORRUPT_MEDIA",
-                    title = "Corrupted Media File",
-                    whatHappened = "The media file contains invalid or corrupted stream packets.",
-                    whatWasTried = "Media parsers attempted best-effort stream salvage.",
+                    title = AppText.get(R.string.error_corrupted_media_file),
+                    whatHappened = AppText.get(R.string.error_the_media_file_contains_invalid_or),
+                    whatWasTried = AppText.get(R.string.error_media_parsers_attempted_best_effort_stream),
                     suggestedActions = listOf(
-                        "Check source file for damage",
-                        "Re-copy or re-download the file"
+                        AppText.get(R.string.error_check_source_file_for_damage),
+                        AppText.get(R.string.error_re_copy_or_re_download_the_2)
                     ),
                     canSwitchToSoftware = false,
                     isRecoverable = false
@@ -229,12 +231,12 @@ object ErrorTaxonomy {
             errorCode == PlaybackException.ERROR_CODE_IO_READ_POSITION_OUT_OF_RANGE -> {
                 TaxonomyError(
                     code = "CORRUPT_MEDIA",
-                    title = "Truncated or Incomplete File",
-                    whatHappened = "The media file ended unexpectedly before reaching its declared stream length, or contains truncated data.",
-                    whatWasTried = "Direct stream read at the requested offset was attempted.",
+                    title = AppText.get(R.string.error_truncated_or_incomplete_file),
+                    whatHappened = AppText.get(R.string.error_the_media_file_ended_unexpectedly_before),
+                    whatWasTried = AppText.get(R.string.error_direct_stream_read_at_the_requested),
                     suggestedActions = listOf(
-                        "Check source file for damage",
-                        "Re-copy or re-download the complete file"
+                        AppText.get(R.string.error_check_source_file_for_damage),
+                        AppText.get(R.string.error_re_copy_or_re_download_the)
                     ),
                     canSwitchToSoftware = false,
                     isRecoverable = false
@@ -247,16 +249,16 @@ object ErrorTaxonomy {
                 val isPermission = errorCode == PlaybackException.ERROR_CODE_IO_NO_PERMISSION
                 TaxonomyError(
                     code = if (isPermission) "PERMISSION_LOST" else "IO_STORAGE_UNAVAILABLE",
-                    title = if (isPermission) "Storage Permission Missing" else "Storage Inaccessible",
+                    title = if (isPermission) AppText.get(R.string.error_storage_permission_missing) else AppText.get(R.string.error_storage_inaccessible),
                     whatHappened = if (isPermission) {
-                        "Aptura does not have permission to read this file."
+                        AppText.get(R.string.error_aptura_does_not_have_permission_to)
                     } else {
-                        "The media file could not be read. The storage may have unmounted or the file was moved."
+                        AppText.get(R.string.error_the_media_file_could_not_be)
                     },
-                    whatWasTried = "Direct storage read via platform ContentResolver was attempted.",
+                    whatWasTried = AppText.get(R.string.error_direct_storage_read_via_platform_contentresolver),
                     suggestedActions = listOf(
-                        "Grant storage permission in App Info",
-                        "Rescan library or re-import the file"
+                        AppText.get(R.string.error_grant_storage_permission_in_app_info),
+                        AppText.get(R.string.error_rescan_library_or_re_import_the)
                     ),
                     canSwitchToSoftware = false,
                     isRecoverable = false
@@ -268,11 +270,11 @@ object ErrorTaxonomy {
             errorCode == PlaybackException.ERROR_CODE_DRM_LICENSE_ACQUISITION_FAILED -> {
                 TaxonomyError(
                     code = "DRM_PROTECTED",
-                    title = "Protected Content",
-                    whatHappened = "This media is protected with Digital Rights Management (DRM). Offline playback is not supported.",
-                    whatWasTried = "DRM scheme interrogation.",
+                    title = AppText.get(R.string.error_protected_content),
+                    whatHappened = AppText.get(R.string.error_this_media_is_protected_with_digital),
+                    whatWasTried = AppText.get(R.string.error_drm_scheme_interrogation),
                     suggestedActions = listOf(
-                        "Use the provider app that issued this content"
+                        AppText.get(R.string.error_use_the_provider_app_that_issued)
                     ),
                     canSwitchToSoftware = false,
                     isRecoverable = false
@@ -282,13 +284,13 @@ object ErrorTaxonomy {
             else -> {
                 TaxonomyError(
                     code = "UNKNOWN",
-                    title = "Playback Error",
-                    whatHappened = "An unexpected error occurred during playback (${exception.errorCodeName}).",
-                    whatWasTried = "Standard Media3 playback pipeline was executed.",
+                    title = AppText.get(R.string.error_playback_error),
+                    whatHappened = AppText.get(R.string.error_an_unexpected_error_occurred_during_playback, exception.errorCodeName),
+                    whatWasTried = AppText.get(R.string.error_standard_media3_playback_pipeline_was_executed),
                     suggestedActions = listOf(
-                        "Retry playback",
-                        "Open video in an external player app",
-                        "Copy diagnostic report"
+                        AppText.get(R.string.error_retry_playback),
+                        AppText.get(R.string.error_open_video_in_an_external_player),
+                        AppText.get(R.string.error_copy_diagnostic_report)
                     ),
                     canSwitchToSoftware = !isSoftwareAlreadyAttempted,
                     isRecoverable = true
@@ -301,16 +303,16 @@ object ErrorTaxonomy {
      * Formats internal taxonomy codes into clean, human-readable user labels (P2-12).
      */
     fun formatTaxonomyLabel(code: String): String = when (code) {
-        "UNSUPPORTED_PROFILE" -> "Unsupported Codec Profile"
-        "DECODER_FAILURE" -> "Video Decoder Failure"
-        "RENDERER_RUNTIME_ERROR" -> "Display Surface Error"
-        "UNSUPPORTED_CONTAINER" -> "Unsupported Container"
-        "CORRUPT_MEDIA" -> "Corrupted Media File"
-        "PERMISSION_LOST" -> "Storage Permission Missing"
-        "IO_STORAGE_UNAVAILABLE" -> "Storage Inaccessible"
-        "DRM_PROTECTED" -> "DRM Protected Content"
-        "AUDIO_INIT_FAILED" -> "Audio Track Incompatible"
-        "PLAYBACK_STALLED" -> "Playback Did Not Start"
+        "UNSUPPORTED_PROFILE" -> AppText.get(R.string.error_unsupported_codec_profile)
+        "DECODER_FAILURE" -> AppText.get(R.string.error_video_decoder_failure)
+        "RENDERER_RUNTIME_ERROR" -> AppText.get(R.string.error_display_surface_error)
+        "UNSUPPORTED_CONTAINER" -> AppText.get(R.string.error_unsupported_container)
+        "CORRUPT_MEDIA" -> AppText.get(R.string.error_corrupted_media_file)
+        "PERMISSION_LOST" -> AppText.get(R.string.error_storage_permission_missing)
+        "IO_STORAGE_UNAVAILABLE" -> AppText.get(R.string.error_storage_inaccessible)
+        "DRM_PROTECTED" -> AppText.get(R.string.error_drm_protected_content)
+        "AUDIO_INIT_FAILED" -> AppText.get(R.string.error_audio_track_incompatible)
+        "PLAYBACK_STALLED" -> AppText.get(R.string.error_playback_did_not_start)
         else -> code.replace('_', ' ').lowercase().split(' ').joinToString(" ") { word ->
             word.replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
         }

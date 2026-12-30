@@ -6,6 +6,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.aptura.player.R
+import org.aptura.player.core.platform.AppText
 import org.aptura.player.core.settings.ApturaSettings
 import org.aptura.player.domain.model.AbRepeatState
 import org.aptura.player.domain.model.DomainMediaItem
@@ -212,7 +214,7 @@ internal class VideoChoices(
             it.copy(resizeMode = it.resizeMode.next(), resizeModeOverridden = true)
         }
         // One tap on an unlabelled icon: say what it chose (launch audit IMP-04).
-        controls.showNotice("Aspect ratio: ${ui.value.resizeMode.label}")
+        controls.showNotice(AppText.get(R.string.player_aspect_ratio_2, ui.value.resizeMode.label))
         persistPlaybackPreferences()
         controls.scheduleAutoHide()
     }

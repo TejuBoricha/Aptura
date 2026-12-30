@@ -64,6 +64,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.aptura.player.R
+import org.aptura.player.core.platform.AppText
 import org.aptura.player.theme.AccentColor
 import org.aptura.player.theme.ApturaColors
 import org.aptura.player.theme.ApturaTypography
@@ -472,7 +474,7 @@ private fun AccentSwatchItem(
                     }
                 }
             )
-            .semantics { contentDescription = "${accent.label} accent" }
+            .semantics { contentDescription = AppText.get(R.string.settings_accent, accent.label) }
             .padding(vertical = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {

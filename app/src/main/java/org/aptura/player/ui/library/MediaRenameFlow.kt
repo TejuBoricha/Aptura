@@ -23,8 +23,10 @@ import androidx.core.net.toUri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.aptura.player.R
 import org.aptura.player.core.media.ApturaMediaFileManager
 import org.aptura.player.core.media.MediaRenameResult
+import org.aptura.player.core.platform.AppText
 import org.aptura.player.core.platform.safeStartActivity
 
 /**
@@ -88,30 +90,30 @@ internal fun rememberMediaRenameFlow(
                 when (outcome) {
                     is MediaRenameResult.Renamed -> {
                         currentOnRenamed(uri, title, outcome.uri.toString(), outcome.displayName)
-                        showMainThreadToast(context, "Renamed to \"$title\"", Toast.LENGTH_SHORT)
+                        showMainThreadToast(context, AppText.get(R.string.library_renamed_to, title), Toast.LENGTH_SHORT)
                     }
                     is MediaRenameResult.PermissionRequired,
                     MediaRenameResult.Failed -> {
-                        showMainThreadToast(context, "Android did not allow the rename.", Toast.LENGTH_LONG)
+                        showMainThreadToast(context, AppText.get(R.string.library_android_did_not_allow_the_rename), Toast.LENGTH_LONG)
                     }
                 }
             }
         } else if (result.resultCode != Activity.RESULT_OK && uri != null) {
-            showMainThreadToast(context, "Rename cancelled. The file name was not changed.", Toast.LENGTH_SHORT)
+            showMainThreadToast(context, AppText.get(R.string.library_rename_cancelled_the_file_name_was), Toast.LENGTH_SHORT)
         }
     }
 
     return remember(engine, consentLauncher) {
         MediaRenameFlow { uri, newName ->
             if (pendingUri != null) {
-                showMainThreadToast(context, "A rename is already awaiting confirmation.", Toast.LENGTH_SHORT)
+                showMainThreadToast(context, AppText.get(R.string.library_a_rename_is_already_awaiting_confirmation), Toast.LENGTH_SHORT)
                 return@MediaRenameFlow
             }
             coroutineScope.launch {
                 when (val outcome = withContext(Dispatchers.IO) { engine.rename(uri, newName) }) {
                     is MediaRenameResult.Renamed -> {
                         currentOnRenamed(uri, newName, outcome.uri.toString(), outcome.displayName)
-                        showMainThreadToast(context, "Renamed to \"$newName\"", Toast.LENGTH_SHORT)
+                        showMainThreadToast(context, AppText.get(R.string.library_renamed_to, newName), Toast.LENGTH_SHORT)
                     }
                     is MediaRenameResult.PermissionRequired -> {
                         pendingUri = uri
@@ -121,11 +123,11 @@ internal fun rememberMediaRenameFlow(
                         } catch (_: Exception) {
                             pendingUri = null
                             pendingNewName = null
-                            showMainThreadToast(context, "Could not request Android's rename confirmation.", Toast.LENGTH_LONG)
+                            showMainThreadToast(context, AppText.get(R.string.library_could_not_request_androids_rename_confirmation), Toast.LENGTH_LONG)
                         }
                     }
                     MediaRenameResult.Failed -> {
-                        showMainThreadToast(context, "Could not rename this video file.", Toast.LENGTH_LONG)
+                        showMainThreadToast(context, AppText.get(R.string.library_could_not_rename_this_video_file), Toast.LENGTH_LONG)
                     }
                 }
             }
@@ -147,7 +149,7 @@ internal fun showMainThreadToast(context: Context, message: String, duration: In
 internal fun openVideoInExternalApp(context: Context, uriString: String, mimeType: String?) {
     val parsed = uriString.toUri()
     if (parsed.scheme.equals("file", ignoreCase = true)) {
-        showMainThreadToast(context, "Direct file paths cannot be opened by external apps", Toast.LENGTH_SHORT)
+        showMainThreadToast(context, AppText.get(R.string.common_direct_file_paths_cannot_be_opened), Toast.LENGTH_SHORT)
         return
     }
     val viewIntent = Intent(Intent.ACTION_VIEW).apply {
@@ -156,8 +158,8 @@ internal fun openVideoInExternalApp(context: Context, uriString: String, mimeTyp
     }
     context.safeStartActivity(
         viewIntent,
-        chooserTitle = "Open Video With...",
-        errorMessage = "No app available to open this video"
+        chooserTitle = AppText.get(R.string.library_open_video_with),
+        errorMessage = AppText.get(R.string.library_no_app_available_to_open_this)
     )
 }
 
@@ -182,7 +184,7 @@ internal fun shareVideos(
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         clipData = ClipData.newUri(
             context.contentResolver,
-            "Selected videos",
+            AppText.get(R.string.library_selected_videos),
             streams.first()
         ).apply {
             streams.drop(1).forEach { addItem(ClipData.Item(it)) }
@@ -190,7 +192,7 @@ internal fun shareVideos(
     }
     context.safeStartActivity(
         shareIntent,
-        chooserTitle = "Share video${if (streams.size == 1) "" else "s"}",
-        errorMessage = "No app can share these videos."
+        chooserTitle = AppText.count(R.plurals.library_share_videos, streams.size),
+        errorMessage = AppText.get(R.string.library_no_app_can_share_these_videos)
     )
 }

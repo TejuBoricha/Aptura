@@ -34,11 +34,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import org.aptura.player.R
+import org.aptura.player.core.platform.AppText
 import org.aptura.player.domain.playlist.Playlist
 import org.aptura.player.theme.ApturaColors
 import org.aptura.player.theme.ApturaTypography
@@ -58,22 +62,22 @@ fun PlaylistsScreen(
     modifier: Modifier = Modifier
 ) {
     var naming by rememberSaveable { mutableStateOf(false) }
-    PlaylistPage(title = "Playlists", onBackClick = onBackClick, modifier = modifier) { padding ->
+    PlaylistPage(title = stringResource(R.string.common_playlists), onBackClick = onBackClick, modifier = modifier) { padding ->
         val buttons: @Composable () -> Unit = {
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                ApturaButton("New playlist", onClick = { naming = true }, icon = Icons.Default.Add)
-                ApturaOutlinedButton("Import a file", onClick = onImport, icon = Icons.Default.FolderOpen)
+                ApturaButton(stringResource(R.string.playlist_new_playlist), onClick = { naming = true }, icon = Icons.Default.Add)
+                ApturaOutlinedButton(stringResource(R.string.playlist_import_a_file), onClick = onImport, icon = Icons.Default.FolderOpen)
             }
         }
         when {
             playlists == null -> Unit
             playlists.isEmpty() -> PlaylistEmptyState(
                 icon = Icons.AutoMirrored.Filled.PlaylistPlay,
-                title = "No playlists yet",
-                message = "Make one here, or choose Add to playlist in a video's menu. You can also import an M3U file.",
+                title = stringResource(R.string.playlist_no_playlists_yet),
+                message = stringResource(R.string.playlist_make_one_here_or_choose_add),
                 padding = padding,
                 action = buttons
             )
@@ -92,8 +96,8 @@ fun PlaylistsScreen(
     }
     if (naming) {
         PlaylistNameDialog(
-            title = "New playlist",
-            confirmLabel = "Create",
+            title = stringResource(R.string.playlist_new_playlist),
+            confirmLabel = stringResource(R.string.playlist_create),
             takenNames = playlists.orEmpty().map { it.name },
             onConfirm = {
                 naming = false
@@ -117,8 +121,8 @@ fun AddToPlaylistSheet(
     var naming by rememberSaveable { mutableStateOf(false) }
     if (naming) {
         PlaylistNameDialog(
-            title = "New playlist",
-            confirmLabel = "Create",
+            title = stringResource(R.string.playlist_new_playlist),
+            confirmLabel = stringResource(R.string.playlist_create),
             takenNames = playlists.orEmpty().map { it.name },
             onConfirm = onAddToNew,
             onDismiss = onDismiss
@@ -138,13 +142,13 @@ fun AddToPlaylistSheet(
 internal fun AddToPlaylistContent(videoCount: Int, playlists: List<Playlist>, onNew: () -> Unit, onAddTo: (Playlist) -> Unit) {
     Column(modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
         Text(
-            text = if (videoCount == 1) "Add to playlist" else "Add ${videosText(videoCount)} to playlist",
+            text = if (videoCount == 1) stringResource(R.string.common_add_to_playlist) else pluralStringResource(R.plurals.playlist_add_to_playlist_count, videoCount, videoCount),
             style = ApturaTypography.titleLarge,
             color = ApturaColors.TextHighEmphasis,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp).semantics { heading() }
         )
         LazyColumn(modifier = Modifier.weight(1f, fill = false)) {
-            item(key = "new", contentType = "new") { PlaylistRow(Icons.Default.Add, "New playlist", null, onNew) }
+            item(key = "new", contentType = "new") { PlaylistRow(Icons.Default.Add, stringResource(R.string.playlist_new_playlist), null, onNew) }
             items(playlists, key = { it.id }, contentType = { "playlist" }) { playlist ->
                 PlaylistRow(Icons.AutoMirrored.Filled.PlaylistPlay, playlist.name, playlistSummary(playlist)) { onAddTo(playlist) }
             }
@@ -189,6 +193,6 @@ private fun PlaylistRow(icon: ImageVector, title: String, subtitle: String?, onC
 }
 
 internal fun playlistSummary(playlist: Playlist): String = when (playlist.videoCount) {
-    0 -> "Empty"
+    0 -> AppText.get(R.string.playlist_empty)
     else -> "${videosText(playlist.videoCount)} · ${MediaFormatters.formatRuntime(playlist.totalDurationMs)}"
 }

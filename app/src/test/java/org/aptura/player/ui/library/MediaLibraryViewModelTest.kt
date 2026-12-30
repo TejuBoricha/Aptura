@@ -19,19 +19,36 @@ import kotlinx.coroutines.Dispatchers
 import org.aptura.player.core.platform.MediaAccessLevel
 import org.aptura.player.domain.model.DomainMediaItem
 import org.aptura.player.domain.repository.MediaRepository
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /**
  * Unit tests for MediaLibraryViewModel and MediaFormatters.
  * Verifies reactive state flow, search filtering, folder segregation, sort order, and formatters.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class MediaLibraryViewModelTest {
 
     private val testDispatcher = StandardTestDispatcher()
+
+    /**
+     * `viewModelScope` runs on background threads here, as in a test without Android. On Robolectric's main looper it
+     * would wait for the test thread, which is itself waiting for the next state.
+     */
+    @Before
+    fun runTheViewModelInTheBackground() = Dispatchers.setMain(Dispatchers.Default)
+
+    @After
+    fun resetMain() = Dispatchers.resetMain()
 
     private class FakeMediaRepository : MediaRepository {
         val videosFlow = MutableStateFlow<List<DomainMediaItem>>(emptyList())
@@ -491,11 +508,11 @@ class MediaLibraryViewModelTest {
      * The one test here that depends on time passing (a 300 ms debounce), so it is driven by the virtual clock only.
      *
      * It used to read the state with Turbine's `awaitItem()`. Inside `runTest` that waits on a real thread while the
-     * virtual clock is free to move on, and in a plain JVM test `viewModelScope` has no Main dispatcher and falls back
-     * to real background threads too. Whether the debounce for "Av" fired before the test typed "Avatar" then depended
-     * on thread timing: the next item was the filtered state of the old query ("expected Avatar but was Av"), in about
-     * one run in four when the body was repeated, and once in a while in the full suite. Here Main is the test
-     * scheduler, so the view model, the debounce and the test all share one clock and nothing is left to timing.
+     * virtual clock is free to move on, and `viewModelScope` runs on real background threads in this class. Whether
+     * the debounce for "Av" fired before the test typed "Avatar" then depended on thread timing: the next item was
+     * the filtered state of the old query ("expected Avatar but was Av"), in about one run in four when the body was
+     * repeated, and once in a while in the full suite. Here Main is the test scheduler, so the view model, the
+     * debounce and the test all share one clock and nothing is left to timing.
      */
     @Test
     fun searchDebounce_echoesRawQueryImmediately_andFiltersAfterPause() {

@@ -73,6 +73,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -82,6 +84,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.aptura.player.R
 import org.aptura.player.domain.model.DomainMediaItem
 import org.aptura.player.domain.model.PlayMode
 import org.aptura.player.theme.ApturaColors
@@ -176,13 +179,13 @@ fun PlaybackQueueContent(
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.QueueMusic,
-                            contentDescription = "Queue",
+                            contentDescription = stringResource(R.string.common_queue),
                             tint = ApturaColors.AccentPrimary,
                             modifier = Modifier.size(22.dp)
                         )
                     }
                     Text(
-                        text = "Queue",
+                        text = stringResource(R.string.common_queue),
                         color = ApturaColors.TextHighEmphasis,
                         style = ApturaTypography.titleLarge.copy(fontSize = 18.sp),
                         modifier = Modifier.semantics { heading() }
@@ -217,10 +220,10 @@ fun PlaybackQueueContent(
                         PlayMode.SHUFFLE -> Icons.Default.Shuffle
                     }
                     val modeLabel = when (playMode) {
-                        PlayMode.NORMAL -> "Play all"
-                        PlayMode.REPEAT_ALL -> "Repeat all"
-                        PlayMode.REPEAT_ONE -> "Repeat one"
-                        PlayMode.SHUFFLE -> "Shuffle"
+                        PlayMode.NORMAL -> stringResource(R.string.common_play_all)
+                        PlayMode.REPEAT_ALL -> stringResource(R.string.player_repeat_all)
+                        PlayMode.REPEAT_ONE -> stringResource(R.string.player_repeat_one)
+                        PlayMode.SHUFFLE -> stringResource(R.string.common_shuffle)
                     }
 
                     FilterChip(
@@ -270,7 +273,7 @@ fun PlaybackQueueContent(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.DeleteSweep,
-                                contentDescription = "Clear queue",
+                                contentDescription = stringResource(R.string.player_clear_queue),
                                 tint = ApturaColors.TextMediumEmphasis,
                                 modifier = Modifier.size(20.dp)
                             )
@@ -302,7 +305,7 @@ fun PlaybackQueueContent(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            text = "Cleared $clearedCount ${if (clearedCount == 1) "video" else "videos"} from queue",
+                            text = pluralStringResource(R.plurals.player_cleared_from_queue, clearedCount, clearedCount),
                             color = ApturaColors.TextHighEmphasis,
                             style = ApturaTypography.bodySmall,
                             modifier = Modifier.weight(1f)
@@ -315,7 +318,7 @@ fun PlaybackQueueContent(
                             }
                         ) {
                             Text(
-                                text = "Undo",
+                                text = stringResource(R.string.common_undo),
                                 color = ApturaColors.AccentPrimary,
                                 style = ApturaTypography.labelLarge
                             )
@@ -333,7 +336,7 @@ fun PlaybackQueueContent(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "Queue is empty",
+                        text = stringResource(R.string.player_queue_is_empty),
                         color = ApturaColors.TextMediumEmphasis,
                         fontSize = 14.sp
                     )
@@ -434,7 +437,7 @@ private fun QueueItemRow(
                     .clip(RoundedCornerShape(8.dp))
                     .clickable(
                         role = Role.Button,
-                        onClickLabel = "Play ${item.title}",
+                        onClickLabel = stringResource(R.string.player_play, item.title),
                         onClick = onClick
                     )
                     .padding(horizontal = if (isCompact) 2.dp else 4.dp, vertical = 4.dp),
@@ -452,7 +455,7 @@ private fun QueueItemRow(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Equalizer,
-                            contentDescription = "Now playing",
+                            contentDescription = stringResource(R.string.player_now_playing),
                             tint = ApturaColors.AccentPrimary,
                             modifier = Modifier.size(if (isCompact) 14.dp else 16.dp)
                         )
@@ -514,7 +517,7 @@ private fun QueueItemRow(
                                 shape = RoundedCornerShape(4.dp)
                             ) {
                                 Text(
-                                    text = "NOW",
+                                    text = stringResource(R.string.player_now),
                                     color = ApturaColors.TextOnAccent,
                                     fontSize = 9.sp,
                                     fontWeight = FontWeight.Bold,
@@ -549,7 +552,7 @@ private fun QueueItemRow(
                     ) {
                         Icon(
                             imageVector = Icons.Default.KeyboardArrowUp,
-                            contentDescription = "Move up $cleanTitle",
+                            contentDescription = stringResource(R.string.player_move_up, cleanTitle),
                             tint = ApturaColors.TextMediumEmphasis,
                             modifier = Modifier.size(20.dp)
                         )
@@ -562,7 +565,7 @@ private fun QueueItemRow(
                     ) {
                         Icon(
                             imageVector = Icons.Default.KeyboardArrowDown,
-                            contentDescription = "Move down $cleanTitle",
+                            contentDescription = stringResource(R.string.player_move_down, cleanTitle),
                             tint = ApturaColors.TextMediumEmphasis,
                             modifier = Modifier.size(20.dp)
                         )
@@ -575,7 +578,7 @@ private fun QueueItemRow(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Close,
-                            contentDescription = "Remove $cleanTitle from queue",
+                            contentDescription = stringResource(R.string.player_remove_from_queue, cleanTitle),
                             tint = ApturaColors.TextMediumEmphasis,
                             modifier = Modifier.size(18.dp)
                         )

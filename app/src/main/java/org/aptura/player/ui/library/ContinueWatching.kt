@@ -31,11 +31,13 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import org.aptura.player.R
+import org.aptura.player.core.platform.AppText
 import org.aptura.player.theme.ApturaColors
 import org.aptura.player.theme.ApturaTypography
 import org.aptura.player.ui.components.SectionTitle
 
-const val CONTINUE_WATCHING_TITLE = "Continue watching"
+val CONTINUE_WATCHING_TITLE: String get() = AppText.get(R.string.continue_watching)
 
 private val CARD_WIDTH = 248.dp
 
@@ -82,7 +84,7 @@ private fun ContinueWatchingCard(
             .clip(RoundedCornerShape(16.dp))
             .clickable(onClick = onClick)
             // One TalkBack stop per card, announced as an action: "Resume Title, 12 min left".
-            .semantics(mergeDescendants = true) { contentDescription = "Resume ${card.title}, $remaining" }
+            .semantics(mergeDescendants = true) { contentDescription = AppText.get(R.string.library_resume, card.title, remaining) }
     ) {
         Box(
             modifier = Modifier

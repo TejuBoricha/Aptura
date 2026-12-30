@@ -4,6 +4,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.widget.Toast
+import androidx.compose.ui.res.stringResource
 import androidx.core.net.toUri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -16,6 +17,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.windowInsetsPadding
+import org.aptura.player.R
+import org.aptura.player.core.platform.AppText
 import org.aptura.player.ui.components.StableNavigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -167,8 +170,8 @@ fun MediaDetailsContent(
     }
     val storagePath: String? = resolvedPath?.value
     val storagePathLabel = when {
-        resolvedPath == null -> "Locating file…"
-        storagePath == null -> "Unknown"
+        resolvedPath == null -> stringResource(R.string.library_locating_file)
+        storagePath == null -> stringResource(R.string.common_unknown)
         else -> storagePath
     }
     val title = MediaFormatters.cleanTitle(item.title)
@@ -192,7 +195,7 @@ fun MediaDetailsContent(
                     IconButton(onClick = onClose, modifier = Modifier.size(48.dp).offset(x = (-12).dp)) {
                         Icon(
                             imageVector = Icons.Default.Close,
-                            contentDescription = "Close details",
+                            contentDescription = stringResource(R.string.library_close_details),
                             tint = ApturaColors.TextMediumEmphasis
                         )
                     }
@@ -203,7 +206,7 @@ fun MediaDetailsContent(
                     IconButton(onClick = onToggleFavoriteClick, modifier = Modifier.size(48.dp).offset(x = 12.dp)) {
                         Icon(
                             imageVector = if (item.isFavorite) Icons.Filled.Star else Icons.Outlined.StarOutline,
-                            contentDescription = if (item.isFavorite) "Remove from favorites" else "Add to favorites",
+                            contentDescription = if (item.isFavorite) stringResource(R.string.library_remove_from_favorites) else stringResource(R.string.library_add_to_favorites),
                             tint = if (item.isFavorite) ApturaColors.AccentPrimary else ApturaColors.TextMediumEmphasis
                         )
                     }
@@ -256,8 +259,8 @@ fun MediaDetailsContent(
                     MediaFormatters.qualityLabel(item.width, item.height)?.let { SpecChip(it) }
                     SpecChip(MediaFormatters.formatFileSize(item.sizeBytes))
                     when (playability) {
-                        is MediaPlayability.VideoUnsupported -> WarningSpecChip("May not play here")
-                        is MediaPlayability.AudioUnsupported -> WarningSpecChip("Audio may not play here")
+                        is MediaPlayability.VideoUnsupported -> WarningSpecChip(stringResource(R.string.library_may_not_play_here))
+                        is MediaPlayability.AudioUnsupported -> WarningSpecChip(stringResource(R.string.library_audio_may_not_play_here))
                         MediaPlayability.Unknown, MediaPlayability.Playable -> Unit
                     }
                 }
@@ -280,16 +283,16 @@ fun MediaDetailsContent(
                     // "Resume" only when the player will: the same rule it uses, so the button never promises a resume that then
                     // starts from the beginning (audit FUNC-08).
                     text = if (ResumeRules.resumeStartMs(item.playbackPositionMs, item.durationMs, item.isCompleted) != null) {
-                        "Resume"
+                        stringResource(R.string.library_resume_2)
                     } else {
-                        "Play"
+                        stringResource(R.string.common_play)
                     },
                     icon = Icons.Default.PlayArrow,
                     onClick = onPlayClick,
                     modifier = Modifier.weight(1f)
                 )
                 ApturaOutlinedButton(
-                    text = "Audio only",
+                    text = stringResource(R.string.common_audio_only),
                     icon = Icons.Default.Headphones,
                     onClick = onPlayAudioOnlyClick,
                     modifier = Modifier.weight(1f)
@@ -297,18 +300,18 @@ fun MediaDetailsContent(
             }
             Spacer(Modifier.height(16.dp))
             Row(modifier = Modifier.fillMaxWidth()) {
-                QuickAction(Icons.AutoMirrored.Filled.PlaylistPlay, "Play next", onPlayNextClick, Modifier.weight(1f))
-                QuickAction(Icons.AutoMirrored.Filled.PlaylistAdd, "Queue", onAddToQueueClick, Modifier.weight(1f))
-                QuickAction(Icons.Default.Edit, "Rename", onRenameClick, Modifier.weight(1f))
-                QuickAction(Icons.Default.Share, "Share", onShareClick, Modifier.weight(1f))
-                QuickAction(Icons.AutoMirrored.Filled.OpenInNew, "Open with", onOpenWithClick, Modifier.weight(1f))
+                QuickAction(Icons.AutoMirrored.Filled.PlaylistPlay, stringResource(R.string.library_play_next), onPlayNextClick, Modifier.weight(1f))
+                QuickAction(Icons.AutoMirrored.Filled.PlaylistAdd, stringResource(R.string.common_queue), onAddToQueueClick, Modifier.weight(1f))
+                QuickAction(Icons.Default.Edit, stringResource(R.string.common_rename), onRenameClick, Modifier.weight(1f))
+                QuickAction(Icons.Default.Share, stringResource(R.string.common_share), onShareClick, Modifier.weight(1f))
+                QuickAction(Icons.AutoMirrored.Filled.OpenInNew, stringResource(R.string.library_open_with), onOpenWithClick, Modifier.weight(1f))
             }
         }
 
         // ---- Progress -------------------------------------------------------------------------------------------
         val hasProgress = item.playbackPositionMs >= 1000L || item.isCompleted
         var previousProgress by remember(item.uri) { mutableStateOf<Pair<Long, Boolean>?>(null) }
-        DetailsSection("Progress") {
+        DetailsSection(stringResource(R.string.library_progress)) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -318,14 +321,13 @@ fun MediaDetailsContent(
             ) {
                 Text(
                     text = when {
-                        item.isCompleted -> "Watched"
+                        item.isCompleted -> stringResource(R.string.library_watched)
                         item.playbackPositionMs >= 1000L && item.durationMs > 0L ->
-                            "Stopped at ${MediaFormatters.formatDuration(item.playbackPositionMs)} of " +
-                                MediaFormatters.formatDuration(item.durationMs)
+                            stringResource(R.string.library_stopped_at_of, MediaFormatters.formatDuration(item.playbackPositionMs), MediaFormatters.formatDuration(item.durationMs))
                         item.playbackPositionMs >= 1000L ->
-                            "Stopped at ${MediaFormatters.formatDuration(item.playbackPositionMs)}"
-                        previousProgress != null -> "Progress reset"
-                        else -> "Not started"
+                            stringResource(R.string.library_stopped_at, MediaFormatters.formatDuration(item.playbackPositionMs))
+                        previousProgress != null -> stringResource(R.string.library_progress_reset)
+                        else -> stringResource(R.string.library_not_started)
                     },
                     style = ApturaTypography.bodyLarge.copy(fontFeatureSettings = "tnum"),
                     color = if (item.isCompleted) ApturaColors.StatusSuccess else ApturaColors.TextHighEmphasis,
@@ -333,7 +335,7 @@ fun MediaDetailsContent(
                 )
                 if (hasProgress) {
                     ApturaTextButton(
-                        text = "Reset",
+                        text = stringResource(R.string.common_reset),
                         onClick = {
                             previousProgress = item.playbackPositionMs to item.isCompleted
                             onResetProgressClick()
@@ -342,7 +344,7 @@ fun MediaDetailsContent(
                     )
                 } else if (previousProgress != null) {
                     ApturaTextButton(
-                        text = "Undo",
+                        text = stringResource(R.string.common_undo),
                         onClick = {
                             val saved = previousProgress ?: return@ApturaTextButton
                             previousProgress = null
@@ -355,7 +357,7 @@ fun MediaDetailsContent(
         }
 
         // ---- Location -------------------------------------------------------------------------------------------
-        DetailsSection("Location") {
+        DetailsSection(stringResource(R.string.library_location)) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -372,15 +374,15 @@ fun MediaDetailsContent(
                     enabled = storagePath != null,
                     onClick = {
                         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                        val clip = ClipData.newPlainText("Video Path", storagePath.orEmpty())
+                        val clip = ClipData.newPlainText(AppText.get(R.string.library_video_path), storagePath.orEmpty())
                         clipboard.setPrimaryClip(clip)
-                        Toast.makeText(context, "Storage path copied to clipboard", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, AppText.get(R.string.library_storage_path_copied_to_clipboard), Toast.LENGTH_SHORT).show()
                     },
                     modifier = Modifier.size(48.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.ContentCopy,
-                        contentDescription = "Copy path",
+                        contentDescription = stringResource(R.string.library_copy_path),
                         tint = ApturaColors.TextMediumEmphasis,
                         modifier = Modifier.size(20.dp)
                     )
@@ -389,33 +391,33 @@ fun MediaDetailsContent(
         }
 
         // ---- Video ----------------------------------------------------------------------------------------------
-        DetailsSection("Video") {
-            MetadataRow("Codec", extended?.videoCodec ?: unknownOrLoading(extended))
+        DetailsSection(stringResource(R.string.common_video)) {
+            MetadataRow(stringResource(R.string.library_codec), extended?.videoCodec ?: unknownOrLoading(extended))
             if (item.width > 0 && item.height > 0) {
-                MetadataRow("Resolution", MediaFormatters.formatResolution(item.width, item.height))
+                MetadataRow(stringResource(R.string.library_resolution), MediaFormatters.formatResolution(item.width, item.height))
             }
             if (item.frameRate > 0f) {
-                MetadataRow("Frame rate", "%.2f fps".format(item.frameRate))
+                MetadataRow(stringResource(R.string.library_frame_rate), "%.2f fps".format(item.frameRate))
             }
             // Label what the number really is: the container's overall bitrate is not the video stream's bitrate.
             val streamBitrate = extended?.videoBitrate?.takeIf { it > 0L }
             val overallBitrate = extended?.bitRateTotal?.takeIf { it > 0L }
             when {
-                streamBitrate != null -> MetadataRow("Video bitrate", MediaMetadataInspector.formatBitrate(streamBitrate))
-                overallBitrate != null -> MetadataRow("Overall bitrate", MediaMetadataInspector.formatBitrate(overallBitrate))
+                streamBitrate != null -> MetadataRow(stringResource(R.string.library_video_bitrate), MediaMetadataInspector.formatBitrate(streamBitrate))
+                overallBitrate != null -> MetadataRow(stringResource(R.string.library_overall_bitrate), MediaMetadataInspector.formatBitrate(overallBitrate))
             }
             if (extended != null && extended.colorTransfer != null) {
-                MetadataRow("Dynamic range", extended.colorTransfer)
+                MetadataRow(stringResource(R.string.library_dynamic_range), extended.colorTransfer)
             } else if (extended?.isHdr == true) {
-                MetadataRow("Dynamic range", "HDR10 (10-bit)")
+                MetadataRow(stringResource(R.string.library_dynamic_range), "HDR10 (10-bit)")
             }
             if (extended?.colorStandard != null) {
-                MetadataRow("Color space", extended.colorStandard)
+                MetadataRow(stringResource(R.string.library_color_space), extended.colorStandard)
             }
         }
 
         // ---- Audio ----------------------------------------------------------------------------------------------
-        DetailsSection("Audio") {
+        DetailsSection(stringResource(R.string.common_audio)) {
             if (extended != null && extended.audioTracks.isNotEmpty()) {
                 extended.audioTracks.forEachIndexed { idx, track ->
                     val channelStr = MediaMetadataInspector.formatChannels(track.channelCount)
@@ -426,44 +428,44 @@ fun MediaDetailsContent(
                         codecReport != null &&
                         !DeviceCodecSupport.isAudioMimeSupported(track.mime, codecReport)
                     ) {
-                        " · Not supported on this device"
+                        stringResource(R.string.library_not_supported_on_this_device)
                     } else {
                         ""
                     }
                     MetadataRow(
-                        label = if (extended.audioTracks.size > 1) "Track ${idx + 1}$langStr" else "Stream$langStr",
+                        label = if (extended.audioTracks.size > 1) stringResource(R.string.player_track, idx + 1) + langStr else stringResource(R.string.library_stream) + langStr,
                         value = "${track.codec} · $channelStr · $sampleRateStr$brStr$supportSuffix"
                     )
                 }
             } else {
-                MetadataRow("Stream", if (extended?.inspected == true) "None found" else unknownOrLoading(extended))
+                MetadataRow(stringResource(R.string.library_stream), if (extended?.inspected == true) stringResource(R.string.library_none_found) else unknownOrLoading(extended))
             }
         }
 
         // ---- Subtitles ------------------------------------------------------------------------------------------
-        DetailsSection("Subtitles") {
+        DetailsSection(stringResource(R.string.common_subtitles)) {
             if (extended != null && extended.subtitleTracks.isNotEmpty()) {
                 extended.subtitleTracks.forEachIndexed { idx, sub ->
                     val langStr = MediaLanguageLabels.displayName(sub.language)?.let { " ($it)" } ?: ""
-                    MetadataRow("Track ${idx + 1}$langStr", sub.format)
+                    MetadataRow(stringResource(R.string.player_track, idx + 1) + langStr, sub.format)
                 }
             } else {
-                MetadataRow("Embedded", if (extended?.inspected == true) "None" else unknownOrLoading(extended))
+                MetadataRow(stringResource(R.string.common_embedded), if (extended?.inspected == true) stringResource(R.string.library_none) else unknownOrLoading(extended))
             }
         }
 
         // ---- File -----------------------------------------------------------------------------------------------
-        DetailsSection("File") {
-            MetadataRow("Size", "${MediaFormatters.formatFileSize(item.sizeBytes)} (${MediaFormatters.formatExactBytes(item.sizeBytes)})")
-            MetadataRow("Duration", MediaFormatters.formatDuration(item.durationMs))
+        DetailsSection(stringResource(R.string.library_file)) {
+            MetadataRow(stringResource(R.string.common_size), "${MediaFormatters.formatFileSize(item.sizeBytes)} (${MediaFormatters.formatExactBytes(item.sizeBytes)})")
+            MetadataRow(stringResource(R.string.library_duration), MediaFormatters.formatDuration(item.durationMs))
             if (!item.mimeType.isNullOrBlank()) {
-                MetadataRow("Format", "${MediaFormatters.formatContainer(item.mimeType, item.title)} · ${item.mimeType}")
+                MetadataRow(stringResource(R.string.library_format), "${MediaFormatters.formatContainer(item.mimeType, item.title)} · ${item.mimeType}")
             }
             if (item.dateAddedSec > 0L) {
-                MetadataRow("Added", MediaFormatters.formatTimestamp(item.dateAddedSec))
+                MetadataRow(stringResource(R.string.library_added), MediaFormatters.formatTimestamp(item.dateAddedSec))
             }
             if (item.dateModifiedSec > 0L) {
-                MetadataRow("Modified", MediaFormatters.formatTimestamp(item.dateModifiedSec))
+                MetadataRow(stringResource(R.string.library_modified), MediaFormatters.formatTimestamp(item.dateModifiedSec))
             }
         }
 
@@ -472,13 +474,13 @@ fun MediaDetailsContent(
             Spacer(Modifier.height(24.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 ApturaOutlinedButton(
-                    text = "Hide",
+                    text = stringResource(R.string.library_hide),
                     icon = Icons.Default.VisibilityOff,
                     onClick = onHideClick,
                     modifier = Modifier.weight(1f)
                 )
                 ApturaOutlinedButton(
-                    text = "Delete",
+                    text = stringResource(R.string.common_delete),
                     icon = Icons.Default.DeleteOutline,
                     tone = ApturaTone.Destructive,
                     onClick = onDeleteClick,
@@ -577,4 +579,4 @@ private data class DetailLookup<T>(val value: T?)
 
 /** What to show for a value we could not read: "Reading…" while inspection runs, "Unknown" once it has failed. */
 private fun unknownOrLoading(inspection: MediaExtendedMetadata?): String =
-    if (inspection == null) "Reading…" else "Unknown"
+    if (inspection == null) AppText.get(R.string.common_reading) else AppText.get(R.string.common_unknown)

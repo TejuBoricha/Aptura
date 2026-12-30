@@ -33,7 +33,9 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import org.aptura.player.R
 import org.aptura.player.theme.ApturaColors
 
 // The audio-only panel's region: clear of the top bar above and of the centred transport cluster below (half of its
@@ -104,7 +106,7 @@ internal fun BoxScope.PlayerHuds(uiState: PlayerUiState, isPipMode: Boolean, onE
             VerticalLevelGaugeHud(
                 valuePercent = vol,
                 icon = Icons.AutoMirrored.Filled.VolumeUp,
-                label = "Volume"
+                label = stringResource(R.string.common_volume)
             )
         }
     }
@@ -124,7 +126,7 @@ internal fun BoxScope.PlayerHuds(uiState: PlayerUiState, isPipMode: Boolean, onE
             VerticalLevelGaugeHud(
                 valuePercent = bri,
                 icon = Icons.Filled.BrightnessMedium,
-                label = "Brightness"
+                label = stringResource(R.string.common_brightness)
             )
         }
     }

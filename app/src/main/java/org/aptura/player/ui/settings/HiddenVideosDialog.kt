@@ -21,10 +21,13 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import org.aptura.player.R
+import org.aptura.player.core.platform.AppText
 import org.aptura.player.domain.model.DomainMediaItem
 import org.aptura.player.theme.ApturaColors
 import org.aptura.player.theme.ApturaTypography
@@ -52,7 +55,7 @@ internal fun rememberDeviceUnlock(title: String, onUnlocked: () -> Unit): () -> 
             try {
                 launcher.launch(prompt)
             } catch (_: ActivityNotFoundException) {
-                Toast.makeText(context, "This phone can't show its unlock screen", Toast.LENGTH_LONG).show()
+                Toast.makeText(context, AppText.get(R.string.settings_this_phone_cant_show_its_unlock), Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -69,14 +72,14 @@ internal fun HiddenVideosDialog(
     ApturaDialog(
         onDismissRequest = onDismiss,
         icon = Icons.Default.VisibilityOff,
-        title = "Hidden videos",
-        message = "Hidden only in Aptura. Other apps can still see these files.",
-        confirmLabel = "Unhide all",
+        title = stringResource(R.string.settings_hidden_videos),
+        message = stringResource(R.string.settings_hidden_only_in_aptura_other_apps),
+        confirmLabel = stringResource(R.string.settings_unhide_all),
         onConfirm = {
             onUnhideAll()
             onDismiss()
         },
-        dismissLabel = "Close"
+        dismissLabel = stringResource(R.string.common_close)
     ) {
         LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 320.dp)) {
             items(videos, key = { it.uri }) { video ->
@@ -93,9 +96,9 @@ internal fun HiddenVideosDialog(
                         modifier = Modifier.weight(1f).padding(end = 12.dp)
                     )
                     PillButton(
-                        text = "Unhide",
+                        text = stringResource(R.string.settings_unhide_2),
                         onClick = { onUnhide(video.uri) },
-                        modifier = Modifier.semantics { contentDescription = "Unhide ${video.title}" }
+                        modifier = Modifier.semantics { contentDescription = AppText.get(R.string.settings_unhide, video.title) }
                     )
                 }
             }

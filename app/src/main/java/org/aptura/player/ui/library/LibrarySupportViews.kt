@@ -52,6 +52,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
@@ -61,7 +62,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
+import org.aptura.player.R
 import org.aptura.player.core.media.MediaTransferProgress
+import org.aptura.player.core.platform.AppText
 import org.aptura.player.theme.ApturaColors
 import org.aptura.player.theme.ApturaTypography
 import org.aptura.player.ui.components.ApturaButton
@@ -88,14 +91,14 @@ internal fun TransferProgressDialog(
     ApturaDialog(
         onDismissRequest = onHide,
         title = transferTitle(progress, isMove),
-        message = "You can keep using the library meanwhile.",
-        confirmLabel = "Hide",
+        message = stringResource(R.string.library_you_can_keep_using_the_library),
+        confirmLabel = stringResource(R.string.library_hide),
         onConfirm = onHide,
-        dismissLabel = if (isCancelling) "Cancelling…" else if (isMove) "Cancel move" else "Cancel copy",
+        dismissLabel = if (isCancelling) stringResource(R.string.library_cancelling) else if (isMove) stringResource(R.string.library_cancel_move) else stringResource(R.string.library_cancel_copy),
         onDismiss = { if (!isCancelling) onCancel() }
     ) {
         Text(
-            text = progress.currentName.ifBlank { "Preparing…" },
+            text = progress.currentName.ifBlank { stringResource(R.string.library_preparing) },
             style = ApturaTypography.bodyLarge,
             color = ApturaColors.TextHighEmphasis,
             maxLines = 1,
@@ -120,10 +123,10 @@ internal fun TransferProgressDialog(
         ) {
             Text(
                 text = buildString {
-                    append("${progress.completedFiles} of ${progress.totalFiles} files")
+                    append(AppText.count(R.plurals.library_files_done, progress.totalFiles, progress.completedFiles, progress.totalFiles))
                     if (progress.totalBytes > 0L) {
-                        append("  ·  ${MediaFormatters.formatFileSize(progress.copiedBytes)} of ")
-                        append(MediaFormatters.formatFileSize(progress.totalBytes))
+                        append("  ·  ")
+                        append(AppText.get(R.string.common_of, MediaFormatters.formatFileSize(progress.copiedBytes), MediaFormatters.formatFileSize(progress.totalBytes)))
                     }
                 },
                 style = ApturaTypography.bodySmall.copy(fontFeatureSettings = "tnum"),
@@ -186,7 +189,7 @@ internal fun LibraryUndoSnackbar(
                 }
             ) {
                 Text(
-                    text = "Undo",
+                    text = stringResource(R.string.common_undo),
                     style = ApturaTypography.labelLarge,
                     color = ApturaColors.AccentPrimary
                 )
@@ -197,7 +200,7 @@ internal fun LibraryUndoSnackbar(
             ) {
                 Icon(
                     imageVector = Icons.Default.Close,
-                    contentDescription = "Dismiss undo notice",
+                    contentDescription = stringResource(R.string.library_dismiss_undo_notice),
                     tint = ApturaColors.TextLowEmphasis,
                     modifier = Modifier.size(18.dp)
                 )
@@ -263,7 +266,7 @@ internal fun LibraryAppBar(onSettingsClick: () -> Unit) {
         IconButton(onClick = onSettingsClick, modifier = Modifier.size(48.dp)) {
             Icon(
                 imageVector = Icons.Outlined.Settings,
-                contentDescription = "Settings",
+                contentDescription = stringResource(R.string.common_settings),
                 tint = ApturaColors.TextMediumEmphasis
             )
         }
@@ -324,11 +327,11 @@ internal fun MediaLibraryEmptyView(
 
                 Text(
                     text = when {
-                        isPermissionDenied -> "Allow access to your videos"
-                        isPartialMediaAccess -> "No videos selected"
-                        isFiltered && query.isNotBlank() -> "No results for “$query”"
-                        isFiltered -> "No videos in this folder"
-                        else -> "No videos yet"
+                        isPermissionDenied -> stringResource(R.string.library_allow_access_to_your_videos)
+                        isPartialMediaAccess -> stringResource(R.string.library_no_videos_selected)
+                        isFiltered && query.isNotBlank() -> stringResource(R.string.library_no_results_for, query)
+                        isFiltered -> stringResource(R.string.library_no_videos_in_this_folder)
+                        else -> stringResource(R.string.library_no_videos_yet)
                     },
                     style = ApturaTypography.headlineMedium,
                     color = ApturaColors.TextHighEmphasis,
@@ -339,11 +342,11 @@ internal fun MediaLibraryEmptyView(
 
                 Text(
                     text = when {
-                        isPermissionDenied -> "Aptura needs permission to list the videos on this device. You can also add only the folders you choose."
-                        isPartialMediaAccess -> "Aptura can only see the videos you select. Pick videos to show, or allow all videos in settings."
-                        isFiltered && query.isNotBlank() -> "Check the spelling, or try a shorter part of the title."
-                        isFiltered -> "Videos in this folder will appear here once added or moved."
-                        else -> "Aptura lists the videos on this device and its SD card. Scan again after adding files, or add a folder it can't see yet."
+                        isPermissionDenied -> stringResource(R.string.library_aptura_needs_permission_to_list_the)
+                        isPartialMediaAccess -> stringResource(R.string.library_aptura_can_only_see_the_videos)
+                        isFiltered && query.isNotBlank() -> stringResource(R.string.library_check_the_spelling_or_try_a)
+                        isFiltered -> stringResource(R.string.library_videos_in_this_folder_will_appear)
+                        else -> stringResource(R.string.library_aptura_lists_the_videos_on_this)
                     },
                     style = ApturaTypography.bodyLarge,
                     color = ApturaColors.TextMediumEmphasis,
@@ -355,53 +358,53 @@ internal fun MediaLibraryEmptyView(
                 when {
                     isPermissionDenied -> {
                         ApturaButton(
-                            text = "Allow access",
+                            text = stringResource(R.string.common_allow_access),
                             onClick = onRequestPermission,
                             modifier = Modifier.fillMaxWidth()
                         )
                         Spacer(Modifier.height(10.dp))
                         ApturaOutlinedButton(
-                            text = "Add a folder",
+                            text = stringResource(R.string.library_add_a_folder),
                             icon = Icons.Outlined.CreateNewFolder,
                             onClick = onAddFolderClick,
                             modifier = Modifier.fillMaxWidth()
                         )
-                        ApturaTextButton(text = "Open a single file", onClick = onOpenFilePicker)
+                        ApturaTextButton(text = stringResource(R.string.library_open_a_single_file), onClick = onOpenFilePicker)
                     }
 
                     isPartialMediaAccess -> {
                         ApturaButton(
-                            text = "Select more videos",
+                            text = stringResource(R.string.library_select_more_videos),
                             onClick = onRequestPermission,
                             modifier = Modifier.fillMaxWidth()
                         )
                         Spacer(Modifier.height(10.dp))
                         ApturaOutlinedButton(
-                            text = "Allow all in settings",
+                            text = stringResource(R.string.library_allow_all_in_settings),
                             onClick = onOpenAppSettings,
                             modifier = Modifier.fillMaxWidth()
                         )
-                        ApturaTextButton(text = "Add a folder", onClick = onAddFolderClick)
+                        ApturaTextButton(text = stringResource(R.string.library_add_a_folder), onClick = onAddFolderClick)
                     }
 
                     isFiltered -> {
                         if (query.isNotBlank()) {
-                            ApturaButton(text = "Clear search", onClick = onClearSearch)
+                            ApturaButton(text = stringResource(R.string.library_clear_search), onClick = onClearSearch)
                         } else {
-                            ApturaButton(text = "Show all videos", onClick = onShowAllVideos)
+                            ApturaButton(text = stringResource(R.string.library_show_all_videos), onClick = onShowAllVideos)
                         }
                     }
 
                     else -> {
                         ApturaButton(
-                            text = "Rescan library",
+                            text = stringResource(R.string.common_rescan_library),
                             icon = Icons.Default.Refresh,
                             onClick = onRefresh,
                             modifier = Modifier.fillMaxWidth()
                         )
                         Spacer(Modifier.height(10.dp))
                         ApturaOutlinedButton(
-                            text = "Add a folder",
+                            text = stringResource(R.string.library_add_a_folder),
                             icon = Icons.Outlined.CreateNewFolder,
                             onClick = onAddFolderClick,
                             modifier = Modifier.fillMaxWidth()
@@ -443,7 +446,7 @@ internal fun MediaLibraryLoadingView(modifier: Modifier = Modifier) {
             modifier = Modifier
                 .fillMaxSize()
                 .padding(horizontal = pagePadding)
-                .semantics(mergeDescendants = true) { contentDescription = "Looking for videos. The first scan can take a little while." }
+                .semantics(mergeDescendants = true) { contentDescription = AppText.get(R.string.library_looking_for_videos_the_first_scan) }
         ) {
             SkeletonBlock(
                 modifier = Modifier
@@ -453,12 +456,12 @@ internal fun MediaLibraryLoadingView(modifier: Modifier = Modifier) {
             )
             Spacer(Modifier.height(20.dp))
             Text(
-                text = "Looking for videos…",
+                text = stringResource(R.string.library_looking_for_videos),
                 style = ApturaTypography.bodyMedium,
                 color = ApturaColors.TextMediumEmphasis
             )
             Text(
-                text = "The first scan can take a little while.",
+                text = stringResource(R.string.library_the_first_scan_can_take_a),
                 style = ApturaTypography.bodySmall,
                 color = ApturaColors.TextLowEmphasis
             )

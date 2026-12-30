@@ -30,6 +30,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.res.stringResource
+import org.aptura.player.R
+import org.aptura.player.core.platform.AppText
 import org.aptura.player.core.settings.ApturaSettings
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -206,35 +209,35 @@ private fun GuideContent(
                         0 -> {
                             if (!shortWindow) WelcomeHero(Modifier.reveal(0))
                             PageHeading(
-                                label = "Welcome to Aptura",
-                                title = "Everything stays on your device",
-                                body = "Aptura plays the videos already on your phone. It has no internet permission at all, so the app itself cannot upload, track or sell anything."
+                                label = stringResource(R.string.guide_welcome_to_aptura),
+                                title = stringResource(R.string.guide_everything_stays_on_your_device),
+                                body = stringResource(R.string.guide_aptura_plays_the_videos_already_on)
                             )
                             PrivacyFacts()
                         }
                         1 -> {
                             PageHeading(
-                                label = "Your library",
-                                title = "Find it, then pick up where you left off",
-                                body = "Videos appear on their own and stay up to date. Try the layouts below."
+                                label = stringResource(R.string.guide_your_library),
+                                title = stringResource(R.string.guide_find_it_then_pick_up_where),
+                                body = stringResource(R.string.guide_videos_appear_on_their_own_and)
                             )
                             LibraryDemo(Modifier.reveal(4), library = library)
                             FeatureList(LibraryFeatures)
                         }
                         2 -> {
                             PageHeading(
-                                label = "In the player",
-                                title = "Control playback with your thumbs",
-                                body = "The screen is split in two. No buttons needed."
+                                label = stringResource(R.string.guide_in_the_player),
+                                title = stringResource(R.string.guide_control_playback_with_your_thumbs),
+                                body = stringResource(R.string.guide_the_screen_is_split_in_two)
                             )
                             PlayerDemo(Modifier.reveal(4), seekDeltaSeconds = seekDeltaSeconds)
                             FeatureList(ExtraGestures)
                         }
                         3 -> {
                             PageHeading(
-                                label = "Tools",
-                                title = "Tools for the details",
-                                body = "Tap the screen while a video plays to show the controls and menus. These are in there."
+                                label = stringResource(R.string.common_tools),
+                                title = stringResource(R.string.guide_tools_for_the_details),
+                                body = stringResource(R.string.guide_tap_the_screen_while_a_video)
                             )
                             SpeedTryIt(Modifier.reveal(4))
                             ToolGrid()
@@ -242,12 +245,12 @@ private fun GuideContent(
                         else -> {
                             if (!shortWindow) AccessHero(hasAccess = hasStorageAccess, modifier = Modifier.reveal(0))
                             PageHeading(
-                                label = if (hasStorageAccess) "Ready" else "Access",
-                                title = if (hasStorageAccess) "You're all set" else "Let Aptura see your videos",
+                                label = if (hasStorageAccess) stringResource(R.string.guide_ready) else stringResource(R.string.guide_access),
+                                title = if (hasStorageAccess) stringResource(R.string.guide_youre_all_set) else stringResource(R.string.guide_let_aptura_see_your_videos),
                                 body = if (hasStorageAccess) {
-                                    "You can start watching now."
+                                    stringResource(R.string.guide_you_can_start_watching_now)
                                 } else {
-                                    "To list the videos on your device, Aptura needs permission to read them."
+                                    stringResource(R.string.guide_to_list_the_videos_on_your)
                                 }
                             )
                             AccessExplainer(hasAccess = hasStorageAccess)
@@ -286,7 +289,7 @@ private fun GuideContent(
                     TextButton(
                         onClick = { coroutineScope.launch { pagerState.animateScrollToPage(LAST_PAGE) } }
                     ) {
-                        Text(text = "Skip", style = ApturaTypography.labelLarge, color = ApturaColors.TextMediumEmphasis)
+                        Text(text = stringResource(R.string.guide_skip), style = ApturaTypography.labelLarge, color = ApturaColors.TextMediumEmphasis)
                     }
                 }
             }
@@ -372,15 +375,15 @@ private fun GuidePrimaryButton(
     )
     when {
         page < LAST_PAGE -> Button(onClick = onNext, modifier = modifier, shape = CircleShape, colors = colors) {
-            Text(text = "Continue", style = ApturaTypography.labelLarge, fontWeight = FontWeight.Bold)
+            Text(text = stringResource(R.string.common_continue), style = ApturaTypography.labelLarge, fontWeight = FontWeight.Bold)
             Spacer(Modifier.width(8.dp))
             Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, modifier = Modifier.size(18.dp))
         }
         hasStorageAccess -> Button(onClick = onFinish, modifier = modifier, shape = CircleShape, colors = colors) {
-            Text(text = "Start watching", style = ApturaTypography.labelLarge, fontWeight = FontWeight.Bold)
+            Text(text = stringResource(R.string.guide_start_watching), style = ApturaTypography.labelLarge, fontWeight = FontWeight.Bold)
         }
         else -> Button(onClick = onRequestPermission, modifier = modifier, shape = CircleShape, colors = colors) {
-            Text(text = "Allow access", style = ApturaTypography.labelLarge, fontWeight = FontWeight.Bold)
+            Text(text = stringResource(R.string.common_allow_access), style = ApturaTypography.labelLarge, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -396,13 +399,13 @@ private fun GuideSecondaryAction(
     when {
         page == LAST_PAGE && !hasStorageAccess -> TextButton(onClick = onContinueWithoutPermission) {
             Text(
-                text = "Continue with limited access",
+                text = stringResource(R.string.guide_continue_with_limited_access),
                 style = ApturaTypography.bodyMedium,
                 color = ApturaColors.TextMediumEmphasis
             )
         }
         page > 0 -> TextButton(onClick = onBack) {
-            Text(text = "Back", style = ApturaTypography.bodyMedium, color = ApturaColors.TextMediumEmphasis)
+            Text(text = stringResource(R.string.common_back), style = ApturaTypography.bodyMedium, color = ApturaColors.TextMediumEmphasis)
         }
     }
 }
@@ -493,7 +496,7 @@ private fun PageIndicator(current: Int) {
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.semantics(mergeDescendants = true) {
-            contentDescription = "Page ${current + 1} of $PAGE_COUNT"
+            contentDescription = AppText.get(R.string.guide_page_of, current + 1, PAGE_COUNT)
         }
     ) {
         repeat(PAGE_COUNT) { index ->

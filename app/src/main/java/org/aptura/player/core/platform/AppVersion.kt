@@ -3,12 +3,14 @@ package org.aptura.player.core.platform
 import android.content.Context
 import android.content.pm.PackageInfo
 import android.os.Build
+import org.aptura.player.R
+import org.aptura.player.core.platform.AppText
 
 /** What the app says about its own version — read from the installed package, never typed in by hand. */
 object AppVersion {
     fun label(context: Context): String {
-        val info = packageInfo(context) ?: return "Aptura Video Player"
-        return "Aptura Video Player v${info.versionName ?: "?"} (build ${versionCodeOf(info)})"
+        val info = packageInfo(context) ?: return AppText.get(R.string.media_aptura_video_player)
+        return AppText.get(R.string.media_aptura_video_player_v_build, info.versionName ?: "?", versionCodeOf(info))
     }
 
     fun versionName(context: Context): String {

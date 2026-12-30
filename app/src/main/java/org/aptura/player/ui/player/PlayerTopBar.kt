@@ -57,6 +57,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
@@ -66,6 +67,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import org.aptura.player.R
+import org.aptura.player.core.platform.AppText
 import org.aptura.player.theme.ApturaColors
 import org.aptura.player.theme.ApturaTypography
 import org.aptura.player.ui.library.MediaFormatters
@@ -109,7 +112,7 @@ internal fun PlayerTopBar(
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back",
+                        contentDescription = stringResource(R.string.common_back),
                         tint = ApturaColors.TextHighEmphasis
                     )
                 }
@@ -153,14 +156,14 @@ internal fun PlayerTopBar(
 
                 if (!compactTopBar) {
                     if (orientationSupported) {
-                        CaptionedIconButton(Icons.Filled.ScreenRotation, "Screen orientation", "Rotate", showCaptions, orientationTint, orientation.onToggle)
+                        CaptionedIconButton(Icons.Filled.ScreenRotation, stringResource(R.string.player_screen_orientation), stringResource(R.string.player_rotate), showCaptions, orientationTint, orientation.onToggle)
                     }
                     if (pipSupported) {
-                        CaptionedIconButton(Icons.Filled.PictureInPictureAlt, "Picture in picture", "Pop-up", showCaptions, ApturaColors.TextHighEmphasis) {
+                        CaptionedIconButton(Icons.Filled.PictureInPictureAlt, stringResource(R.string.player_picture_in_picture), stringResource(R.string.player_pop_up), showCaptions, ApturaColors.TextHighEmphasis) {
                             onEvent(PlayerEvent.EnterPip)
                         }
                     }
-                    CaptionedIconButton(Icons.Filled.AspectRatio, "Aspect ratio", "Aspect", showCaptions, aspectTint) {
+                    CaptionedIconButton(Icons.Filled.AspectRatio, stringResource(R.string.player_aspect_ratio), stringResource(R.string.player_aspect), showCaptions, aspectTint) {
                         onEvent(PlayerEvent.NextResizeMode)
                     }
 
@@ -188,7 +191,7 @@ internal fun PlayerTopBar(
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.QueueMusic,
-                                contentDescription = "Playback queue",
+                                contentDescription = stringResource(R.string.player_playback_queue),
                                 tint = ApturaColors.AccentPrimary,
                                 modifier = Modifier.size(16.dp)
                             )
@@ -205,27 +208,27 @@ internal fun PlayerTopBar(
                     Box {
                         TopBarIconButton(
                             icon = Icons.Filled.MoreVert,
-                            description = "More options",
+                            description = stringResource(R.string.player_more_options),
                             tint = ApturaColors.TextHighEmphasis,
                             onClick = { overflowOpen = true }
                         )
                         DropdownMenu(expanded = overflowOpen, onDismissRequest = { overflowOpen = false }) {
-                            OverflowMenuItem(Icons.Filled.Speed, "Playback speed (${uiState.playbackSpeed}x)") {
+                            OverflowMenuItem(Icons.Filled.Speed, stringResource(R.string.player_playback_speed_x_2, uiState.playbackSpeed)) {
                                 overflowOpen = false
                                 onEvent(PlayerEvent.ShowSheet(PlayerSheet.Speed))
                             }
-                            OverflowMenuItem(Icons.Filled.AspectRatio, "Aspect ratio") {
+                            OverflowMenuItem(Icons.Filled.AspectRatio, stringResource(R.string.player_aspect_ratio)) {
                                 overflowOpen = false
                                 onEvent(PlayerEvent.NextResizeMode)
                             }
                             if (orientationSupported) {
-                                OverflowMenuItem(Icons.Filled.ScreenRotation, "Screen orientation") {
+                                OverflowMenuItem(Icons.Filled.ScreenRotation, stringResource(R.string.player_screen_orientation)) {
                                     overflowOpen = false
                                     orientation.onToggle()
                                 }
                             }
                             if (pipSupported) {
-                                OverflowMenuItem(Icons.Filled.PictureInPictureAlt, "Picture in picture") {
+                                OverflowMenuItem(Icons.Filled.PictureInPictureAlt, stringResource(R.string.player_picture_in_picture)) {
                                     overflowOpen = false
                                     onEvent(PlayerEvent.EnterPip)
                                 }
@@ -263,14 +266,14 @@ private fun PlaybackStatusRow(uiState: PlayerUiState, onEvent: (PlayerEvent) -> 
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (sleepLeft != null) {
-                PlaybackStatusLabel(Icons.Filled.Bedtime, "Sleep in ${MediaFormatters.formatDuration(sleepLeft)}")
+                PlaybackStatusLabel(Icons.Filled.Bedtime, stringResource(R.string.player_sleep_in, MediaFormatters.formatDuration(sleepLeft)))
             } else if (sleepAtEnd) {
-                PlaybackStatusLabel(Icons.Filled.Bedtime, "Sleep at end")
+                PlaybackStatusLabel(Icons.Filled.Bedtime, stringResource(R.string.player_sleep_at_end))
             } else if (sleepExpired) {
-                PlaybackStatusLabel(Icons.Filled.Bedtime, "Sleep ended \u00b7 +5 min")
+                PlaybackStatusLabel(Icons.Filled.Bedtime, stringResource(R.string.player_sleep_ended_5_min))
             }
             if (looping) {
-                PlaybackStatusLabel(Icons.Filled.Repeat, "A\u2013B loop")
+                PlaybackStatusLabel(Icons.Filled.Repeat, stringResource(R.string.player_a_b_loop))
             }
         }
     }
@@ -338,7 +341,7 @@ private fun TitleSpeedSuffix(speed: Float, onClick: () -> Unit) {
             .minimumInteractiveComponentSize()
             .clip(RoundedCornerShape(12.dp))
             .clickable(role = Role.Button, onClick = onClick)
-            .semantics(mergeDescendants = true) { contentDescription = "Playback speed ${speed}x" },
+            .semantics(mergeDescendants = true) { contentDescription = AppText.get(R.string.player_playback_speed_x, speed) },
         contentAlignment = Alignment.Center
     ) {
         Text(
@@ -368,7 +371,7 @@ private fun TopBarSpeedChip(speed: Float, onClick: () -> Unit) {
         ) {
             Icon(
                 imageVector = Icons.Filled.Speed,
-                contentDescription = "Speed",
+                contentDescription = stringResource(R.string.player_speed),
                 tint = ApturaColors.TextMediumEmphasis,
                 modifier = Modifier.size(16.dp)
             )

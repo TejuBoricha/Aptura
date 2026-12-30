@@ -3,6 +3,8 @@ package org.aptura.player.ui.player
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.update
+import org.aptura.player.R
+import org.aptura.player.core.platform.AppText
 import org.aptura.player.domain.model.AbRepeatState
 
 /** Every way to move within a video: double taps, swipes, the seek bar, chapters and the A-B loop. */
@@ -50,7 +52,7 @@ internal class PlayerSeeking(private val session: PlayerSession, private val con
     /** True, with a notice, when the player can only play this video from the start. */
     private fun refuseSeek(): Boolean {
         if (isSeekable) return false
-        controls.showNotice("This video can't be skipped through")
+        controls.showNotice(AppText.get(R.string.player_this_video_cant_be_skipped_through))
         controls.scheduleAutoHide()
         return true
     }

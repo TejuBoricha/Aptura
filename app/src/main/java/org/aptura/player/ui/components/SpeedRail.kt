@@ -58,6 +58,8 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
+import org.aptura.player.R
+import org.aptura.player.core.platform.AppText
 import org.aptura.player.core.playback.PlaybackSpeedOptions
 import org.aptura.player.core.playback.SpeedRailMath
 import org.aptura.player.theme.ApturaColors
@@ -180,7 +182,7 @@ internal fun SpeedRail(
                         } else false
                     }
                     .semantics {
-                    contentDescription = "$label, $firstLabel to $lastLabel"
+                    contentDescription = AppText.get(R.string.common_label_from_to, label, firstLabel, lastLabel)
                     stateDescription = valueLabel
                     progressBarRangeInfo = ProgressBarRangeInfo(
                         current = displayIndex.toFloat(),

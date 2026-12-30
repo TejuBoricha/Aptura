@@ -36,12 +36,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import org.aptura.player.R
 import org.aptura.player.core.media.MediaMover
+import org.aptura.player.core.platform.AppText
 import org.aptura.player.theme.ApturaColors
 import org.aptura.player.theme.ApturaTypography
 import org.aptura.player.ui.components.ApturaOutlinedButton
@@ -132,7 +135,7 @@ internal fun FolderDestinationSheetContent(
                     modifier = Modifier.semantics { heading() }
                 )
                 Text(
-                    text = "Choose a destination folder",
+                    text = stringResource(R.string.library_choose_a_destination_folder),
                     style = ApturaTypography.bodySmall,
                     color = ApturaColors.TextMediumEmphasis
                 )
@@ -165,7 +168,7 @@ internal fun FolderDestinationSheetContent(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "No in-app folders found",
+                    text = stringResource(R.string.library_no_in_app_folders_found),
                     style = ApturaTypography.bodyMedium,
                     color = ApturaColors.TextMediumEmphasis
                 )
@@ -197,7 +200,7 @@ internal fun FolderDestinationSheetContent(
 
             // Fallback option to browse external device storage
             ApturaOutlinedButton(
-                text = "Browse device storage...",
+                text = stringResource(R.string.library_browse_device_storage),
                 icon = Icons.Outlined.FolderOpen,
                 onClick = onBrowseStorage,
                 modifier = Modifier
@@ -270,7 +273,7 @@ private fun DestinationFolderRow(
                 if (isCurrentFolder) {
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        text = "(Current)",
+                        text = stringResource(R.string.library_current),
                         style = ApturaTypography.labelSmall,
                         color = ApturaColors.TextLowEmphasis
                     )
@@ -279,7 +282,7 @@ private fun DestinationFolderRow(
             entry.summary?.let { summary ->
                 Text(
                     text = buildString {
-                        append(if (summary.videoCount == 1) "1 video" else "${summary.videoCount} videos")
+                        append(AppText.count(R.plurals.common_videos, summary.videoCount, summary.videoCount))
                         if (summary.totalBytes > 0L) {
                             append("  ·  ${MediaFormatters.formatFileSize(summary.totalBytes)}")
                         }

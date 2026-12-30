@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -58,6 +59,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import org.aptura.player.R
+import org.aptura.player.core.platform.AppText
 import org.aptura.player.theme.ApturaColors
 import org.aptura.player.theme.ApturaTypography
 
@@ -65,9 +68,7 @@ import org.aptura.player.theme.ApturaTypography
  * Shown above the Search button. Aptura itself has no network access, but this feature opens the browser and sends the
  * search text to a third-party site, so the dialog says so instead of leaving the "100% offline" claim unqualified.
  */
-const val WEB_SEARCH_DISCLOSURE =
-    "Aptura stays offline. Pressing Search opens your browser, which sends the text above (not your video) " +
-        "to the site you choose. Check it first: file names can contain personal details."
+val WEB_SEARCH_DISCLOSURE: String get() = AppText.get(R.string.player_web_search_disclosure)
 
 /**
  * High-precision Subtitle Web Search Assistant Dialog.
@@ -88,9 +89,9 @@ fun WebSearchDialog(
 
     val providers = remember {
         listOf(
-            Triple(0, "Subdl", "Subtitle files in many languages"),
-            Triple(1, "OpenSubtitles Web", "Large community-made subtitle library"),
-            Triple(2, "Google Search", "A general web search for this title")
+            Triple(0, "Subdl", AppText.get(R.string.player_subtitle_files_in_many_languages)),
+            Triple(1, "OpenSubtitles Web", AppText.get(R.string.player_large_community_made_subtitle_library)),
+            Triple(2, AppText.get(R.string.player_google_search), AppText.get(R.string.player_a_general_web_search_for_this))
         )
     }
 
@@ -141,13 +142,13 @@ fun WebSearchDialog(
                         }
                         Column {
                             Text(
-                                text = "Find subtitles online",
+                                text = stringResource(R.string.player_find_subtitles_online),
                                 style = ApturaTypography.headlineMedium.copy(fontSize = 17.sp),
                                 color = ApturaColors.TextHighEmphasis,
                                 modifier = Modifier.semantics { heading() }
                             )
                             Text(
-                                text = "Opens your browser. Your video never leaves the device.",
+                                text = stringResource(R.string.player_opens_your_browser_your_video_never),
                                 style = ApturaTypography.labelSmall,
                                 color = ApturaColors.TextMediumEmphasis
                             )
@@ -160,7 +161,7 @@ fun WebSearchDialog(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Close,
-                            contentDescription = "Close",
+                            contentDescription = stringResource(R.string.common_close),
                             tint = ApturaColors.TextMediumEmphasis,
                             modifier = Modifier.size(20.dp)
                         )
@@ -170,7 +171,7 @@ fun WebSearchDialog(
                 // Query Input Field
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        text = "SEARCH FOR",
+                        text = stringResource(R.string.player_search_for),
                         style = ApturaTypography.labelSmall.copy(fontWeight = FontWeight.Bold, fontSize = 10.sp),
                         color = ApturaColors.TextMediumEmphasis
                     )
@@ -197,7 +198,7 @@ fun WebSearchDialog(
                                 IconButton(onClick = { searchQuery = "" }) {
                                     Icon(
                                         imageVector = Icons.Default.Close,
-                                        contentDescription = "Clear",
+                                        contentDescription = stringResource(R.string.common_clear),
                                         tint = ApturaColors.TextLowEmphasis,
                                         modifier = Modifier.size(16.dp)
                                     )
@@ -218,7 +219,7 @@ fun WebSearchDialog(
                 // Provider Selection
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        text = "SEARCH WITH",
+                        text = stringResource(R.string.player_search_with),
                         style = ApturaTypography.labelSmall.copy(fontWeight = FontWeight.Bold, fontSize = 10.sp),
                         color = ApturaColors.TextMediumEmphasis
                     )
@@ -295,7 +296,7 @@ fun WebSearchDialog(
                                     if (isSelected) {
                                         Icon(
                                             imageVector = Icons.Default.Check,
-                                            contentDescription = "Selected",
+                                            contentDescription = stringResource(R.string.common_selected),
                                             tint = ApturaColors.AccentPrimary,
                                             modifier = Modifier.size(18.dp)
                                         )
@@ -328,7 +329,7 @@ fun WebSearchDialog(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "Video will pause automatically. Download .srt or .zip in your browser, then return to Aptura to attach in 1-tap.",
+                        text = stringResource(R.string.player_video_will_pause_automatically_download),
                         style = ApturaTypography.labelSmall.copy(fontSize = 11.sp, lineHeight = 15.sp),
                         color = ApturaColors.TextMediumEmphasis,
                         modifier = Modifier.padding(10.dp)
@@ -345,7 +346,7 @@ fun WebSearchDialog(
                         onClick = onDismissRequest,
                         colors = ButtonDefaults.textButtonColors(contentColor = ApturaColors.TextMediumEmphasis)
                     ) {
-                        Text("Cancel", style = ApturaTypography.labelSmall)
+                        Text(stringResource(R.string.common_cancel), style = ApturaTypography.labelSmall)
                     }
 
                     Spacer(modifier = Modifier.width(8.dp))
@@ -370,7 +371,7 @@ fun WebSearchDialog(
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Text(
-                                text = "Search in browser",
+                                text = stringResource(R.string.player_search_in_browser),
                                 style = ApturaTypography.labelSmall.copy(
                                     fontWeight = FontWeight.Bold,
                                     color = ApturaColors.TextOnAccent

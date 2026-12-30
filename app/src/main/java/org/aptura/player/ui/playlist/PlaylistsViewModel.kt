@@ -10,8 +10,10 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import org.aptura.player.R
 import org.aptura.player.core.diagnostics.ApturaErrorHandler
 import org.aptura.player.core.diagnostics.EventCode
+import org.aptura.player.core.platform.AppText
 import org.aptura.player.domain.playlist.Playlist
 import org.aptura.player.domain.playlist.PlaylistVideo
 import org.aptura.player.domain.repository.PlaylistRepository
@@ -79,7 +81,7 @@ class PlaylistsViewModel(
     }
 }
 
-internal fun videosText(count: Int): String = if (count == 1) "1 video" else "$count videos"
+internal fun videosText(count: Int): String = AppText.count(R.plurals.common_videos, count, count)
 
 internal fun addedText(added: Int, playlistName: String): String =
-    if (added == 0) "Already in \"$playlistName\"" else "Added ${videosText(added)} to \"$playlistName\""
+    if (added == 0) AppText.get(R.string.playlist_already_in, playlistName) else AppText.count(R.plurals.playlist_added, added, added, playlistName)

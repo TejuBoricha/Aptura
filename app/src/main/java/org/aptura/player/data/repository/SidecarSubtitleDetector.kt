@@ -3,11 +3,13 @@ package org.aptura.player.data.repository
 import android.content.Context
 import android.net.Uri
 import android.os.Environment
+import org.aptura.player.R
 import org.aptura.player.core.media.SubtitleFileValidator
 import org.aptura.player.core.media.SubtitleValidationResult
 import java.io.File
 import java.nio.charset.Charset
 import java.util.Locale
+import org.aptura.player.core.platform.AppText
 import org.aptura.player.domain.model.DetectedSidecarSubtitle
 
 /**
@@ -345,7 +347,7 @@ object SidecarSubtitleDetector {
                                 displayName = validation.displayName,
                                 mimeType = validation.mimeType,
                                 languageCode = null,
-                                languageLabel = "Downloaded Subtitle",
+                                languageLabel = AppText.get(R.string.library_downloaded_subtitle),
                                 isDefault = true
                             )
                         )
@@ -371,6 +373,6 @@ object SidecarSubtitleDetector {
         }.let { text -> text.split(" · ").distinct().joinToString(" · ") }
         return listOfNotNull(language, roleText.takeIf { it.isNotBlank() })
             .joinToString(" · ")
-            .ifBlank { "External (Sidecar)" }
+            .ifBlank { AppText.get(R.string.common_external_subtitle) }
     }
 }

@@ -41,9 +41,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import org.aptura.player.R
 import org.aptura.player.domain.model.DomainMediaItem
 import org.aptura.player.domain.playlist.Playlist
 import org.aptura.player.domain.playlist.PlaylistVideo
@@ -99,8 +101,8 @@ fun PlaylistScreen(
             videos == null -> Unit
             videos.isEmpty() -> PlaylistEmptyState(
                 icon = Icons.AutoMirrored.Filled.PlaylistPlay,
-                title = "Nothing in this playlist",
-                message = "In the library, choose Add to playlist in a video's menu, or select several videos first.",
+                title = stringResource(R.string.playlist_nothing_in_this_playlist),
+                message = stringResource(R.string.playlist_in_the_library_choose_add_to),
                 padding = padding
             )
             else -> LazyColumn(contentPadding = padding, verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -117,8 +119,8 @@ fun PlaylistScreen(
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             val items = videos.map { it.video }
-                            ApturaButton("Play all", onClick = { actions.onPlay(items, 0) }, icon = Icons.Default.PlayArrow)
-                            ApturaOutlinedButton("Shuffle", onClick = { actions.onPlay(items.shuffled(), 0) }, icon = Icons.Default.Shuffle)
+                            ApturaButton(stringResource(R.string.common_play_all), onClick = { actions.onPlay(items, 0) }, icon = Icons.Default.PlayArrow)
+                            ApturaOutlinedButton(stringResource(R.string.common_shuffle), onClick = { actions.onPlay(items.shuffled(), 0) }, icon = Icons.Default.Shuffle)
                         }
                     }
                 }
@@ -137,8 +139,8 @@ fun PlaylistScreen(
     }
     if (renaming) {
         PlaylistNameDialog(
-            title = "Rename playlist",
-            confirmLabel = "Rename",
+            title = stringResource(R.string.playlist_rename_playlist),
+            confirmLabel = stringResource(R.string.common_rename),
             takenNames = otherNames,
             initialName = playlist.name,
             onConfirm = {
@@ -152,9 +154,9 @@ fun PlaylistScreen(
         ApturaDialog(
             onDismissRequest = { deleting = false },
             icon = Icons.Default.DeleteOutline,
-            title = "Delete playlist?",
-            message = "\"${playlist.name}\" is deleted. Its videos stay on your device and in the library.",
-            confirmLabel = "Delete playlist",
+            title = stringResource(R.string.playlist_delete_playlist_2),
+            message = stringResource(R.string.playlist_is_deleted_its_videos_stay_on, playlist.name),
+            confirmLabel = stringResource(R.string.playlist_delete_playlist),
             confirmTone = ApturaTone.Destructive,
             onConfirm = {
                 deleting = false
@@ -166,10 +168,10 @@ fun PlaylistScreen(
 
 @Composable
 private fun PlaylistMenu(canExport: Boolean, onRename: () -> Unit, onExport: () -> Unit, onDelete: () -> Unit) {
-    OverflowMenu(description = "Playlist options") { close ->
-        ApturaMenuItem("Rename", Icons.Default.DriveFileRenameOutline, onClick = { close(); onRename() })
-        if (canExport) ApturaMenuItem("Export as M3U file", Icons.Default.Save, onClick = { close(); onExport() })
-        ApturaMenuItem("Delete playlist", Icons.Default.DeleteOutline, onClick = { close(); onDelete() }, tone = ApturaTone.Destructive)
+    OverflowMenu(description = stringResource(R.string.playlist_playlist_options)) { close ->
+        ApturaMenuItem(stringResource(R.string.common_rename), Icons.Default.DriveFileRenameOutline, onClick = { close(); onRename() })
+        if (canExport) ApturaMenuItem(stringResource(R.string.playlist_export_as_m3u_file), Icons.Default.Save, onClick = { close(); onExport() })
+        ApturaMenuItem(stringResource(R.string.playlist_delete_playlist), Icons.Default.DeleteOutline, onClick = { close(); onDelete() }, tone = ApturaTone.Destructive)
     }
 }
 
@@ -187,7 +189,7 @@ private fun PlaylistVideoRow(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .clickable(role = Role.Button, onClickLabel = "Play from here", onClick = onClick)
+            .clickable(role = Role.Button, onClickLabel = stringResource(R.string.playlist_play_from_here), onClick = onClick)
             .padding(start = 8.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -216,10 +218,10 @@ private fun PlaylistVideoRow(
                 )
             }
         }
-        OverflowMenu(description = "More actions for $title") { close ->
-            onMoveUp?.let { ApturaMenuItem("Move up", Icons.Default.ArrowUpward, onClick = { close(); it() }) }
-            onMoveDown?.let { ApturaMenuItem("Move down", Icons.Default.ArrowDownward, onClick = { close(); it() }) }
-            ApturaMenuItem("Remove from playlist", Icons.Default.RemoveCircleOutline, onClick = { close(); onRemove() })
+        OverflowMenu(description = stringResource(R.string.common_more_actions_for, title)) { close ->
+            onMoveUp?.let { ApturaMenuItem(stringResource(R.string.playlist_move_up), Icons.Default.ArrowUpward, onClick = { close(); it() }) }
+            onMoveDown?.let { ApturaMenuItem(stringResource(R.string.playlist_move_down), Icons.Default.ArrowDownward, onClick = { close(); it() }) }
+            ApturaMenuItem(stringResource(R.string.playlist_remove_from_playlist), Icons.Default.RemoveCircleOutline, onClick = { close(); onRemove() })
         }
     }
 }

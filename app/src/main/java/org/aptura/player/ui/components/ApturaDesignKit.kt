@@ -48,6 +48,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -58,6 +59,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import org.aptura.player.R
+import org.aptura.player.core.platform.AppText
 import org.aptura.player.theme.ApturaColors
 import org.aptura.player.theme.ApturaTypography
 
@@ -211,7 +214,7 @@ fun ApturaDialog(
     confirmTone: ApturaTone = ApturaTone.Accent,
     iconTone: ApturaTone = confirmTone,
     confirmEnabled: Boolean = true,
-    dismissLabel: String? = "Cancel",
+    dismissLabel: String? = stringResource(R.string.common_cancel),
     onDismiss: () -> Unit = onDismissRequest,
     alternative: DialogAlternative? = null,
     properties: DialogProperties = DialogProperties(),
@@ -401,7 +404,7 @@ fun ApturaMenuItem(
             }
         },
         trailingIcon = if (selected) {
-            { Icon(Icons.Default.Check, contentDescription = "Selected", tint = ApturaColors.AccentPrimary, modifier = Modifier.size(18.dp)) }
+            { Icon(Icons.Default.Check, contentDescription = AppText.get(R.string.common_selected), tint = ApturaColors.AccentPrimary, modifier = Modifier.size(18.dp)) }
         } else null,
         contentPadding = PaddingValues(horizontal = 16.dp),
         colors = MenuDefaults.itemColors(),

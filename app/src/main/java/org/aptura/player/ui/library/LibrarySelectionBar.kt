@@ -41,11 +41,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import org.aptura.player.R
+import org.aptura.player.core.platform.AppText
 import org.aptura.player.domain.model.DomainMediaItem
 import org.aptura.player.theme.ApturaColors
 import org.aptura.player.theme.ApturaTypography
@@ -112,19 +116,19 @@ private fun SelectedVideosRow(
         IconButton(onClick = { selection.clear() }, modifier = Modifier.size(48.dp)) {
             Icon(
                 imageVector = Icons.Default.Close,
-                contentDescription = "Clear selection",
+                contentDescription = stringResource(R.string.library_clear_selection),
                 tint = ApturaColors.TextHighEmphasis
             )
         }
         Text(
-            text = "${items.size} selected",
+            text = pluralStringResource(R.plurals.library_selected, items.size, items.size),
             style = ApturaTypography.titleMedium.copy(fontFeatureSettings = "tnum"),
             color = ApturaColors.TextHighEmphasis,
             maxLines = 1,
             modifier = Modifier.weight(1f)
         )
-        BarButton("Move") { modals.active = LibraryActiveModal.MoveToFolder(items.map { it.uri }) }
-        BarButton("Share") { shareVideos(context, items.map { it.uri }) }
+        BarButton(stringResource(R.string.library_move)) { modals.active = LibraryActiveModal.MoveToFolder(items.map { it.uri }) }
+        BarButton(stringResource(R.string.common_share)) { shareVideos(context, items.map { it.uri }) }
         Box {
             IconButton(
                 onClick = { selectionActionsExpanded = true },
@@ -132,7 +136,7 @@ private fun SelectedVideosRow(
             ) {
                 Icon(
                     imageVector = Icons.Default.MoreVert,
-                    contentDescription = "More actions for selected videos",
+                    contentDescription = stringResource(R.string.library_more_actions_for_selected_videos),
                     tint = ApturaColors.TextMediumEmphasis
                 )
             }
@@ -145,7 +149,7 @@ private fun SelectedVideosRow(
                 val selectableVideos = state.videos.filter { !it.isMissing }
                 val allSelected = selectableVideos.isNotEmpty() && items.size >= selectableVideos.size
                 ApturaMenuItem(
-                    text = if (allSelected) "Clear" else "Select all",
+                    text = if (allSelected) stringResource(R.string.common_clear) else stringResource(R.string.library_select_all),
                     icon = if (allSelected) Icons.Default.Close else Icons.Default.Check,
                     onClick = {
                         selectionActionsExpanded = false
@@ -158,11 +162,11 @@ private fun SelectedVideosRow(
                 )
                 MenuDivider()
                 if (items.size == 1) {
-                    ApturaMenuItem("Rename", Icons.Default.DriveFileRenameOutline, onClick = {
+                    ApturaMenuItem(stringResource(R.string.common_rename), Icons.Default.DriveFileRenameOutline, onClick = {
                         selectionActionsExpanded = false
                         modals.active = LibraryActiveModal.Rename(items.single())
                     })
-                    ApturaMenuItem("Details", Icons.Outlined.Info, onClick = {
+                    ApturaMenuItem(stringResource(R.string.library_details), Icons.Outlined.Info, onClick = {
                         selectionActionsExpanded = false
                         val item = items.single()
                         selection.clear()
@@ -170,26 +174,26 @@ private fun SelectedVideosRow(
                     })
                 }
                 if (addToPlaylist != null) {
-                    ApturaMenuItem("Add to playlist", Icons.Outlined.LibraryAdd, onClick = {
+                    ApturaMenuItem(stringResource(R.string.common_add_to_playlist), Icons.Outlined.LibraryAdd, onClick = {
                         selectionActionsExpanded = false
                         addToPlaylist(items.map { it.uri })
                         selection.clear()
                     })
                 }
-                ApturaMenuItem("Copy", Icons.Outlined.ContentCopy, onClick = {
+                ApturaMenuItem(stringResource(R.string.library_copy), Icons.Outlined.ContentCopy, onClick = {
                     selectionActionsExpanded = false
                     selection.putOnClipboard(items.map { it.uri }, isCut = false)
                 })
-                ApturaMenuItem("Cut", Icons.Outlined.ContentCut, onClick = {
+                ApturaMenuItem(stringResource(R.string.library_cut), Icons.Outlined.ContentCut, onClick = {
                     selectionActionsExpanded = false
                     selection.putOnClipboard(items.map { it.uri }, isCut = true)
                 })
-                ApturaMenuItem("Hide from library", Icons.Default.VisibilityOff, onClick = {
+                ApturaMenuItem(stringResource(R.string.library_hide_from_library), Icons.Default.VisibilityOff, onClick = {
                     selectionActionsExpanded = false
                     modals.active = LibraryActiveModal.HideSelection(items)
                 })
                 MenuDivider()
-                ApturaMenuItem("Delete videos", Icons.Default.DeleteOutline, tone = ApturaTone.Destructive, onClick = {
+                ApturaMenuItem(stringResource(R.string.library_delete_videos), Icons.Default.DeleteOutline, tone = ApturaTone.Destructive, onClick = {
                     selectionActionsExpanded = false
                     modals.active = LibraryActiveModal.DeleteSelection(items)
                 })
@@ -228,8 +232,7 @@ private fun ClipboardRow(
         Spacer(Modifier.width(12.dp))
         Text(
             text = buildString {
-                append("${uris.size} ${if (uris.size == 1) "video" else "videos"} ")
-                append(if (isCut) "ready to move" else "copied")
+                append(AppText.count(if (isCut) R.plurals.library_ready_to_move else R.plurals.library_copied, uris.size, uris.size))
                 if (pasteLabel != null) append(" · $pasteLabel")
             },
             style = ApturaTypography.bodyMedium,
@@ -239,21 +242,21 @@ private fun ClipboardRow(
             modifier = Modifier.weight(1f)
         )
         if (pasteFolder != null && pasteLabel != null) {
-            BarButton(if (isCut) "Move here" else "Paste here") {
+            BarButton(if (isCut) stringResource(R.string.library_move_here) else stringResource(R.string.library_paste_here)) {
                 transfers.sendTo(pasteFolder, pasteLabel, uris, isMove = isCut, fromClipboard = true)
             }
             IconButton(onClick = chooseFolder, modifier = Modifier.size(48.dp)) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.DriveFileMove,
-                    contentDescription = "Choose another folder",
+                    contentDescription = stringResource(R.string.library_choose_another_folder),
                     tint = ApturaColors.TextMediumEmphasis,
                     modifier = Modifier.size(20.dp)
                 )
             }
         } else {
-            BarButton(if (isCut) "Move" else "Paste", onClick = chooseFolder)
+            BarButton(if (isCut) stringResource(R.string.library_move) else stringResource(R.string.library_paste), onClick = chooseFolder)
         }
-        BarButton("Clear", color = ApturaColors.TextMediumEmphasis, onClick = selection::clearClipboard)
+        BarButton(stringResource(R.string.common_clear), color = ApturaColors.TextMediumEmphasis, onClick = selection::clearClipboard)
     }
 }
 

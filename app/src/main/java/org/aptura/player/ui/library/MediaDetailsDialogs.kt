@@ -16,7 +16,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import org.aptura.player.R
+import org.aptura.player.core.platform.AppText
 import org.aptura.player.theme.ApturaColors
 import org.aptura.player.theme.ApturaTypography
 import org.aptura.player.ui.components.ApturaDialog
@@ -41,9 +45,9 @@ fun RenameVideoDialog(
     ApturaDialog(
         onDismissRequest = onDismiss,
         icon = Icons.Default.Edit,
-        title = "Rename video",
-        message = "This changes the file name on your device. The extension is kept.",
-        confirmLabel = "Rename",
+        title = stringResource(R.string.library_rename_video),
+        message = stringResource(R.string.library_this_changes_the_file_name_on),
+        confirmLabel = stringResource(R.string.common_rename),
         confirmEnabled = isValid,
         onConfirm = { if (isValid) onConfirm(text.trim()) }
     ) {
@@ -51,11 +55,11 @@ fun RenameVideoDialog(
             value = text,
             onValueChange = { text = it },
             singleLine = true,
-            label = { Text("Video title") },
+            label = { Text(stringResource(R.string.library_video_title)) },
             isError = hasIllegalChars,
             textStyle = ApturaTypography.bodyLarge,
             supportingText = if (hasIllegalChars) {
-                { Text("A name can't contain / \\ : * ? \" < > |", color = ApturaColors.StatusError) }
+                { Text(AppText.get(R.string.library_a_name_cant_contain), color = ApturaColors.StatusError) }
             } else null,
             shape = RoundedCornerShape(14.dp),
             colors = OutlinedTextFieldDefaults.colors(
@@ -87,26 +91,23 @@ fun DeleteFromDeviceDialog(
     onTrashClick: () -> Unit = {},
     onDismiss: () -> Unit
 ) {
-    val subject = if (itemCount > 1) "$itemCount videos" else "“$itemTitle”"
+    val subject = if (itemCount > 1) pluralStringResource(R.plurals.common_videos, itemCount, itemCount) else "“$itemTitle”"
     ApturaDialog(
         onDismissRequest = onDismiss,
         icon = Icons.Default.DeleteOutline,
         iconTone = ApturaTone.Destructive,
-        title = if (itemCount > 1) "Delete $itemCount videos from device?" else "Delete from device?",
-        message = if (allowTrash) {
-            "$subject can go to Android's trash, where you can restore ${if (itemCount > 1) "them" else "it"} " +
-                "later. Deleting permanently cannot be undone. " +
-                "Android may ask you to confirm either action."
-        } else {
-            "$subject will be permanently deleted from your device's storage. This frees up space and can't be " +
-                "undone. Android may ask you to confirm."
+        title = if (itemCount > 1) pluralStringResource(R.plurals.library_delete_videos_question, itemCount, itemCount) else stringResource(R.string.library_delete_from_device),
+        message = when {
+            !allowTrash -> stringResource(R.string.library_will_be_permanently_deleted_from_your, subject)
+            itemCount > 1 -> pluralStringResource(R.plurals.library_trash_many, itemCount, itemCount)
+            else -> stringResource(R.string.library_trash_one, subject)
         },
         // The recoverable action is the default; permanent deletion is an explicit red alternative.
-        confirmLabel = if (allowTrash) "Move to trash" else "Delete permanently",
+        confirmLabel = if (allowTrash) stringResource(R.string.library_move_to_trash) else stringResource(R.string.library_delete_permanently),
         confirmTone = if (allowTrash) ApturaTone.Accent else ApturaTone.Destructive,
         onConfirm = if (allowTrash) onTrashClick else onConfirm,
         alternative = if (allowTrash) {
-            DialogAlternative("Delete permanently", onConfirm, ApturaTone.Destructive)
+            DialogAlternative(stringResource(R.string.library_delete_permanently), onConfirm, ApturaTone.Destructive)
         } else {
             null
         }
@@ -126,10 +127,9 @@ fun HideFromLibraryDialog(
     ApturaDialog(
         onDismissRequest = onDismiss,
         icon = Icons.Default.VisibilityOff,
-        title = "Hide from library?",
-        message = "“$itemTitle” stays on your device but won't appear in Aptura, even after a rescan. " +
-            "You can restore hidden videos in Settings.",
-        confirmLabel = "Hide",
+        title = stringResource(R.string.library_hide_from_library_2),
+        message = stringResource(R.string.library_stays_on_your_device_but_wont, itemTitle),
+        confirmLabel = stringResource(R.string.library_hide),
         onConfirm = onConfirm
     )
 }
@@ -163,11 +163,9 @@ fun RemoveMissingVideoDialog(
     ApturaDialog(
         onDismissRequest = onDismiss,
         icon = Icons.Default.FolderOff,
-        title = "Remove missing video?",
-        message = "Remove “$itemTitle” from your library? The file is already unavailable, so nothing on disk " +
-            "will be deleted. Its saved playback position and bookmarks will be removed. If the file comes back " +
-            "later, it will be added as a new video.",
-        confirmLabel = "Remove",
+        title = stringResource(R.string.library_remove_missing_video),
+        message = stringResource(R.string.library_remove_from_your_library_the_file, itemTitle),
+        confirmLabel = stringResource(R.string.common_remove),
         confirmTone = ApturaTone.Destructive,
         onConfirm = onConfirm
     )

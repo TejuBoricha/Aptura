@@ -19,9 +19,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.aptura.player.R
 import org.aptura.player.core.diagnostics.ApturaDiagnostics
 import org.aptura.player.core.diagnostics.EventCode
 import org.aptura.player.core.media.PlaylistFiles
+import org.aptura.player.core.platform.AppText
 import org.aptura.player.domain.model.DomainMediaItem
 import org.aptura.player.domain.playlist.PlaylistImport
 import org.aptura.player.domain.repository.PlaylistRepository
@@ -45,9 +47,9 @@ fun PlaylistsRoute(
                 val file = withContext(Dispatchers.IO) { PlaylistFiles.read(context, uri) }
                 importedText(repository.importM3u(file.text, file.name))
             } catch (e: IOException) {
-                fileFailure("importPlaylist", e, "This file could not be read as a playlist")
+                fileFailure("importPlaylist", e, AppText.get(R.string.playlist_file_could_not_be_read))
             } catch (e: SecurityException) {
-                fileFailure("importPlaylist", e, "This file could not be read as a playlist")
+                fileFailure("importPlaylist", e, AppText.get(R.string.playlist_file_could_not_be_read))
             }
             showMainThreadToast(context, message, Toast.LENGTH_LONG)
         }
@@ -95,11 +97,11 @@ fun PlaylistRoute(
             val message = try {
                 val text = repository.exportM3u(playlistId)
                 withContext(Dispatchers.IO) { PlaylistFiles.write(context, uri, text) }
-                "Playlist exported"
+                AppText.get(R.string.playlist_playlist_exported)
             } catch (e: IOException) {
-                fileFailure("exportPlaylist", e, "Export failed")
+                fileFailure("exportPlaylist", e, AppText.get(R.string.app_export_failed))
             } catch (e: SecurityException) {
-                fileFailure("exportPlaylist", e, "Export failed")
+                fileFailure("exportPlaylist", e, AppText.get(R.string.app_export_failed))
             }
             showMainThreadToast(context, message, Toast.LENGTH_LONG)
         }
@@ -143,9 +145,9 @@ fun AddToPlaylistHost(viewModel: PlaylistsViewModel) {
 private const val GONE_AFTER_MS = 2_000L
 
 internal fun importedText(result: PlaylistImport?): String = when {
-    result == null -> "None of these videos are in your library"
-    result.notFound == 0 -> "Imported \"${result.name}\" with ${videosText(result.added)}"
-    else -> "Imported \"${result.name}\" with ${videosText(result.added)}. ${videosText(result.notFound)} not in your library."
+    result == null -> AppText.get(R.string.playlist_none_of_these_videos_are_in)
+    result.notFound == 0 -> AppText.count(R.plurals.playlist_imported, result.added, result.added, result.name)
+    else -> AppText.count(R.plurals.playlist_imported, result.added, result.added, result.name) + ". " + AppText.count(R.plurals.playlist_not_in_library, result.notFound, result.notFound)
 }
 
 private fun fileFailure(action: String, error: Exception, message: String): String {

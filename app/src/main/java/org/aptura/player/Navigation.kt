@@ -39,6 +39,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.aptura.player.R
 import org.aptura.player.core.backup.ApturaBackupCoordinator
 import org.aptura.player.core.backup.BackupFile
 import org.aptura.player.core.diagnostics.ApturaDiagnostics
@@ -47,6 +48,7 @@ import org.aptura.player.core.diagnostics.EventCode
 import org.aptura.player.core.media.SubtitleQuerySanitizer
 import org.aptura.player.core.media.ThumbnailRepository
 import org.aptura.player.core.platform.AccessReply
+import org.aptura.player.core.platform.AppText
 import org.aptura.player.core.platform.AppVersion
 import org.aptura.player.core.platform.MediaAccessLevel
 import org.aptura.player.core.platform.PermissionHelper
@@ -356,8 +358,8 @@ private fun AppNavHost(
             AccessReply.DENIED -> Unit
             AccessReply.OPEN_SETTINGS -> {
                 // The system no longer shows its dialog; its settings page is the only place left to allow it.
-                Toast.makeText(context, "Allow video access in the app's permissions", Toast.LENGTH_LONG).show()
-                context.safeStartActivity(appDetailsSettingsIntent(context), errorMessage = "Unable to open system settings")
+                Toast.makeText(context, AppText.get(R.string.app_allow_video_access_in_the_apps), Toast.LENGTH_LONG).show()
+                context.safeStartActivity(appDetailsSettingsIntent(context), errorMessage = AppText.get(R.string.app_unable_to_open_system_settings))
             }
         }
     }
@@ -584,7 +586,7 @@ private fun AppNavHost(
                                 putExtra(Intent.EXTRA_SUBJECT, "Aptura Redacted Diagnostic Report")
                                 putExtra(Intent.EXTRA_TEXT, ApturaDiagnostics.generateDiagnosticMarkdown(context))
                             }
-                            context.safeStartActivity(shareIntent, "Share crash details")
+                            context.safeStartActivity(shareIntent, AppText.get(R.string.app_share_crash_details))
                             ApturaDiagnostics.acknowledgeCrash(crash.name)
                         }
                         pendingCrash = null
@@ -661,7 +663,7 @@ private fun AppNavHost(
                         permissionLauncher.launch(PermissionHelper.getRequiredPermissions())
                     },
                     onOpenAppSettings = {
-                        context.safeStartActivity(appDetailsSettingsIntent(context), errorMessage = "Unable to open system settings")
+                        context.safeStartActivity(appDetailsSettingsIntent(context), errorMessage = AppText.get(R.string.app_unable_to_open_system_settings))
                     },
                     onRemoveVideo = { uri ->
                         playerViewModel.closePlaybackOf(uri)
@@ -681,11 +683,11 @@ private fun AppNavHost(
                     onAddFolderClick = { folderPickerLauncher.launch(null) },
                     onPlayNext = { videoItem ->
                         playerViewModel.playNext(videoItem)
-                        android.widget.Toast.makeText(context, "Will play next: ${videoItem.title}", android.widget.Toast.LENGTH_SHORT).show()
+                        android.widget.Toast.makeText(context, AppText.get(R.string.common_will_play_next, videoItem.title), android.widget.Toast.LENGTH_SHORT).show()
                     },
                     onAddToQueue = { videoItem ->
                         playerViewModel.addToQueue(videoItem)
-                        android.widget.Toast.makeText(context, "Added to queue: ${videoItem.title}", android.widget.Toast.LENGTH_SHORT).show()
+                        android.widget.Toast.makeText(context, AppText.get(R.string.common_added_to_queue, videoItem.title), android.widget.Toast.LENGTH_SHORT).show()
                     }
                 )
             }
@@ -743,14 +745,14 @@ private fun AppNavHost(
                         coroutineScope.launch {
                             try {
                                 container.backups.export(uri)
-                                showMainThreadToast(context, "Backup exported successfully", Toast.LENGTH_SHORT)
+                                showMainThreadToast(context, AppText.get(R.string.app_backup_exported_successfully), Toast.LENGTH_SHORT)
                             } catch (e: Exception) {
                                 ApturaDiagnostics.logEvent(
                                     code = EventCode.EV_006,
                                     payload = mapOf("action" to "exportBackup", "error" to e.javaClass.simpleName)
                                 )
 
-                                showMainThreadToast(context, "Export failed", Toast.LENGTH_LONG)
+                                showMainThreadToast(context, AppText.get(R.string.app_export_failed), Toast.LENGTH_LONG)
                             }
                         }
                     }
@@ -884,7 +886,7 @@ private fun AppNavHost(
                     },
                     onRescanClick = {
                         MediaScanScheduler.scheduleImmediateScan(context)
-                        android.widget.Toast.makeText(context, "Scanning library for videos…", android.widget.Toast.LENGTH_SHORT).show()
+                        android.widget.Toast.makeText(context, AppText.get(R.string.app_scanning_library_for_videos), android.widget.Toast.LENGTH_SHORT).show()
                     },
                     onReplayOnboardingClick = {
                         navigateSingleTop(backStack, Onboarding)
@@ -897,7 +899,7 @@ private fun AppNavHost(
                     onVideoAccessClick = {
                         if (hasVideoAccess) {
                             // Allowed: the page where it can be taken back or changed.
-                            context.safeStartActivity(appDetailsSettingsIntent(context), errorMessage = "Unable to open system settings")
+                            context.safeStartActivity(appDetailsSettingsIntent(context), errorMessage = AppText.get(R.string.app_unable_to_open_system_settings))
                         } else {
                             permissionLauncher.launch(PermissionHelper.getRequiredPermissions())
                         }
@@ -1031,7 +1033,7 @@ private fun AppNavHost(
                                         val subtitle = event.subtitle
                                         playerViewModel.addExternalSubtitle(subtitle.uri, subtitle.mimeType, subtitle.displayName)
                                         playerViewModel.setRecentDownloadedSubtitle(null)
-                                        android.widget.Toast.makeText(context, "Attached: ${subtitle.displayName}", android.widget.Toast.LENGTH_SHORT).show()
+                                        android.widget.Toast.makeText(context, AppText.get(R.string.app_attached, subtitle.displayName), android.widget.Toast.LENGTH_SHORT).show()
                                     }
                                     else -> playerViewModel.onEvent(event)
                                 }
@@ -1062,7 +1064,7 @@ private fun Context.searchWebForSubtitles(search: PlayerEvent.SearchWebForSubtit
         addCategory(Intent.CATEGORY_BROWSABLE)
         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
-    safeStartActivity(browser, errorMessage = "No web browser found to open link")
+    safeStartActivity(browser, errorMessage = AppText.get(R.string.common_no_web_browser_found_to_open))
 }
 
 @Composable

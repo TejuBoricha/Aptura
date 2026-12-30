@@ -9,6 +9,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -49,6 +50,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import org.aptura.player.R
 import org.aptura.player.theme.ApturaColors
 import org.aptura.player.theme.ApturaTypography
 import org.aptura.player.ui.components.bottomSheetScrollInterceptor
@@ -106,8 +108,8 @@ fun CompatibilityExplainerContent(
     ) {
         PlayerSheetHeader(
             icon = Icons.Filled.Tune,
-            title = "Software decoding",
-            subtitle = "Why is this video using software decoding?",
+            title = stringResource(R.string.player_software_decoding),
+            subtitle = stringResource(R.string.player_why_is_this_video_using_software),
             onClose = onDismissRequest,
             modifier = Modifier.padding(bottom = 16.dp)
         )
@@ -115,11 +117,11 @@ fun CompatibilityExplainerContent(
             // Factual Section 1: What Happened
             ExplainerFactCard(
                 icon = Icons.Filled.Memory,
-                title = "What happened",
+                title = stringResource(R.string.player_what_happened),
                 description = if (!failedCodecName.isNullOrBlank()) {
-                    "The device hardware decoder ($failedCodecName) could not initialize or decode this stream profile."
+                    stringResource(R.string.player_the_device_hardware_decoder_could_not, failedCodecName)
                 } else {
-                    "Hardware acceleration could not decode this video format or profile."
+                    stringResource(R.string.player_hardware_acceleration_could_not_decode_this)
                 },
                 detail = failureReason
             )
@@ -129,8 +131,8 @@ fun CompatibilityExplainerContent(
             // Factual Section 2: What is Being Used
             ExplainerFactCard(
                 icon = Icons.Filled.Info,
-                title = "What is being used instead",
-                description = "Aptura switched to Android's software decoder so the video keeps playing.",
+                title = stringResource(R.string.player_what_is_being_used_instead),
+                description = stringResource(R.string.player_aptura_switched_to_androids_software_decoder),
                 detail = activeDecoderPath.takeIf { it.isNotBlank() }
             )
 
@@ -139,8 +141,8 @@ fun CompatibilityExplainerContent(
             // Factual Section 3: Trade-off / Impact
             ExplainerFactCard(
                 icon = Icons.Filled.BatteryAlert,
-                title = "What it means for you",
-                description = "Software decoding provides maximum format compatibility, but processes frames on the CPU. This may use more battery and can occasionally drop frames on 4K content.",
+                title = stringResource(R.string.player_what_it_means_for_you),
+                description = stringResource(R.string.player_software_decoding_provides_maximum_format),
                 detail = null
             )
 
@@ -148,16 +150,16 @@ fun CompatibilityExplainerContent(
 
             // Manual Decoder Engine Strategy chooser (FR-PLAY-003, Q13)
             Text(
-                text = "DECODER OVERRIDE",
+                text = stringResource(R.string.player_decoder_override),
                 style = ApturaTypography.labelSmall,
                 color = ApturaColors.TextMediumEmphasis,
                 modifier = Modifier.padding(bottom = 10.dp)
             )
 
             val strategies = listOf(
-                Triple(0, "Auto", "Hardware first, then software if the hardware decoder fails"),
-                Triple(1, "Hardware", "Fastest and coolest, but some formats won't play"),
-                Triple(2, "Software", "Slower and uses more battery, but can rescue a garbled video")
+                Triple(0, stringResource(R.string.player_auto), stringResource(R.string.player_hardware_first_then_software_if_the)),
+                Triple(1, stringResource(R.string.common_hardware), stringResource(R.string.player_fastest_and_coolest_but_some_formats)),
+                Triple(2, stringResource(R.string.common_software), stringResource(R.string.player_slower_and_uses_more_battery_but))
             )
 
             Column(modifier = Modifier.fillMaxWidth().selectableGroup()) {
@@ -205,7 +207,7 @@ fun CompatibilityExplainerContent(
                             Spacer(modifier = Modifier.width(8.dp))
                             Icon(
                                 imageVector = Icons.Filled.Check,
-                                contentDescription = "Selected",
+                                contentDescription = stringResource(R.string.common_selected),
                                 tint = ApturaColors.AccentPrimary,
                                 modifier = Modifier.size(20.dp)
                             )
@@ -230,7 +232,7 @@ fun CompatibilityExplainerContent(
                     .heightIn(min = 48.dp)
             ) {
                 Text(
-                    text = "Got it",
+                    text = stringResource(R.string.common_got_it),
                     style = ApturaTypography.labelMedium,
                     fontWeight = FontWeight.SemiBold
                 )

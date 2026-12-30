@@ -28,9 +28,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import org.aptura.player.R
 import org.aptura.player.domain.model.Chapter
 import org.aptura.player.theme.ApturaColors
 import org.aptura.player.theme.ApturaTypography
@@ -66,8 +69,8 @@ internal fun ChaptersSheet(
     ) {
         PlayerSheetHeader(
             icon = Icons.AutoMirrored.Filled.List,
-            title = "Chapters",
-            subtitle = if (chapters.size == 1) "1 chapter" else "${chapters.size} chapters",
+            title = stringResource(R.string.player_chapters),
+            subtitle = pluralStringResource(R.plurals.player_chapter_count, chapters.size, chapters.size),
             onClose = onDismiss,
             modifier = Modifier.padding(bottom = 12.dp)
         )
@@ -131,7 +134,7 @@ internal fun ChapterItemRow(
                 if (isActive) {
                     Icon(
                         imageVector = Icons.Filled.PlayArrow,
-                        contentDescription = "Currently playing",
+                        contentDescription = stringResource(R.string.player_currently_playing),
                         tint = ApturaColors.AccentPrimary,
                         modifier = Modifier.size(20.dp)
                     )
@@ -159,7 +162,7 @@ internal fun ChapterItemRow(
                 if (chapter.endTimeMs != null && chapter.endTimeMs > chapter.startTimeMs) {
                     val duration = chapter.endTimeMs - chapter.startTimeMs
                     Text(
-                        text = "Duration: ${MediaFormatters.formatDuration(duration)}",
+                        text = stringResource(R.string.player_duration, MediaFormatters.formatDuration(duration)),
                         style = ApturaTypography.labelSmall.copy(fontFeatureSettings = "tnum"),
                         color = ApturaColors.TextMediumEmphasis
                     )

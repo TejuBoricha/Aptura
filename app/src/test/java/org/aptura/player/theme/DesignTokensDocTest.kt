@@ -4,6 +4,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import java.io.File
 
 /**
@@ -14,6 +17,8 @@ import java.io.File
  *
  * Contrast ratios in the prose are not compared here: [ApturaContrastTest] enforces the thresholds on the real colours.
  */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class DesignTokensDocTest {
 
     private val designLines: List<String> by lazy {

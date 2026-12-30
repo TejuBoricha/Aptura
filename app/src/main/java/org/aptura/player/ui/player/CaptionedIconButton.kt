@@ -22,6 +22,8 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.aptura.player.R
+import org.aptura.player.core.platform.AppText
 import org.aptura.player.domain.model.PlayMode
 import org.aptura.player.theme.ApturaColors
 import org.aptura.player.theme.ApturaTypography
@@ -34,10 +36,10 @@ internal fun playerCaptionsFit(width: Dp, fontScale: Float, minWidthAtNormalText
 
 /** One or two short words: the button already carries the full name for TalkBack. */
 internal fun playModeCaption(mode: PlayMode): String = when (mode) {
-    PlayMode.NORMAL -> "In order"
-    PlayMode.REPEAT_ONE -> "Repeat 1"
-    PlayMode.REPEAT_ALL -> "Repeat all"
-    PlayMode.SHUFFLE -> "Shuffle"
+    PlayMode.NORMAL -> AppText.get(R.string.player_in_order)
+    PlayMode.REPEAT_ONE -> AppText.get(R.string.player_repeat_1)
+    PlayMode.REPEAT_ALL -> AppText.get(R.string.player_repeat_all)
+    PlayMode.SHUFFLE -> AppText.get(R.string.common_shuffle)
 }
 
 /** A player action with its name under the icon where there is room (IMP-04). At least 48 dp either way. */

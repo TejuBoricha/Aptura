@@ -20,11 +20,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.net.toUri
+import org.aptura.player.R
 import org.aptura.player.core.media.DeleteOutcome
 import org.aptura.player.core.media.MediaDeleter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.aptura.player.core.platform.AppText
 
 /** Starts user-consented deletion; [onDeleted] fires only after Android confirms the operation. */
 data class DeleteBatchResult(
@@ -131,7 +133,7 @@ internal fun rememberMediaDeleteFlow(
                 newDeleted = deletedUris
                 newFailed = failedUris + batch
                 failedUris = newFailed
-                showMainThreadToast(context, "Deletion cancelled. The files were kept.", Toast.LENGTH_SHORT)
+                showMainThreadToast(context, AppText.get(R.string.library_deletion_cancelled_the_files_were_kept), Toast.LENGTH_SHORT)
             }
             deleteQueue = deleteQueue.filterNot(batch.toSet()::contains)
             completionCallback?.invoke(DeleteBatchResult(newDeleted, newFailed))
@@ -143,7 +145,7 @@ internal fun rememberMediaDeleteFlow(
         if (result.resultCode != Activity.RESULT_OK) {
             val newFailed = failedUris + uri
             failedUris = newFailed
-            showMainThreadToast(context, "Deletion cancelled. The file was kept.", Toast.LENGTH_SHORT)
+            showMainThreadToast(context, AppText.get(R.string.library_deletion_cancelled_the_file_was_kept), Toast.LENGTH_SHORT)
             awaitingConsentUri = null
             val remaining = deleteQueue.dropWhile { it != uri }.drop(1)
             deleteQueue = remaining
@@ -171,7 +173,7 @@ internal fun rememberMediaDeleteFlow(
                     is DeleteOutcome.NeedsConsent -> {
                         updatedFailed = updatedFailed + uri
                         failedUris = updatedFailed
-                        showMainThreadToast(context, "Android did not allow the deletion.", Toast.LENGTH_LONG)
+                        showMainThreadToast(context, AppText.get(R.string.library_android_did_not_allow_the_deletion), Toast.LENGTH_LONG)
                     }
                 }
                 awaitingConsentUri = null
@@ -219,7 +221,7 @@ internal fun rememberMediaDeleteFlow(
                     awaitingConsentUri = null
                     val newFailed = failedUris + uri
                     failedUris = newFailed
-                    showMainThreadToast(context, "Could not request Android's delete confirmation.", Toast.LENGTH_LONG)
+                    showMainThreadToast(context, AppText.get(R.string.library_could_not_request_androids_delete_confirmation), Toast.LENGTH_LONG)
                     val remaining = deleteQueue.dropWhile { it != uri }.drop(1)
                     deleteQueue = remaining
                     if (remaining.isEmpty()) {
@@ -254,7 +256,7 @@ internal fun rememberMediaDeleteFlow(
         }
         val start: (List<String>, ((DeleteBatchResult) -> Unit)?) -> Unit = start@{ uris, onFinished ->
             if (deleteQueue.isNotEmpty() || awaitingConsentUri != null || awaitingBatchConsent.isNotEmpty()) {
-                showMainThreadToast(context, "A deletion is already in progress.", Toast.LENGTH_SHORT)
+                showMainThreadToast(context, AppText.get(R.string.library_a_deletion_is_already_in_progress), Toast.LENGTH_SHORT)
                 onFinished?.invoke(DeleteBatchResult(deletedUris = emptyList(), failedUris = uris.distinct()))
             } else {
                 val uniqueUris = uris.distinct()
@@ -277,7 +279,7 @@ internal fun rememberMediaDeleteFlow(
                         failedUris = uniqueUris
                         completionCallback?.invoke(DeleteBatchResult(emptyList(), failedUris))
                         completionCallback = null
-                        showMainThreadToast(context, "Could not request Android's delete confirmation.", Toast.LENGTH_LONG)
+                        showMainThreadToast(context, AppText.get(R.string.library_could_not_request_androids_delete_confirmation), Toast.LENGTH_LONG)
                     }
                 } else {
                     deleteQueue = uniqueUris
@@ -310,12 +312,12 @@ fun rememberMediaTrashFlow(onTrashed: (List<String>) -> Unit): MediaTrashFlow {
         if (result.resultCode == Activity.RESULT_OK) {
             showMainThreadToast(
                 context,
-                "Moved to Android trash.",
+                AppText.get(R.string.library_moved_to_android_trash),
                 Toast.LENGTH_SHORT
             )
             currentOnTrashed(trashUris)
         } else {
-            showMainThreadToast(context, "Items were not moved to trash.", Toast.LENGTH_SHORT)
+            showMainThreadToast(context, AppText.get(R.string.library_items_were_not_moved_to_trash), Toast.LENGTH_SHORT)
         }
         trashUris = emptyList()
     }
@@ -333,7 +335,7 @@ fun rememberMediaTrashFlow(onTrashed: (List<String>) -> Unit): MediaTrashFlow {
                     true
                 } catch (_: Exception) {
                     trashUris = emptyList()
-                    showMainThreadToast(context, "Could not request Android's trash confirmation.", Toast.LENGTH_LONG)
+                    showMainThreadToast(context, AppText.get(R.string.library_could_not_request_androids_trash_confirmation), Toast.LENGTH_LONG)
                     false
                 }
             }

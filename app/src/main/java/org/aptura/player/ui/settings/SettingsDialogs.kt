@@ -2,6 +2,10 @@ package org.aptura.player.ui.settings
 
 import android.content.Intent
 import android.widget.Toast
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import org.aptura.player.R
+import org.aptura.player.core.platform.AppText
 import org.aptura.player.core.platform.safeStartActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -84,9 +88,9 @@ internal fun SettingsDialogHost(
         ApturaDialog(
             onDismissRequest = onDismiss,
             icon = Icons.Default.Description,
-            title = "Diagnostic report",
-            message = "Review the redacted event log before sharing. File names, video titles, and personal paths are stripped.",
-            confirmLabel = "Share",
+            title = stringResource(R.string.settings_diagnostic_report),
+            message = stringResource(R.string.settings_review_the_redacted_event_log_before),
+            confirmLabel = stringResource(R.string.common_share),
             confirmEnabled = diagnosticMarkdown != null,
             onConfirm = {
                 onDismiss()
@@ -98,18 +102,18 @@ internal fun SettingsDialogHost(
                 }
                 context.safeStartActivity(
                     intent = shareIntent,
-                    chooserTitle = "Export Diagnostic Report",
-                    errorMessage = "No app available to export diagnostic report."
+                    chooserTitle = AppText.get(R.string.settings_export_diagnostic_report),
+                    errorMessage = AppText.get(R.string.settings_no_app_available_to_export_diagnostic)
                 )
             },
             alternative = DialogAlternative(
-                label = "Copy report",
+                label = stringResource(R.string.settings_copy_report),
                 onClick = {
                     clipboard.setText(AnnotatedString(markdown))
-                    Toast.makeText(context, "Report copied to clipboard", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, AppText.get(R.string.settings_report_copied_to_clipboard), Toast.LENGTH_SHORT).show()
                 }
             ),
-            dismissLabel = "Close"
+            dismissLabel = stringResource(R.string.common_close)
         ) {
             // As tall as the report: the dialog scrolls, so every line can be read before it is shared (BUG-09).
             Box(
@@ -122,7 +126,7 @@ internal fun SettingsDialogHost(
                     .padding(10.dp)
             ) {
                 Text(
-                    text = diagnosticMarkdown?.ifBlank { "No events logged yet." } ?: "Preparing the report…",
+                    text = diagnosticMarkdown?.ifBlank { stringResource(R.string.settings_no_events_logged_yet) } ?: stringResource(R.string.settings_preparing_the_report),
                     style = ApturaTypography.bodySmall.copy(
                         fontFamily = FontFamily.Monospace,
                         fontSize = 11.sp,
@@ -138,15 +142,14 @@ internal fun SettingsDialogHost(
         ApturaDialog(
             onDismissRequest = onDismiss,
             icon = Icons.Default.DeleteForever,
-            title = "Delete diagnostic data?",
-            message = "This erases the error log and crash reports Aptura keeps on this device. " +
-                "Nothing was ever sent anywhere, and this can't be undone.",
-            confirmLabel = "Delete",
+            title = stringResource(R.string.settings_delete_diagnostic_data_2),
+            message = stringResource(R.string.settings_this_erases_the_error_log_and),
+            confirmLabel = stringResource(R.string.common_delete),
             confirmTone = ApturaTone.Destructive,
             onConfirm = {
                 onDismiss()
                 onDeleteDiagnosticData()
-                Toast.makeText(context, "Diagnostic data deleted", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, AppText.get(R.string.settings_diagnostic_data_deleted), Toast.LENGTH_SHORT).show()
             }
         )
     }
@@ -155,14 +158,13 @@ internal fun SettingsDialogHost(
         ApturaDialog(
             onDismissRequest = onDismiss,
             icon = Icons.Default.Refresh,
-            title = "Reset playback defaults?",
-            message = "This restores the default speed, aspect ratio, double-tap skip, gestures, background audio, " +
-                "up next countdown, audio sync and decoder strategy. It also forgets the audio and subtitle languages you chose.",
-            confirmLabel = "Reset",
+            title = stringResource(R.string.settings_reset_playback_defaults),
+            message = stringResource(R.string.settings_this_restores_the_default_speed_aspect),
+            confirmLabel = stringResource(R.string.common_reset),
             onConfirm = {
                 onDismiss()
                 onResetPlaybackDefaults()
-                Toast.makeText(context, "Playback defaults restored", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, AppText.get(R.string.settings_playback_defaults_restored), Toast.LENGTH_SHORT).show()
             }
         )
     }
@@ -171,14 +173,14 @@ internal fun SettingsDialogHost(
         ApturaDialog(
             onDismissRequest = onDismiss,
             icon = Icons.Default.History,
-            title = "Clear watch history?",
-            message = "This resets playback progress across all videos and empties Continue Watching. Your video files and bookmarks are not affected.",
-            confirmLabel = "Clear",
+            title = stringResource(R.string.settings_clear_watch_history),
+            message = stringResource(R.string.settings_this_resets_playback_progress_across_all),
+            confirmLabel = stringResource(R.string.common_clear),
             confirmTone = ApturaTone.Destructive,
             onConfirm = {
                 onDismiss()
                 onClearPlaybackHistory()
-                Toast.makeText(context, "Watch history cleared", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, AppText.get(R.string.settings_watch_history_cleared), Toast.LENGTH_SHORT).show()
             }
         )
     }
@@ -187,14 +189,14 @@ internal fun SettingsDialogHost(
         ApturaDialog(
             onDismissRequest = onDismiss,
             icon = Icons.Default.DeleteOutline,
-            title = "Remove missing videos?",
-            message = "This removes $missingVideoCount missing video records from your library, including their saved playback progress and bookmarks. Files on disk are never deleted.",
-            confirmLabel = "Remove",
+            title = stringResource(R.string.settings_remove_missing_videos),
+            message = pluralStringResource(R.plurals.settings_remove_missing_message, missingVideoCount, missingVideoCount),
+            confirmLabel = stringResource(R.string.common_remove),
             confirmTone = ApturaTone.Destructive,
             onConfirm = {
                 onDismiss()
                 onClearMissingVideos()
-                Toast.makeText(context, "Missing videos removed", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, AppText.get(R.string.settings_missing_videos_removed), Toast.LENGTH_SHORT).show()
             }
         )
     }
@@ -204,14 +206,14 @@ internal fun SettingsDialogHost(
         ApturaDialog(
             onDismissRequest = onDismiss,
             icon = Icons.Default.Folder,
-            title = "Remove folder from library?",
-            message = "Videos in '${folderDisplayName(folder)}' will be removed from your library, together with their progress, favorites and bookmarks. Adding the folder again does not bring those back. Your files will not be deleted.",
-            confirmLabel = "Remove",
+            title = stringResource(R.string.settings_remove_folder_from_library),
+            message = stringResource(R.string.settings_videos_in_will_be_removed_from, folderDisplayName(folder)),
+            confirmLabel = stringResource(R.string.common_remove),
             confirmTone = ApturaTone.Destructive,
             onConfirm = {
                 onDismiss()
                 onRemoveSafFolder(folder)
-                Toast.makeText(context, "Folder removed from library", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, AppText.get(R.string.settings_folder_removed_from_library), Toast.LENGTH_SHORT).show()
             }
         )
     }
@@ -220,19 +222,14 @@ internal fun SettingsDialogHost(
         ApturaDialog(
             onDismissRequest = onDismiss,
             icon = Icons.Default.Security,
-            title = "Privacy Policy",
-            message = "Aptura is an offline video player that keeps everything on your phone and collects nothing:\n\n" +
-                "• No Network Permission: Aptura does not request android.permission.INTERNET and cannot open any network connection.\n\n" +
-                "• 100% On-Device: Your files, playback progress, bookmarks, and settings never leave your device.\n\n" +
-                "• Zero Tracking: No analytics, crash reporting, advertising SDKs, or accounts.\n\n" +
-                "• Scoped Storage: Aptura sees only the videos Android lets it read and folders you add yourself.\n\n" +
-                "Questions: $SUPPORT_EMAIL",
-            confirmLabel = "View on GitHub",
+            title = stringResource(R.string.settings_privacy_policy_2),
+            message = stringResource(R.string.settings_aptura_is_an_offline_video_player, SUPPORT_EMAIL),
+            confirmLabel = stringResource(R.string.settings_view_on_github),
             onConfirm = {
                 val intent = Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/TejuBoricha/Aptura/blob/main/docs/PRIVACY.md"))
-                context.safeStartActivity(intent, errorMessage = "No web browser found to open link")
+                context.safeStartActivity(intent, errorMessage = AppText.get(R.string.common_no_web_browser_found_to_open))
             },
-            dismissLabel = "Close"
+            dismissLabel = stringResource(R.string.common_close)
         )
     }
 }

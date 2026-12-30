@@ -54,6 +54,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -62,6 +63,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
+import org.aptura.player.R
+import org.aptura.player.core.platform.AppText
 import org.aptura.player.theme.ApturaColors
 import org.aptura.player.theme.ApturaTypography
 import org.aptura.player.ui.library.ApturaMark
@@ -210,11 +213,11 @@ internal fun WelcomeHero(modifier: Modifier = Modifier) {
 internal fun PrivacyFacts() {
     GuidePanel {
         val facts = listOf(
-            "No internet permission" to "Android would block Aptura from going online even if it tried.",
-            "No accounts, ads or analytics" to "There is nothing to sign in to and nothing that reports on you.",
-            "Your files are only read" to "Nothing is renamed, moved or deleted without your explicit confirmation.",
-            "Diagnostics stay on this device" to "Error logs are kept locally, and leave only if you choose to share them.",
-            "Subtitle search is yours to start" to "It opens your browser with a title you can edit. The video itself never leaves your device."
+            stringResource(R.string.guide_no_internet_permission) to stringResource(R.string.guide_android_would_block_aptura_from_going),
+            stringResource(R.string.guide_no_accounts_ads_or_analytics) to stringResource(R.string.guide_there_is_nothing_to_sign_in),
+            stringResource(R.string.guide_your_files_are_only_read) to stringResource(R.string.guide_nothing_is_renamed_moved_or_deleted),
+            stringResource(R.string.guide_diagnostics_stay_on_this_device) to stringResource(R.string.guide_error_logs_are_kept_locally_and),
+            stringResource(R.string.guide_subtitle_search_is_yours_to_start) to stringResource(R.string.guide_it_opens_your_browser_with_a)
         )
         facts.forEachIndexed { index, (title, detail) ->
             Row(
@@ -249,28 +252,31 @@ internal fun PrivacyFacts() {
  * The actions the ⋮ menu on a video offers, spelled as the menu spells them. A test opens the real menu and checks that
  * each one is there, so the guide cannot name an action the menu does not have.
  */
-internal val GuideMenuActions = listOf(
-    "Play next", "Add to queue", "Select", "Move to folder", "Share", "Hide from library", "Delete video"
+internal val GuideMenuActions: List<String>
+    get() = listOf(
+    AppText.get(R.string.library_play_next), AppText.get(R.string.library_add_to_queue), AppText.get(R.string.library_select), AppText.get(R.string.library_move_to_folder), AppText.get(R.string.common_share), AppText.get(R.string.library_hide_from_library), AppText.get(R.string.library_delete_video)
 )
 
 /** What the library does beyond what its picture shows. Every line describes a control the library really has. */
-internal val LibraryFeatures = listOf(
-    "Search, filter and sort" to "Search by title, filter by folder, and order the list your way.",
-    "Grid or list, your size" to "The sliders button beside search sets grid or list, picture size and which details show. Aptura remembers your choice.",
-    "Swipe between folders" to "Swipe the videos left or right to move to the next folder. The folders button on the folder bar lists them all.",
-    "Continue watching" to "Videos you stopped partway sit at the top of All videos, with the time left.",
-    "The ⋮ menu on any video" to GuideMenuActions.joinToString(" · ") + ". Video details adds Rename and Open with.",
-    "More places" to "Add a folder or an SD card, or open a single file."
+internal val LibraryFeatures: List<Pair<String, String>>
+    get() = listOf(
+    AppText.get(R.string.guide_search_filter_and_sort) to AppText.get(R.string.guide_search_by_title_filter_by_folder),
+    AppText.get(R.string.guide_grid_or_list_your_size) to AppText.get(R.string.guide_the_sliders_button_beside_search_sets),
+    AppText.get(R.string.guide_swipe_between_folders) to AppText.get(R.string.guide_swipe_the_videos_left_or_right),
+    AppText.get(R.string.continue_watching) to AppText.get(R.string.guide_videos_you_stopped_partway_sit_at),
+    AppText.get(R.string.guide_the_menu_on_any_video) to AppText.get(R.string.guide_video_details_adds_rename_and_open, GuideMenuActions.joinToString(" · ")),
+    AppText.get(R.string.guide_more_places) to AppText.get(R.string.guide_add_a_folder_or_an_sd)
 )
 
 // ---- page 3: the player -------------------------------------------------------------------------------------------
 
 /** The gestures that are not obvious from the picture. */
-internal val ExtraGestures = listOf(
-    "Hold anywhere" to "Plays at 2× while you keep your finger down, then returns to your speed.",
-    "Swipe left or right" to "Scrubs through the video; lift to jump there.",
-    "Tap with two fingers" to "Plays or pauses.",
-    "Lock button" to "Ignores every touch until you unlock, handy in a pocket or for little hands."
+internal val ExtraGestures: List<Pair<String, String>>
+    get() = listOf(
+    AppText.get(R.string.guide_hold_anywhere) to AppText.get(R.string.guide_plays_at_2_while_you_keep),
+    AppText.get(R.string.guide_swipe_left_or_right) to AppText.get(R.string.guide_scrubs_through_the_video_lift_to),
+    AppText.get(R.string.guide_tap_with_two_fingers) to AppText.get(R.string.guide_plays_or_pauses),
+    AppText.get(R.string.guide_lock_button) to AppText.get(R.string.guide_ignores_every_touch_until_you_unlock)
 )
 
 // ---- page 4: tools ------------------------------------------------------------------------------------------------
@@ -278,19 +284,20 @@ internal val ExtraGestures = listOf(
 internal data class GuideTool(val icon: ImageVector, val title: String, val detail: String)
 
 /** Everything here exists in the player today; if a tool is removed or added, this list is the one place to update. */
-internal val GuideTools = listOf(
-    GuideTool(Icons.Default.Subtitles, "Subtitles", "Import .srt, .vtt, .ass or a .zip, or search for one in your browser. Nudge timing, tap to sync, restyle."),
-    GuideTool(Icons.Default.GraphicEq, "Sound studio", "Equalizer, bass boost, surround and dialogue boost, plus a lip-sync delay for earbuds."),
-    GuideTool(Icons.Default.Repeat, "A-B repeat", "Loop any passage between two points you set."),
-    GuideTool(Icons.Default.Bookmark, "Bookmarks", "Save a moment and jump back to it later."),
-    GuideTool(Icons.Default.Bedtime, "Sleep timer", "Stops playback after the time you pick."),
-    GuideTool(Icons.Default.Tune, "Picture", "Brightness, contrast and saturation, plus an eye-comfort night mode."),
-    GuideTool(Icons.Default.SkipNext, "Frame step", "Move one frame at a time to catch the exact shot."),
-    GuideTool(Icons.Default.Speed, "Speed & decoder", "0.25× to 2×, and hardware or software decoding per video."),
-    GuideTool(Icons.AutoMirrored.Filled.QueueMusic, "Queue", "Play next, add to queue, and an Up Next countdown."),
-    GuideTool(Icons.Default.PictureInPictureAlt, "Window & background", "Float the video, or keep just the audio going with the screen off."),
-    GuideTool(Icons.Default.QueryStats, "Playback stats", "Live decoder, resolution, frame rate, bitrate and dropped frames."),
-    GuideTool(Icons.Default.Lock, "Lock", "Freeze the touch controls until you unlock them.")
+internal val GuideTools: List<GuideTool>
+    get() = listOf(
+    GuideTool(Icons.Default.Subtitles, AppText.get(R.string.common_subtitles), AppText.get(R.string.guide_import_srt_vtt_ass_or_a)),
+    GuideTool(Icons.Default.GraphicEq, AppText.get(R.string.guide_sound_studio), AppText.get(R.string.guide_equalizer_bass_boost_surround_and_dialogue)),
+    GuideTool(Icons.Default.Repeat, AppText.get(R.string.guide_a_b_repeat), AppText.get(R.string.guide_loop_any_passage_between_two_points)),
+    GuideTool(Icons.Default.Bookmark, AppText.get(R.string.player_bookmarks), AppText.get(R.string.guide_save_a_moment_and_jump_back)),
+    GuideTool(Icons.Default.Bedtime, AppText.get(R.string.player_sleep_timer), AppText.get(R.string.guide_stops_playback_after_the_time_you)),
+    GuideTool(Icons.Default.Tune, AppText.get(R.string.player_picture), AppText.get(R.string.guide_brightness_contrast_and_saturation_plus)),
+    GuideTool(Icons.Default.SkipNext, AppText.get(R.string.guide_frame_step), AppText.get(R.string.guide_move_one_frame_at_a_time)),
+    GuideTool(Icons.Default.Speed, AppText.get(R.string.guide_speed_decoder), AppText.get(R.string.guide_0_25_to_2_and_hardware)),
+    GuideTool(Icons.AutoMirrored.Filled.QueueMusic, AppText.get(R.string.common_queue), AppText.get(R.string.guide_play_next_add_to_queue_and)),
+    GuideTool(Icons.Default.PictureInPictureAlt, AppText.get(R.string.guide_window_background), AppText.get(R.string.guide_float_the_video_or_keep_just)),
+    GuideTool(Icons.Default.QueryStats, AppText.get(R.string.player_playback_stats), AppText.get(R.string.guide_live_decoder_resolution_frame_rate_bitrate)),
+    GuideTool(Icons.Default.Lock, AppText.get(R.string.player_lock), AppText.get(R.string.guide_freeze_the_touch_controls_until_you))
 )
 
 @Composable
@@ -370,15 +377,15 @@ internal fun AccessExplainer(hasAccess: Boolean) {
     GuidePanel {
         val rows = if (hasAccess) {
             listOf(
-                "Your library is ready" to "Aptura already has permission to read your videos. New files appear after a scan.",
-                "Change this any time" to "Revoke access in Android settings, or add Extra folders and SD cards in Aptura's Settings.",
-                "See this guide again" to "Open Settings from the library and choose Welcome guide."
+                stringResource(R.string.guide_your_library_is_ready) to stringResource(R.string.guide_aptura_already_has_permission_to_read),
+                stringResource(R.string.guide_change_this_any_time) to stringResource(R.string.guide_revoke_access_in_android_settings_or),
+                stringResource(R.string.guide_see_this_guide_again) to stringResource(R.string.guide_open_settings_from_the_library_and)
             )
         } else {
             listOf(
-                "Why it asks" to "Android requires permission before an app can list the videos on your device.",
-                "What it can do" to "Read your videos so they can be listed and played. It never changes a file without asking.",
-                "Prefer not to?" to "Open single videos from your file manager, or pick a folder yourself, with no broad access."
+                stringResource(R.string.guide_why_it_asks) to stringResource(R.string.guide_android_requires_permission_before_an_app),
+                stringResource(R.string.guide_what_it_can_do) to stringResource(R.string.guide_read_your_videos_so_they_can),
+                stringResource(R.string.guide_prefer_not_to) to stringResource(R.string.guide_open_single_videos_from_your_file)
             )
         }
         rows.forEachIndexed { index, (title, detail) ->

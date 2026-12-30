@@ -39,6 +39,7 @@ import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -48,6 +49,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.LayoutDirection
+import org.aptura.player.R
+import org.aptura.player.core.platform.AppText
 import org.aptura.player.core.settings.ApturaSettings
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -110,10 +116,10 @@ internal fun LibraryDemo(modifier: Modifier = Modifier, library: GuideLibrary = 
 
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(14.dp)) {
         TonalSegmentedPicker(
-            options = listOf("Grid", "List"),
+            options = listOf(stringResource(R.string.common_grid), stringResource(R.string.common_list)),
             selectedIndex = if (layout == LibraryLayout.GRID) 0 else 1,
             onSelect = { layout = if (it == 0) LibraryLayout.GRID else LibraryLayout.LIST },
-            label = "Try a layout",
+            label = stringResource(R.string.guide_try_a_layout),
             modifier = Modifier.widthIn(max = 400.dp).align(Alignment.CenterHorizontally)
         )
 
@@ -121,9 +127,9 @@ internal fun LibraryDemo(modifier: Modifier = Modifier, library: GuideLibrary = 
             modifier = Modifier
                 .testTag(GUIDE_LIBRARY_DEMO_TAG)
                 .clearAndSetSemantics {
-                    contentDescription = "A picture of the library: a search bar, a folder bar, and your videos as " +
-                        (if (layout == LibraryLayout.GRID) "a grid" else "a list") +
-                        ", one of them with a line showing how far you watched."
+                    contentDescription = AppText.get(
+                        if (layout == LibraryLayout.GRID) R.string.guide_library_picture_grid else R.string.guide_library_picture_list
+                    )
                 }
         ) {
             GuideScreenFrame(designWidth = 400.dp) {
@@ -232,14 +238,14 @@ internal enum class PlayerDemoStep {
     SCRUB;
 
     fun caption(seekDeltaSeconds: Int = ApturaSettings.DEFAULT_SEEK_DELTA_SECONDS): String = when (this) {
-        BRIGHTNESS -> "Slide up or down on the left half to change brightness"
-        VOLUME -> "Slide up or down on the right half to change volume"
-        DOUBLE_TAP -> "Double-tap either side to jump $seekDeltaSeconds seconds"
-        SCRUB -> "Swipe left or right to scrub through the video"
+        BRIGHTNESS -> AppText.get(R.string.guide_slide_up_or_down_on_the_2)
+        VOLUME -> AppText.get(R.string.guide_slide_up_or_down_on_the)
+        DOUBLE_TAP -> AppText.get(R.string.guide_double_tap_either_side_to_jump, seekDeltaSeconds)
+        SCRUB -> AppText.get(R.string.guide_swipe_left_or_right_to_scrub)
     }
 }
 
-private const val STATIC_CAPTION = "Left half: brightness. Right half: volume. Double-tap to jump, swipe to scrub."
+private val STATIC_CAPTION: String get() = AppText.get(R.string.guide_static_caption)
 internal const val STEP_MS = 2100
 internal const val STEP_GAP_MS = 450
 internal const val DOUBLE_TAP_FIRST_AT = 0.12f
@@ -288,19 +294,20 @@ internal fun PlayerDemo(
             modifier = Modifier
                 .testTag(GUIDE_PLAYER_DEMO_TAG)
                 .clearAndSetSemantics {
-                    contentDescription = "The player screen has two halves. Swipe up or down on the left half to change brightness " +
-                        "and on the right half to change volume. Double-tap the left to rewind and the right to fast-forward. " +
-                        "Swipe left or right anywhere to scrub."
+                    contentDescription = AppText.get(R.string.guide_the_player_screen_has_two_halves)
                 }
         ) {
-            GuideDarkScene {
-                GuideScreenFrame(designWidth = 480.dp, background = Color.Black) {
-                    PlayerScene(
-                        step = step,
-                        progress = { t.value },
-                        resting = !motion,
-                        seekDeltaSeconds = seekDeltaSeconds
-                    )
+            // The player itself is laid out left to right in every language (see PlayerScreen), so its picture is too.
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                GuideDarkScene {
+                    GuideScreenFrame(designWidth = 480.dp, background = Color.Black) {
+                        PlayerScene(
+                            step = step,
+                            progress = { t.value },
+                            resting = !motion,
+                            seekDeltaSeconds = seekDeltaSeconds
+                        )
+                    }
                 }
             }
         }
@@ -353,13 +360,13 @@ private fun PlayerScene(
         Row(modifier = Modifier.fillMaxSize().padding(top = 22.dp, bottom = 48.dp)) {
             ZoneLabel(
                 icon = Icons.Default.BrightnessMedium,
-                name = "Brightness",
+                name = stringResource(R.string.common_brightness),
                 dimmed = !resting && step == PlayerDemoStep.BRIGHTNESS,
                 modifier = Modifier.weight(1f)
             )
             ZoneLabel(
                 icon = Icons.AutoMirrored.Filled.VolumeUp,
-                name = "Volume",
+                name = stringResource(R.string.common_volume),
                 dimmed = !resting && step == PlayerDemoStep.VOLUME,
                 modifier = Modifier.weight(1f)
             )
@@ -386,7 +393,7 @@ private fun PlayerScene(
                 Box(Modifier.fillMaxWidth(scrubbed).fillMaxHeight().background(ApturaColors.AccentPrimary))
             }
             Spacer(Modifier.width(10.dp))
-            Text("swipe to scrub", style = ApturaTypography.labelSmall, color = Color.White.copy(alpha = 0.8f))
+            Text(stringResource(R.string.guide_swipe_to_scrub), style = ApturaTypography.labelSmall, color = Color.White.copy(alpha = 0.8f))
         }
 
         // What the current gesture does, drawn by the player's own indicators.
@@ -396,13 +403,13 @@ private fun PlayerScene(
             VerticalLevelGaugeHud(
                 valuePercent = 69,
                 icon = Icons.Default.BrightnessMedium,
-                label = "Brightness",
+                label = stringResource(R.string.common_brightness),
                 modifier = Modifier.align(Alignment.CenterStart).padding(start = 22.dp)
             )
             VerticalLevelGaugeHud(
                 valuePercent = 55,
                 icon = Icons.AutoMirrored.Filled.VolumeUp,
-                label = "Volume",
+                label = stringResource(R.string.common_volume),
                 modifier = Modifier.align(Alignment.CenterEnd).padding(end = 22.dp)
             )
             return@BoxWithConstraints
@@ -412,7 +419,7 @@ private fun PlayerScene(
                 VerticalLevelGaugeHud(
                     valuePercent = lerp(35f, 80f, t).roundToInt(),
                     icon = Icons.Default.BrightnessMedium,
-                    label = "Brightness",
+                    label = stringResource(R.string.common_brightness),
                     modifier = Modifier.align(Alignment.CenterStart).padding(start = 22.dp)
                 )
                 Finger(Modifier.offset { IntOffset((widthPx * 0.27f).roundToInt(), (heightPx * lerp(0.84f, 0.46f, t)).roundToInt()) })
@@ -421,7 +428,7 @@ private fun PlayerScene(
                 VerticalLevelGaugeHud(
                     valuePercent = lerp(40f, 75f, t).roundToInt(),
                     icon = Icons.AutoMirrored.Filled.VolumeUp,
-                    label = "Volume",
+                    label = stringResource(R.string.common_volume),
                     modifier = Modifier.align(Alignment.CenterEnd).padding(end = 22.dp)
                 )
                 Finger(Modifier.offset { IntOffset((widthPx * 0.70f).roundToInt(), (heightPx * lerp(0.84f, 0.46f, t)).roundToInt()) })
@@ -512,9 +519,9 @@ internal fun SpeedTryIt(modifier: Modifier = Modifier) {
     var speed by remember { mutableFloatStateOf(1f) }
     GuidePanel(modifier = modifier) {
         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
-            Text("Try it: playback speed", style = ApturaTypography.titleMedium, color = ApturaColors.TextHighEmphasis)
+            Text(stringResource(R.string.guide_try_it_playback_speed), style = ApturaTypography.titleMedium, color = ApturaColors.TextHighEmphasis)
             Text(
-                text = "Drag along the rail. The same control is in the player's Playback tab.",
+                text = stringResource(R.string.guide_drag_along_the_rail_the_same),
                 style = ApturaTypography.bodyMedium,
                 color = ApturaColors.TextMediumEmphasis
             )
@@ -523,7 +530,7 @@ internal fun SpeedTryIt(modifier: Modifier = Modifier) {
                 speeds = PlaybackSpeedOptions.all,
                 selectedSpeed = speed,
                 onSelect = { speed = it },
-                label = "Playback speed"
+                label = stringResource(R.string.common_playback_speed)
             )
         }
     }

@@ -1,5 +1,6 @@
 package org.aptura.player.data.transfer
 
+import org.aptura.player.R
 import org.aptura.player.core.media.MediaTransferFailure
 import org.aptura.player.core.media.MediaTransferJob
 import android.content.Context
@@ -16,6 +17,7 @@ import kotlinx.coroutines.withContext
 import org.aptura.player.core.media.MediaFileTransfer
 import org.aptura.player.core.media.MediaTransferProgress
 import org.aptura.player.core.media.PartialDestination
+import org.aptura.player.core.platform.AppText
 
 /**
  * Copies a batch into a SAF tree, resuming from [MediaTransferJournal] after WorkManager restarts the process or
@@ -202,7 +204,7 @@ class MediaTransferWorker(
                     inProgressSourceSize = 0L
                 )
             }
-            Result.failure(workDataOf(KEY_ERROR to (error.message ?: "Transfer failed")))
+            Result.failure(workDataOf(KEY_ERROR to (error.message ?: AppText.get(R.string.media_transfer_failed))))
         }
     }
 

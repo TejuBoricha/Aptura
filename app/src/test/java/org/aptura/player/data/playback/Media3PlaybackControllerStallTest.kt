@@ -25,6 +25,9 @@ import org.junit.Test
 import java.lang.reflect.InvocationHandler
 import java.lang.reflect.Method
 import java.lang.reflect.Proxy
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /**
  * A video that was asked to play and never does (the owner's Samsung S24: a paused, black player, queue 558, no error,
@@ -32,6 +35,8 @@ import java.lang.reflect.Proxy
  * and must leave alone everything that is merely slow, paused or held back by the system.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class Media3PlaybackControllerStallTest {
 
     private val dispatcher = StandardTestDispatcher()

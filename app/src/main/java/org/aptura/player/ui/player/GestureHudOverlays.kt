@@ -46,6 +46,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -55,6 +56,8 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import org.aptura.player.R
+import org.aptura.player.core.platform.AppText
 import org.aptura.player.theme.ApturaColors
 import org.aptura.player.theme.ApturaTypography
 import org.aptura.player.ui.library.MediaFormatters
@@ -172,7 +175,7 @@ fun DoubleTapSeekRippleOverlay(
                             } else {
                                 Icons.AutoMirrored.Filled.ArrowBack
                             },
-                            contentDescription = if (isForward) "Forward seek direction" else "Backward seek direction",
+                            contentDescription = if (isForward) stringResource(R.string.player_forward_seek_direction) else stringResource(R.string.player_backward_seek_direction),
                             tint = ApturaColors.AccentPrimary,
                             modifier = Modifier.size(22.dp)
                         )
@@ -191,7 +194,7 @@ fun DoubleTapSeekRippleOverlay(
                     color = ApturaColors.TextHighEmphasis
                 )
                 Text(
-                    text = if (isForward) "Ahead" else "Back",
+                    text = if (isForward) stringResource(R.string.player_seek_ahead) else stringResource(R.string.player_seek_back),
                     style = ApturaTypography.labelSmall,
                     color = ApturaColors.TextMediumEmphasis
                 )
@@ -321,15 +324,15 @@ fun LockModeGuardHint(
         ) {
             Icon(
                 imageVector = Icons.Filled.Lock,
-                contentDescription = "Screen locked",
+                contentDescription = stringResource(R.string.player_screen_locked),
                 tint = ApturaColors.AccentPrimary,
                 modifier = Modifier.size(20.dp)
             )
             Text(
                 text = if (holdToUnlock) {
-                    "Screen locked · Touch & hold Unlock to use the controls"
+                    stringResource(R.string.player_screen_locked_touch_hold_unlock_to)
                 } else {
-                    "Screen locked · Tap Unlock to use the controls"
+                    stringResource(R.string.player_screen_locked_tap_unlock_to_use)
                 },
                 style = ApturaTypography.labelMedium.copy(fontWeight = FontWeight.Medium),
                 color = ApturaColors.TextHighEmphasis
@@ -375,13 +378,13 @@ fun LockModeUnlockPill(
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 onUnlock()
             },
-            onLongClickLabel = "Unlock screen"
+            onLongClickLabel = stringResource(R.string.player_unlock_screen)
         )
     } else {
         Modifier.clickable(
             interactionSource = interactionSource,
             indication = null,
-            onClickLabel = "Unlock screen",
+            onClickLabel = stringResource(R.string.player_unlock_screen),
             onClick = {
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 onUnlock()
@@ -399,7 +402,7 @@ fun LockModeUnlockPill(
             .clip(RoundedCornerShape(24.dp))
             .semantics {
                 customActions = listOf(
-                    CustomAccessibilityAction(label = "Unlock controls") {
+                    CustomAccessibilityAction(label = AppText.get(R.string.player_unlock_controls)) {
                         onUnlock()
                         true
                     }
@@ -424,12 +427,12 @@ fun LockModeUnlockPill(
         ) {
             Icon(
                 imageVector = Icons.Filled.Lock,
-                contentDescription = "Locked",
+                contentDescription = stringResource(R.string.player_locked),
                 tint = ApturaColors.AccentPrimary,
                 modifier = Modifier.size(20.dp)
             )
             Text(
-                text = "Unlock",
+                text = stringResource(R.string.player_unlock),
                 style = ApturaTypography.labelLarge,
                 color = ApturaColors.TextHighEmphasis
             )

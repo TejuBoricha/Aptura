@@ -27,6 +27,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -72,6 +73,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.util.Date
 import kotlin.math.PI
+import org.aptura.player.R
 import org.aptura.player.theme.ApturaColors
 import org.aptura.player.theme.ApturaTypography
 import org.aptura.player.ui.components.ApturaButton
@@ -161,7 +163,7 @@ internal fun SleepTimerSection(
     var customOpen by rememberSaveable { mutableStateOf(false) }
     var customText by rememberSaveable { mutableStateOf("") }
 
-    SheetSection("Sleep timer", modifier = modifier.testTag(SLEEP_TIMER_TAG)) {
+    SheetSection(stringResource(R.string.player_sleep_timer), modifier = modifier.testTag(SLEEP_TIMER_TAG)) {
         SleepStatus(
             mode = mode,
             remainingMs = remainingMs,
@@ -172,7 +174,7 @@ internal fun SleepTimerSection(
         when (mode) {
             SleepMode.Counting, SleepMode.Expired -> Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 ApturaButton(
-                    text = "+5 min",
+                    text = stringResource(R.string.player_5_min),
                     icon = Icons.Filled.Add,
                     onClick = { onExtend(5) },
                     // After the timer has fired this is the way back, so it is the one filled accent button.
@@ -180,13 +182,13 @@ internal fun SleepTimerSection(
                     modifier = Modifier.weight(1f)
                 )
                 ApturaOutlinedButton(
-                    text = if (mode == SleepMode.Expired) "Dismiss" else "Turn off",
+                    text = if (mode == SleepMode.Expired) stringResource(R.string.common_dismiss) else stringResource(R.string.player_turn_off),
                     onClick = onCancel,
                     modifier = Modifier.weight(1f)
                 )
             }
             SleepMode.AtEndOfVideo -> ApturaOutlinedButton(
-                text = "Turn off",
+                text = stringResource(R.string.player_turn_off),
                 onClick = onCancel,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -195,7 +197,7 @@ internal fun SleepTimerSection(
 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                text = "Pause playback in",
+                text = stringResource(R.string.player_pause_playback_in),
                 style = ApturaTypography.labelMedium.copy(fontFeatureSettings = ""),
                 color = ApturaColors.TextMediumEmphasis
             )
@@ -233,8 +235,8 @@ internal fun SleepTimerSection(
                         val customMinutes = (choice as? SleepChoice.Custom)?.minutes
                         SleepModeTile(
                             icon = Icons.Outlined.Edit,
-                            label = "Custom",
-                            detail = customMinutes?.let { "$it min" },
+                            label = stringResource(R.string.player_custom),
+                            detail = customMinutes?.let { stringResource(R.string.player_min, it) },
                             selected = customMinutes != null,
                             onClick = {
                                 customText = ""
@@ -246,7 +248,7 @@ internal fun SleepTimerSection(
                         )
                         SleepModeTile(
                             icon = Icons.Outlined.Movie,
-                            label = "End of video",
+                            label = stringResource(R.string.player_end_of_video),
                             detail = null,
                             selected = choice == SleepChoice.EndOfVideo,
                             onClick = onSleepAtEndOfVideo,
@@ -283,13 +285,13 @@ internal fun SleepTimerSection(
                         modifier = Modifier.size(20.dp)
                     )
                     Text(
-                        text = "Custom sleep timer",
+                        text = stringResource(R.string.player_custom_sleep_timer),
                         style = ApturaTypography.titleSmall,
                         color = ApturaColors.TextHighEmphasis
                     )
                 }
                 Text(
-                    text = "Minutes from now. The sound fades out over the last 10 seconds.",
+                    text = stringResource(R.string.player_minutes_from_now_the_sound_fades),
                     style = ApturaTypography.bodySmall,
                     color = ApturaColors.TextMediumEmphasis
                 )
@@ -298,8 +300,8 @@ internal fun SleepTimerSection(
                     onValueChange = { text -> customText = text.filter(Char::isDigit).take(3) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    label = { Text("Minutes") },
-                    supportingText = { Text("1 to 720 minutes") },
+                    label = { Text(stringResource(R.string.player_minutes)) },
+                    supportingText = { Text(stringResource(R.string.player_1_to_720_minutes)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(
                         onDone = {
@@ -327,12 +329,12 @@ internal fun SleepTimerSection(
                     horizontalArrangement = Arrangement.End
                 ) {
                     ApturaTextButton(
-                        text = "Cancel",
+                        text = stringResource(R.string.common_cancel),
                         onClick = { customOpen = false }
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     ApturaButton(
-                        text = "Start timer",
+                        text = stringResource(R.string.player_start_timer),
                         enabled = customMinutes != null,
                         onClick = {
                             customMinutes?.let {
@@ -372,7 +374,7 @@ private fun SleepStatus(
                     Text(
                         text = buildAnnotatedString {
                             withStyle(SpanStyle(fontSize = 14.sp, fontWeight = FontWeight.Medium, color = ApturaColors.TextMediumEmphasis)) {
-                                append("Stops in ")
+                                append(stringResource(R.string.player_stops_in) + " ")
                             }
                             withStyle(SpanStyle(fontSize = 30.sp, fontWeight = FontWeight.Bold, color = ApturaColors.TextHighEmphasis)) {
                                 append(left)
@@ -383,23 +385,23 @@ private fun SleepStatus(
                     val stopsAt = rememberStopClockTime(endsAtElapsedRealtime)
                     if (stopsAt != null) {
                         Text(
-                            text = "Pauses at $stopsAt",
+                            text = stringResource(R.string.player_pauses_at, stopsAt),
                             style = ApturaTypography.titleSmall,
                             color = ApturaColors.AccentPrimary
                         )
                     }
                     Text(
-                        text = "The sound fades out over the last 10 seconds",
+                        text = stringResource(R.string.player_the_sound_fades_out_over_the),
                         style = ApturaTypography.bodySmall.copy(lineBreak = LineBreak.Heading),
                         color = ApturaColors.TextMediumEmphasis
                     )
                 }
-                SleepMode.AtEndOfVideo -> StatusLines("Stops when this video ends", "Up next won't start")
+                SleepMode.AtEndOfVideo -> StatusLines(stringResource(R.string.player_stops_when_this_video_ends), stringResource(R.string.player_up_next_wont_start))
                 SleepMode.Expired -> StatusLines(
-                    "Sleep timer ended",
-                    "Playback is paused. Add five more minutes, or pick a new time."
+                    stringResource(R.string.player_sleep_timer_ended),
+                    stringResource(R.string.player_playback_is_paused_add_five_more)
                 )
-                SleepMode.Off -> StatusLines("Off", "Pause playback after a while")
+                SleepMode.Off -> StatusLines(stringResource(R.string.common_off), stringResource(R.string.player_pause_playback_after_a_while))
             }
         }
     }
@@ -550,7 +552,7 @@ private fun SleepPresetTile(
         Text(
             text = buildAnnotatedString {
                 withStyle(SpanStyle(fontSize = 22.sp, fontWeight = FontWeight.Bold)) { append("$minutes") }
-                withStyle(SpanStyle(fontSize = 13.sp, fontWeight = FontWeight.Medium)) { append(" min") }
+                withStyle(SpanStyle(fontSize = 13.sp, fontWeight = FontWeight.Medium)) { append(" " + stringResource(R.string.player_min_unit)) }
             },
             style = ApturaTypography.titleLarge.copy(fontFeatureSettings = "tnum"),
             color = if (selected) ApturaColors.AccentPrimary else ApturaColors.TextHighEmphasis,

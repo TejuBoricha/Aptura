@@ -17,11 +17,16 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /**
  * Unit tests for MediaRepositoryImpl using Turbine and Coroutines Test.
  * Verifies reactive Flow streaming, sorting, search filtering, and state restoration progress updates.
  */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class MediaRepositoryTest {
 
     private val testDispatcher = StandardTestDispatcher()

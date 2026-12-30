@@ -135,6 +135,7 @@ fun PlayerScreen(
     // Arabic or Hebrew the transport row, the times and the gesture halves all mirrored, so Rewind sat on the right
     // and a double tap on the left half fast-forwarded. The wrapper opens on the next line and closes with this
     // function, so the stage below keeps its indentation. Text still reads right to left by its own content.
+    val readingDirection = LocalLayoutDirection.current
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
     BoxWithConstraints(
         modifier = modifier
@@ -257,21 +258,24 @@ fun PlayerScreen(
             )
         }
 
-        if (uiState.errorMessage != null && !isPipMode) {
-            PlayerErrorOverlay(uiState = uiState, onEvent = onEvent)
-        }
+        // What a person reads rather than aims at goes back to the direction of their language.
+        CompositionLocalProvider(LocalLayoutDirection provides readingDirection) {
+            if (uiState.errorMessage != null && !isPipMode) {
+                PlayerErrorOverlay(uiState = uiState, onEvent = onEvent)
+            }
 
-        PlayerModalSheetsHost(
-            uiState = uiState,
-            isPipMode = isPipMode,
-            brightnessLevel = levels.brightness,
-            onBrightnessLevelChange = levels::changeBrightnessTo,
-            positionProvider = positionProvider,
-            statsProvider = statsProvider,
-            onPickSubtitle = pickSubtitle,
-            onCaptureFrame = captureFrame,
-            onEvent = onEvent
-        )
+            PlayerModalSheetsHost(
+                uiState = uiState,
+                isPipMode = isPipMode,
+                brightnessLevel = levels.brightness,
+                onBrightnessLevelChange = levels::changeBrightnessTo,
+                positionProvider = positionProvider,
+                statsProvider = statsProvider,
+                onPickSubtitle = pickSubtitle,
+                onCaptureFrame = captureFrame,
+                onEvent = onEvent
+            )
+        }
     }
     }
 }

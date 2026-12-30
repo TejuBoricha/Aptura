@@ -5,8 +5,13 @@ import org.aptura.player.domain.model.LibraryDensity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /** How many cards fit across at each size, which is the whole meaning of "Compact", "Comfortable" and "Large". */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class LibraryMetricsTest {
 
     /** Columns an adaptive grid makes: as many cells of at least [min] as fit between the gutters and gaps. */

@@ -17,7 +17,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.aptura.player.R
 import org.aptura.player.core.diagnostics.ApturaErrorHandler
+import org.aptura.player.core.platform.AppText
 import org.aptura.player.domain.model.DomainMediaItem
 import org.aptura.player.domain.model.DomainPlaybackState
 import org.aptura.player.domain.model.SavedQueue
@@ -204,7 +206,7 @@ class PlayerViewModel(
     private fun observeSkippedItems() {
         session.launch {
             playbackController.skippedItems.collect { title ->
-                controls.showNotice("Skipped \"$title\": file unavailable")
+                controls.showNotice(AppText.get(R.string.player_skipped_file_unavailable, title))
             }
         }
     }
@@ -212,7 +214,7 @@ class PlayerViewModel(
     private fun observeAutoPairedSubtitles() {
         session.launch {
             playbackController.autoPairedSubtitles.collect { label ->
-                controls.showNotice("Auto-paired: $label")
+                controls.showNotice(AppText.get(R.string.player_auto_paired, label))
             }
         }
     }
@@ -562,9 +564,9 @@ class PlayerViewModel(
         },
         label: String = try {
             val name = File(uri).name
-            if (name.isNotBlank()) name else "External Subtitle"
+            if (name.isNotBlank()) name else AppText.get(R.string.common_external_subtitle)
         } catch (_: Throwable) {
-            "External Subtitle"
+            AppText.get(R.string.common_external_subtitle)
         }
     ) {
         session.launch {

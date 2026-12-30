@@ -17,9 +17,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import java.nio.charset.Charset
 import kotlinx.coroutines.launch
+import org.aptura.player.R
 import org.aptura.player.core.media.FrameCaptureCoordinator
 import org.aptura.player.core.media.LocalSubtitleImportCoordinator
 import org.aptura.player.core.media.ScrubPreviewCoordinator
+import org.aptura.player.core.platform.AppText
 
 /** Opens the phone's file picker for a subtitle file, and reports the one that was checked and copied. */
 @Composable
@@ -72,9 +74,9 @@ internal fun rememberFrameCapture(uiState: PlayerUiState, positionProvider: () -
                     isMirrored = uiState.pictureAdjustment.isMirrored
                 )
                 if (uri != null) {
-                    Toast.makeText(context, "Frame saved to Pictures/Aptura", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, AppText.get(R.string.player_frame_saved_to_pictures_aptura), Toast.LENGTH_SHORT).show()
                 } else {
-                    Toast.makeText(context, "Could not capture frame", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, AppText.get(R.string.player_could_not_capture_frame), Toast.LENGTH_SHORT).show()
                 }
             }
         }

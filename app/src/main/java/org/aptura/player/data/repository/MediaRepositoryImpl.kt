@@ -9,7 +9,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
+import org.aptura.player.R
 import org.aptura.player.core.media.ChapterExtractor
+import org.aptura.player.core.platform.AppText
 import org.aptura.player.data.database.ApturaDatabase
 import org.aptura.player.data.database.BookmarkDao
 import org.aptura.player.data.database.BookmarkEntity
@@ -365,10 +367,10 @@ class MediaRepositoryImpl(
         if (candidate.isNotBlank() && !candidate.all { it.isDigit() }) {
             candidate
         } else {
-            "External Video"
+            AppText.get(R.string.common_external_video)
         }
     } catch (_: Throwable) {
-        "External Video"
+        AppText.get(R.string.common_external_video)
     }
 
     override suspend fun getChapters(uri: String): List<Chapter> = withContext(ioDispatcher) {

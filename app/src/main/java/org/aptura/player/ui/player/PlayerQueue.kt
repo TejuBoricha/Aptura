@@ -4,7 +4,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
+import org.aptura.player.R
 import org.aptura.player.core.media.SubtitleQuerySanitizer
+import org.aptura.player.core.platform.AppText
 import org.aptura.player.domain.model.DomainMediaItem
 import org.aptura.player.domain.model.DomainPlaybackQueue
 import org.aptura.player.domain.model.PlayMode
@@ -174,7 +176,7 @@ internal class PlayerQueue(
                 else -> queue.currentIndex + 1
             }
             val nextItem = if (nextIndex in queue.items.indices) queue.items[nextIndex] else null
-            val nextTitle = nextItem?.title?.let { MediaFormatters.cleanTitle(it) } ?: "Next Video"
+            val nextTitle = nextItem?.title?.let { MediaFormatters.cleanTitle(it) } ?: AppText.get(R.string.player_next_video)
             val nextDuration = nextItem?.durationMs
             val nextUri = nextItem?.uri
 
@@ -244,10 +246,10 @@ internal class PlayerQueue(
             ui.update { it.copy(playMode = nextMode) }
             controls.showNotice(
                 when (nextMode) {
-                    PlayMode.NORMAL -> "Play in order"
-                    PlayMode.REPEAT_ALL -> "Repeat all"
-                    PlayMode.REPEAT_ONE -> "Repeat this video"
-                    PlayMode.SHUFFLE -> "Shuffle"
+                    PlayMode.NORMAL -> AppText.get(R.string.player_play_in_order_2)
+                    PlayMode.REPEAT_ALL -> AppText.get(R.string.player_repeat_all)
+                    PlayMode.REPEAT_ONE -> AppText.get(R.string.player_repeat_this_video_2)
+                    PlayMode.SHUFFLE -> AppText.get(R.string.common_shuffle)
                 }
             )
             controls.scheduleAutoHide()
@@ -396,6 +398,6 @@ internal class PlayerQueue(
             .substringAfterLast('/')
             .substringAfterLast(':')
         return listOf(segment, File(uri).name).firstOrNull { name -> name.isNotBlank() && !name.all { it.isDigit() } }
-            ?: "External Video"
+            ?: AppText.get(R.string.common_external_video)
     }
 }

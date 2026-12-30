@@ -4,6 +4,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ReportProblem
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import org.aptura.player.R
 import org.aptura.player.theme.ApturaColors
 import org.aptura.player.ui.components.ApturaTextButton
 import org.aptura.player.ui.components.ApturaTone
@@ -21,12 +23,12 @@ fun CrashNoticeCard(
 ) {
     NoticeBanner(
         icon = Icons.Outlined.ReportProblem,
-        title = "Aptura closed unexpectedly last time",
-        message = "A crash report is saved on this device only. You can share it to help fix the problem, or ignore this.",
+        title = stringResource(R.string.library_aptura_closed_unexpectedly_last_time),
+        message = stringResource(R.string.library_a_crash_report_is_saved_on),
         tint = ApturaColors.StatusWarning,
         modifier = modifier
     ) {
-        ApturaTextButton(text = "Not now", onClick = onDismiss)
-        ApturaTextButton(text = "Share details", onClick = onShareDetails, tone = ApturaTone.Accent)
+        ApturaTextButton(text = stringResource(R.string.library_not_now), onClick = onDismiss)
+        ApturaTextButton(text = stringResource(R.string.library_share_details), onClick = onShareDetails, tone = ApturaTone.Accent)
     }
 }

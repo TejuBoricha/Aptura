@@ -1,5 +1,7 @@
 package org.aptura.player.ui.onboarding
 
+import org.aptura.player.R
+import org.aptura.player.core.platform.AppText
 import org.aptura.player.domain.model.DomainMediaItem
 import org.aptura.player.ui.library.MediaFormatters
 import org.aptura.player.ui.library.MediaLibraryUiState
@@ -49,11 +51,12 @@ private fun sample(
     )
 }
 
-internal val GuideSamples: List<GuideSample> = listOf(
-    sample("Beach day", "Camera", durationMs = 252_000L, sizeBytes = 185_000_000L, still = 0, progress = 0.62f),
-    sample("Lecture 04", "Download", durationMs = 2_910_000L, sizeBytes = 612_000_000L, still = 2),
-    sample("Trail run", "Camera", durationMs = 168_000L, sizeBytes = 124_000_000L, still = 3),
-    sample("Movie night", "Movies", durationMs = 5_527_000L, sizeBytes = 1_980_000_000L, still = 4)
+internal val GuideSamples: List<GuideSample>
+    get() = listOf(
+    sample(AppText.get(R.string.guide_beach_day), AppText.get(R.string.guide_camera), durationMs = 252_000L, sizeBytes = 185_000_000L, still = 0, progress = 0.62f),
+    sample(AppText.get(R.string.guide_lecture_04), AppText.get(R.string.guide_download), durationMs = 2_910_000L, sizeBytes = 612_000_000L, still = 2),
+    sample(AppText.get(R.string.guide_trail_run), AppText.get(R.string.guide_camera), durationMs = 168_000L, sizeBytes = 124_000_000L, still = 3),
+    sample(AppText.get(R.string.guide_movie_night), AppText.get(R.string.guide_movies), durationMs = 5_527_000L, sizeBytes = 1_980_000_000L, still = 4)
 )
 
 /** What the library page of the guide shows: four videos, and the folders and counts for the folder bar. */
@@ -65,10 +68,11 @@ internal class GuideLibrary(
 )
 
 /** The samples, for the first run and for a library too small to fill the picture. */
-internal val SampleLibrary = GuideLibrary(
+internal val SampleLibrary: GuideLibrary
+    get() = GuideLibrary(
     videos = GuideSamples,
-    folders = listOf("Camera", "Download", "Movies"),
-    folderCounts = mapOf("Camera" to 128, "Download" to 41, "Movies" to 36),
+    folders = listOf(AppText.get(R.string.guide_camera), AppText.get(R.string.guide_download), AppText.get(R.string.guide_movies)),
+    folderCounts = mapOf(AppText.get(R.string.guide_camera) to 128, AppText.get(R.string.guide_download) to 41, AppText.get(R.string.guide_movies) to 36),
     totalCount = 205
 )
 

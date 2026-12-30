@@ -1,5 +1,9 @@
 package org.aptura.player.ui.library
 
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import org.aptura.player.R
+import org.aptura.player.core.platform.AppText
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -66,7 +70,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import org.aptura.player.R
+import org.aptura.player.domain.model.UNPLACED_FOLDER
 import org.aptura.player.theme.ApturaColors
 import org.aptura.player.theme.ApturaTypography
 
@@ -139,7 +143,7 @@ internal fun LibrarySidebar(
                 item(key = "all_videos", contentType = "collection") {
                     SidebarCollectionRow(
                         icon = Icons.Default.VideoLibrary,
-                        label = "All videos",
+                        label = stringResource(R.string.library_all_videos),
                         count = total,
                         selected = state.selectedFolder == null,
                         onClick = { onFolderSelected(null) }
@@ -150,7 +154,7 @@ internal fun LibrarySidebar(
                         val favoritesSelected = state.selectedFolder == FAVORITES_COLLECTION_KEY
                         SidebarCollectionRow(
                             icon = if (favoritesSelected) Icons.Default.Star else Icons.Outlined.StarOutline,
-                            label = "Favorites",
+                            label = stringResource(R.string.library_favorites),
                             count = state.favoriteCount,
                             selected = favoritesSelected,
                             onClick = { onFolderSelected(FAVORITES_COLLECTION_KEY) }
@@ -160,7 +164,7 @@ internal fun LibrarySidebar(
                 if (onOpenPlaylists != null) {
                     // It opens a page instead of filtering the grid, so it is a button and never the selected row.
                     item(key = "playlists", contentType = "action") {
-                        SidebarActionRow(Icons.AutoMirrored.Filled.PlaylistPlay, "Playlists", onOpenPlaylists)
+                        SidebarActionRow(Icons.AutoMirrored.Filled.PlaylistPlay, stringResource(R.string.common_playlists), onOpenPlaylists)
                     }
                 }
                 items(
@@ -180,7 +184,7 @@ internal fun LibrarySidebar(
                 if (state.folders.isEmpty()) {
                     item(key = "folders_hint", contentType = "hint") {
                         Text(
-                            text = "Folders appear here after a scan or when you add a storage folder.",
+                            text = stringResource(R.string.library_folders_appear_here_after_a_scan),
                             style = ApturaTypography.bodySmall,
                             color = ApturaColors.TextLowEmphasis,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
@@ -287,7 +291,7 @@ internal fun LibraryCompactRail(
                     color = ApturaColors.TextHighEmphasis
                 )
                 Text(
-                    text = if (total == 1) "VIDEO" else "VIDEOS",
+                    text = pluralStringResource(R.plurals.library_videos_unit_caps, total),
                     style = ApturaTypography.labelSmall,
                     color = ApturaColors.TextLowEmphasis
                 )
@@ -304,9 +308,9 @@ internal fun LibraryCompactRail(
             NavigationRailItem(
                 selected = state.selectedFolder == null,
                 onClick = { onFolderSelected?.invoke(null) },
-                icon = { Icon(Icons.Default.VideoLibrary, contentDescription = "Videos") },
+                icon = { Icon(Icons.Default.VideoLibrary, contentDescription = stringResource(R.string.common_videos)) },
                 label = if (showLabels) {
-                    { Text("Videos", style = ApturaTypography.labelSmall) }
+                    { Text(AppText.get(R.string.common_videos), style = ApturaTypography.labelSmall) }
                 } else {
                     null
                 },
@@ -315,9 +319,9 @@ internal fun LibraryCompactRail(
             NavigationRailItem(
                 selected = false,
                 onClick = onOpenFilePicker,
-                icon = { Icon(Icons.Filled.FolderOpen, contentDescription = "Open file") },
+                icon = { Icon(Icons.Filled.FolderOpen, contentDescription = stringResource(R.string.library_open_file)) },
                 label = if (showLabels) {
-                    { Text("Open", style = ApturaTypography.labelSmall) }
+                    { Text(AppText.get(R.string.library_open), style = ApturaTypography.labelSmall) }
                 } else {
                     null
                 },
@@ -332,16 +336,16 @@ internal fun LibraryCompactRail(
                         CircularProgressIndicator(
                             modifier = Modifier
                                 .size(18.dp)
-                                .semantics { contentDescription = "Rescanning library" },
+                                .semantics { contentDescription = AppText.get(R.string.library_rescanning_library) },
                             strokeWidth = 2.dp,
                             color = ApturaColors.AccentPrimary
                         )
                     } else {
-                        Icon(Icons.Default.Refresh, contentDescription = "Rescan library")
+                        Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.common_rescan_library))
                     }
                 },
                 label = if (showLabels) {
-                    { Text("Rescan", style = ApturaTypography.labelSmall) }
+                    { Text(AppText.get(R.string.library_rescan), style = ApturaTypography.labelSmall) }
                 } else {
                     null
                 },
@@ -351,9 +355,9 @@ internal fun LibraryCompactRail(
         NavigationRailItem(
             selected = false,
             onClick = onSettingsClick,
-            icon = { Icon(Icons.Default.Settings, contentDescription = "Settings") },
+            icon = { Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.common_settings)) },
             label = if (showLabels) {
-                { Text("Settings", style = ApturaTypography.labelSmall) }
+                { Text(AppText.get(R.string.common_settings), style = ApturaTypography.labelSmall) }
             } else {
                 null
             },
@@ -385,7 +389,7 @@ private fun SidebarBrand(onCollapse: () -> Unit) {
                 )
                 Spacer(Modifier.size(2.dp))
                 Text(
-                    text = "OFFLINE CINEMA",
+                    text = stringResource(R.string.library_offline_cinema),
                     style = ApturaTypography.labelSmall.copy(letterSpacing = 1.2.sp),
                     color = ApturaColors.TextLowEmphasis,
                     maxLines = 1,
@@ -395,7 +399,7 @@ private fun SidebarBrand(onCollapse: () -> Unit) {
             SidebarControlButton(
                 onClick = onCollapse,
                 icon = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                contentDescription = "Collapse sidebar"
+                contentDescription = stringResource(R.string.library_collapse_sidebar)
             )
         }
         HorizontalDivider(color = ApturaColors.BorderSubtle)
@@ -415,7 +419,7 @@ private fun CompactExpandButton(onClick: () -> Unit) {
             .height(48.dp)
             .clip(RoundedCornerShape(14.dp))
             .background(ApturaColors.SurfaceElevated2)
-            .semantics { contentDescription = "Expand sidebar" }
+            .semantics { contentDescription = AppText.get(R.string.library_expand_sidebar) }
     ) {
         Row(
             horizontalArrangement = Arrangement.Center,
@@ -497,7 +501,7 @@ private fun LibraryPulse(total: Int, durationMs: Long, sizeBytes: Long) {
             )
             Spacer(Modifier.size(7.dp))
             Text(
-                text = if (total == 1) "video" else "videos",
+                text = pluralStringResource(R.plurals.common_videos_unit, total),
                 style = ApturaTypography.bodyMedium,
                 color = ApturaColors.TextMediumEmphasis,
                 modifier = Modifier.padding(bottom = 4.dp)
@@ -505,7 +509,7 @@ private fun LibraryPulse(total: Int, durationMs: Long, sizeBytes: Long) {
         }
         Spacer(Modifier.size(4.dp))
         Text(
-            text = "${MediaFormatters.formatRuntime(durationMs)} total  ·  ${MediaFormatters.formatFileSize(sizeBytes)}",
+            text = stringResource(R.string.library_runtime_total, MediaFormatters.formatRuntime(durationMs), MediaFormatters.formatFileSize(sizeBytes)),
             style = ApturaTypography.bodySmall,
             color = ApturaColors.TextMediumEmphasis
         )
@@ -521,7 +525,7 @@ private fun CollectionsHeader(onAddFolderClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = "COLLECTIONS",
+            text = stringResource(R.string.library_collections),
             style = ApturaTypography.labelSmall.copy(letterSpacing = 1.4.sp),
             color = ApturaColors.TextLowEmphasis
         )
@@ -531,7 +535,7 @@ private fun CollectionsHeader(onAddFolderClick: () -> Unit) {
         SidebarControlButton(
             onClick = onAddFolderClick,
             icon = Icons.Default.Add,
-            contentDescription = "Add a folder",
+            contentDescription = stringResource(R.string.library_add_a_folder),
             iconSize = 18.dp,
             backgroundColor = ApturaColors.SurfaceElevated2,
             iconTint = ApturaColors.TextMediumEmphasis
@@ -608,21 +612,21 @@ private fun SidebarTools(
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
         HorizontalDivider(color = ApturaColors.BorderSubtle)
         Spacer(Modifier.size(8.dp))
-        SidebarSectionLabel("TOOLS")
+        SidebarSectionLabel(stringResource(R.string.library_tools))
         SidebarActionRow(
             icon = Icons.Filled.FolderOpen,
-            label = "Open a file",
+            label = stringResource(R.string.library_open_a_file),
             onClick = onOpenFilePicker
         )
         SidebarActionRow(
             icon = Icons.Default.Refresh,
-            label = if (isRefreshing) "Rescanning…" else "Rescan library",
+            label = if (isRefreshing) stringResource(R.string.library_rescanning) else stringResource(R.string.common_rescan_library),
             onClick = onRefresh,
             showProgress = isRefreshing
         )
         SidebarActionRow(
             icon = Icons.Default.Settings,
-            label = "Settings",
+            label = stringResource(R.string.common_settings),
             onClick = onSettingsClick
         )
         Spacer(Modifier.size(10.dp))
@@ -692,12 +696,12 @@ private fun PrivacyLockup() {
         Spacer(Modifier.size(8.dp))
         Column {
             Text(
-                text = "100% offline",
+                text = stringResource(R.string.library_100_offline),
                 style = ApturaTypography.labelSmall,
                 color = ApturaColors.TextMediumEmphasis
             )
             Text(
-                text = "No account. No telemetry.",
+                text = stringResource(R.string.library_no_account_no_telemetry),
                 style = ApturaTypography.bodySmall,
                 color = ApturaColors.TextLowEmphasis
             )
@@ -716,9 +720,10 @@ private fun railItemColors(selected: Boolean) = NavigationRailItemDefaults.color
 
 /** A folder's own name: the last segment of its key, or the storage's name for a storage's top level. */
 internal fun friendlyFolderName(folder: String): String {
-    if (folder == FAVORITES_COLLECTION_KEY) return "Favorites"
+    if (folder == FAVORITES_COLLECTION_KEY) return AppText.get(R.string.library_favorites)
+    if (folder == UNPLACED_FOLDER) return AppText.get(R.string.common_internal_storage)
     val place = folderPlace(folder)
-    return place.segments.lastOrNull() ?: place.storage ?: "Internal Storage"
+    return place.segments.lastOrNull() ?: place.storage ?: AppText.get(R.string.common_internal_storage)
 }
 
 /**

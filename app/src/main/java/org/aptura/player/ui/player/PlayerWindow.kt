@@ -23,6 +23,8 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.media3.common.Player
 import androidx.media3.common.VideoSize
 import kotlinx.coroutines.delay
+import org.aptura.player.R
+import org.aptura.player.core.platform.AppText
 
 /** Shows the system bars with the controls, and keeps the screen on while a picture plays. */
 @Composable
@@ -128,12 +130,12 @@ internal fun rememberPlayerOrientation(player: Player?, matchVideo: Boolean, sup
             }
             // The effect that follows the mode makes the request; this only names it.
             message = when (mode) {
-                1 -> "Landscape locked"
-                2 -> "Portrait locked"
+                1 -> AppText.get(R.string.player_landscape_locked)
+                2 -> AppText.get(R.string.player_portrait_locked)
                 else -> when (playerOrientationRequest(0, matchVideo, videoWidth, videoHeight)) {
-                    ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE -> "Auto (Landscape)"
-                    ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT -> "Auto (Portrait)"
-                    else -> "Auto-rotate"
+                    ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE -> AppText.get(R.string.player_auto_landscape)
+                    ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT -> AppText.get(R.string.player_auto_portrait)
+                    else -> AppText.get(R.string.player_auto_rotate)
                 }
             }
         }

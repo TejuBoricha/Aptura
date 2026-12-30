@@ -6,11 +6,16 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /**
  * Colour is a contract, not a preference: every palette must keep text readable and every accent must work in both
  * modes. These tests fail if a future tweak makes a label unreadable or reuses an accent colour by accident.
  */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class ApturaPalettesTest {
 
     private fun contrast(a: Color, b: Color): Double {

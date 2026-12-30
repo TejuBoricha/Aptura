@@ -35,6 +35,8 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import org.aptura.player.R
+import org.aptura.player.core.platform.AppText
 
 /** One step of the screen-reader brightness actions: a tenth of the range, so ten steps cross it. */
 private const val BRIGHTNESS_ACTION_STEP = 0.1f
@@ -67,16 +69,16 @@ internal fun PlayerGestureLayer(
             // hid a TalkBack user had nothing to focus and no way to bring them back (audit A11Y-01). One labelled
             // action: double-tap shows or hides the controls, the same as a tap does for everyone else.
             .semantics {
-                contentDescription = "Video"
-                onClick(label = if (uiState.isControlsVisible) "Hide playback controls" else "Show playback controls") {
+                contentDescription = AppText.get(R.string.common_video)
+                onClick(label = if (uiState.isControlsVisible) AppText.get(R.string.player_hide_playback_controls) else AppText.get(R.string.player_show_playback_controls)) {
                     onEvent(PlayerEvent.ToggleControls)
                     true
                 }
                 // Lock mode turns the brightness swipe off, so it turns these off too.
                 if (!uiState.isLocked && uiState.brightnessGestureEnabled) {
                     customActions = listOf(
-                        CustomAccessibilityAction("Increase brightness") { levels.stepBrightness(BRIGHTNESS_ACTION_STEP) },
-                        CustomAccessibilityAction("Decrease brightness") { levels.stepBrightness(-BRIGHTNESS_ACTION_STEP) }
+                        CustomAccessibilityAction(AppText.get(R.string.player_increase_brightness)) { levels.stepBrightness(BRIGHTNESS_ACTION_STEP) },
+                        CustomAccessibilityAction(AppText.get(R.string.player_decrease_brightness)) { levels.stepBrightness(-BRIGHTNESS_ACTION_STEP) }
                     )
                 }
             }
