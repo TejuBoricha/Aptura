@@ -62,6 +62,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.aptura.player.R
+import org.aptura.player.core.platform.AppText
 import org.aptura.player.theme.ApturaColors
 import org.aptura.player.theme.ApturaTypography
 import org.aptura.player.ui.components.ApturaTextButton
@@ -287,17 +288,20 @@ internal fun ApturaSlider(
 
 /** "0 ms", "+150 ms", "−250 ms", "+1.2 s": a real minus sign, a space before the unit, seconds past one second. */
 internal fun formatOffset(ms: Long): String {
-    if (ms == 0L) return "0 ms"
-    val sign = if (ms > 0) "+" else "−"
+    val sign = if (ms > 0) "+" else if (ms < 0) "−" else ""
+    return AppText.leftToRight(sign + offsetSize(ms))
+}
+
+/** How far, for a sentence that already says in which direction: "150 ms", "1.2 s". */
+internal fun formatOffsetSize(ms: Long): String = AppText.leftToRight(offsetSize(ms))
+
+/** "ms" and "s" are the international symbols, so they are the same in every language. */
+private fun offsetSize(ms: Long): String {
     val magnitude = abs(ms)
-    return if (magnitude >= 1000L) {
-        val seconds = magnitude / 1000.0
-        // Locale.ROOT: a French phone must not show "+1,2 s" inside an English sentence.
-        val rounded = String.format(Locale.ROOT, "%.2f", seconds).trimEnd('0').trimEnd('.')
-        "$sign$rounded s"
-    } else {
-        "$sign$magnitude ms"
-    }
+    if (magnitude < 1000L) return "$magnitude ms"
+    // Locale.ROOT: a French phone must not show "1,2 s" inside an English sentence.
+    val rounded = String.format(Locale.ROOT, "%.2f", magnitude / 1000.0).trimEnd('0').trimEnd('.')
+    return "$rounded s"
 }
 
 /**

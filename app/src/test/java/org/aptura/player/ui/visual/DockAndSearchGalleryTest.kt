@@ -4,6 +4,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import org.aptura.player.R
 import org.aptura.player.core.media.MediaTransferProgress
 import org.aptura.player.core.settings.ApturaSettings
 import org.aptura.player.domain.repository.LibraryStatistics
@@ -91,23 +92,23 @@ class DockAndSearchGalleryTest : GalleryBase() {
                 onReplayOnboardingClick = {}
             )
         }
-        composeRule.onNodeWithContentDescription("Search settings").performClick()
+        composeRule.onNodeWithContentDescription(text(R.string.settings_search_settings)).performClick()
         settle()
-        if (query.isNotEmpty()) composeRule.onNodeWithContentDescription("Search settings").performTextInput(query)
+        if (query.isNotEmpty()) composeRule.onNodeWithContentDescription(text(R.string.settings_search_settings)).performTextInput(query)
         settle()
     }
 
     @Test fun searchOpen() { search(ThemeMode.LIGHT, ""); shoot("settings_search_open") }
-    @Test fun searchResultsLight() { search(ThemeMode.LIGHT, "gesture"); shoot("settings_search_results_light") }
-    @Test fun searchResultsDark() { search(ThemeMode.DARK, "sound"); shoot("settings_search_results_dark") }
+    @Test fun searchResultsLight() { search(ThemeMode.LIGHT, inEnglish("gesture") ?: text(R.string.common_playback)); shoot("settings_search_results_light") }
+    @Test fun searchResultsDark() { search(ThemeMode.DARK, inEnglish("sound") ?: text(R.string.common_playback)); shoot("settings_search_results_dark") }
     @Test fun searchNothing() { search(ThemeMode.LIGHT, "subtitle"); shoot("settings_search_nothing") }
 
     @Config(fontScale = 2.0f)
-    @Test fun searchResultsFont200() { search(ThemeMode.LIGHT, "gesture"); shoot("settings_search_results_font200") }
+    @Test fun searchResultsFont200() { search(ThemeMode.LIGHT, inEnglish("gesture") ?: text(R.string.common_playback)); shoot("settings_search_results_font200") }
 
     @Test fun searchLeadsToItsRow() {
-        search(ThemeMode.LIGHT, "github")
-        composeRule.onNodeWithText("Source code").performClick()
+        search(ThemeMode.LIGHT, inEnglish("github") ?: text(R.string.settings_source_code).take(4))
+        composeRule.onNodeWithText(text(R.string.settings_source_code)).performClick()
         composeRule.waitForIdle()
         shoot("settings_search_row_found")
     }

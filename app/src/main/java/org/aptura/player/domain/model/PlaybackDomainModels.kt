@@ -83,9 +83,9 @@ data class DomainMediaItem(
  * Reports true decode path, codec identifiers, performance metrics, and A/V sync.
  */
 data class PlaybackStatsInfo(
-    val decoderPath: String = "Auto (Hardware)",
+    val decoderPath: String = "",
     val isHardwareAccelerated: Boolean = true,
-    val videoDecoderName: String = "Auto",
+    val videoDecoderName: String = "",
     val videoMimeType: String = "",
     val videoCodec: String = "",
     val videoResolution: String = "",
@@ -93,10 +93,10 @@ data class PlaybackStatsInfo(
     val videoBitrateKbps: Int = 0,
     val droppedFrames: Int = 0,
     val dropPercentage: Float = 0f,
-    val audioDecoderName: String = "Auto",
+    val audioDecoderName: String = "",
     val audioMimeType: String = "",
     val audioCodec: String = "",
-    val audioChannels: String = "Unknown",
+    val audioChannels: String = "",
     val audioSampleRateHz: Int = 0,
     val audioBitrateKbps: Int = 0,
     val audioDelayMs: Long = 0L,

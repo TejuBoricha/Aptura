@@ -550,7 +550,7 @@ internal fun PlayerModalSheetsHost(
         CompatibilityExplainerSheet(
             failedCodecName = uiState.failedCodecName,
             failureReason = uiState.failureReason,
-            activeDecoderPath = statsProvider().decoderPath,
+            activeDecoderPath = statsProvider().decoderPath.ifBlank { stringResource(R.string.player_auto_hardware) },
             currentStrategy = uiState.decoderStrategy,
             onStrategySelected = { onEvent(PlayerEvent.SetDecoder(it)) },
             onDismissRequest = { onEvent(PlayerEvent.ShowSheet(null)) }

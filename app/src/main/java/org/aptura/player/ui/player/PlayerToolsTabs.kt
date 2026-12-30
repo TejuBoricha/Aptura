@@ -515,8 +515,8 @@ private fun relativePercent(factor: Float): String {
     val percent = ((factor - 1f) * 100f).roundToInt()
     return when {
         percent == 0 -> AppText.get(R.string.player_normal)
-        percent > 0 -> "+$percent%"
-        else -> "−${-percent}%"
+        percent > 0 -> AppText.leftToRight("+$percent%")
+        else -> AppText.leftToRight("−${-percent}%")
     }
 }
 

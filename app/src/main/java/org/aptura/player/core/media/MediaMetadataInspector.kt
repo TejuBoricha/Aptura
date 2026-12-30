@@ -329,11 +329,13 @@ object MediaMetadataInspector {
         if (bps <= 0L) return AppText.get(R.string.common_unknown)
         val kbps = bps / 1000.0
         val mbps = kbps / 1000.0
-        return when {
-            mbps >= 1.0 -> String.format(Locale.US, "%.1f Mbps", mbps)
-            kbps >= 1.0 -> "${Math.round(kbps)} kbps"
-            else -> "$bps bps"
-        }
+        return AppText.leftToRight(
+            when {
+                mbps >= 1.0 -> String.format(Locale.US, "%.1f Mbps", mbps)
+                kbps >= 1.0 -> "${Math.round(kbps)} kbps"
+                else -> "$bps bps"
+            }
+        )
     }
 
     internal fun isSubtitleMime(mime: String): Boolean {
@@ -364,6 +366,6 @@ object MediaMetadataInspector {
     fun formatSampleRate(sampleRateHz: Int): String {
         if (sampleRateHz <= 0) return AppText.get(R.string.common_unknown)
         val khz = sampleRateHz / 1000.0
-        return String.format(Locale.US, "%.1f kHz", khz)
+        return AppText.leftToRight(String.format(Locale.US, "%.1f kHz", khz))
     }
 }

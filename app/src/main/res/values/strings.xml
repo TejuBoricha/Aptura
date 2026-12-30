@@ -64,6 +64,7 @@
     <string name="common_rename">Rename</string>
     <string name="common_rescan_library">Rescan library</string>
     <string name="common_reset">Reset</string>
+    <string name="common_seconds_short">%1$ds</string>
     <string name="common_select_more">Select more</string>
     <string name="common_selected">Selected</string>
     <string name="common_settings">Settings</string>
@@ -329,6 +330,7 @@
     <string name="library_downloaded_subtitle">Downloaded Subtitle</string>
     <string name="library_duration">Duration</string>
     <string name="library_dynamic_range">Dynamic range</string>
+    <string name="library_exact_bytes">%1$s bytes</string>
     <string name="library_expand_sidebar">Expand sidebar</string>
     <string name="library_favorite">Favorite</string>
     <string name="library_favorites">Favorites</string>
@@ -415,6 +417,9 @@
     <string name="library_progress">Progress</string>
     <string name="library_progress_reset">Progress reset</string>
     <string name="library_progress_reset_for">Progress reset for \"%1$s\"</string>
+    <string name="library_quick_play_next">Play next</string>
+    <string name="library_quick_queue">Queue</string>
+    <string name="library_quick_rename">Rename</string>
     <string name="library_recently_added">Recently added</string>
     <string name="library_recently_played">Recently played</string>
     <string name="library_remove_from_favorites">Remove from favorites</string>
@@ -1001,6 +1006,7 @@
     <string name="settings_contact_developer">Contact Developer</string>
     <string name="settings_controls_selection_and_progress">Controls, selection and progress</string>
     <string name="settings_copy_report">Copy report</string>
+    <string name="settings_countdown_off">Off</string>
     <string name="settings_cyan">Cyan</string>
     <string name="settings_dark">Dark</string>
     <string name="settings_default_aspect_ratio">Default aspect ratio</string>

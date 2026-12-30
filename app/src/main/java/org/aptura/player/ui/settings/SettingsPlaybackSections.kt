@@ -115,7 +115,7 @@ internal fun PlaybackSection(
             PickerRow(
                 title = stringResource(R.string.settings_double_tap_skip),
                 subtitle = stringResource(R.string.settings_how_far_a_double_tap_on),
-                options = SeekSteps.map { "${it}s" },
+                options = SeekSteps.map { stringResource(R.string.common_seconds_short, it) },
                 selectedIndex = SeekSteps.indexOf(settings.seekDeltaSeconds),
                 onSelect = { onUpdateSeekDelta(SeekSteps[it]) }
             )
@@ -125,9 +125,9 @@ internal fun PlaybackSection(
                 subtitle = stringResource(R.string.settings_how_long_to_wait_before_the),
                 options = CountdownChoices.map {
                     when (it) {
-                        -1 -> stringResource(R.string.common_off)
+                        -1 -> stringResource(R.string.settings_countdown_off)
                         0 -> stringResource(R.string.settings_instant)
-                        else -> "${it}s"
+                        else -> stringResource(R.string.common_seconds_short, it)
                     }
                 },
                 selectedIndex = CountdownChoices.indexOf(settings.autoAdvanceCountdownSeconds).coerceAtLeast(0),

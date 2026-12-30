@@ -5,6 +5,7 @@ import androidx.compose.runtime.Immutable
 import org.aptura.player.R
 import org.aptura.player.core.platform.AppText
 import org.aptura.player.domain.model.DomainMediaItem
+import java.text.DecimalFormatSymbols
 import java.util.Locale
 
 /** Virtual folder key representing the Starred / Favorites collection in the library (FEAT-12). */
@@ -121,29 +122,39 @@ object MediaFormatters {
     /**
      * "752 MB", "3.9 GB", "10.8 MB". One decimal only below 10, where it carries information; above that a decimal is
      * noise, and a grid that mixed "782 MB" with "753.4 MB" looked inconsistent.
-     * Respects [locale] decimal separators (audit I18N-03).
+     * Respects [locale] decimal separators (audit I18N-03), but keeps the digits Latin like the unit and the durations.
      */
     fun formatFileSize(bytes: Long, locale: Locale = Locale.getDefault()): String {
-        if (bytes <= 0L) return "0 B"
+        if (bytes <= 0L) return AppText.leftToRight("0 B")
         val kb = bytes / 1024.0
         val mb = kb / 1024.0
         val gb = mb / 1024.0
-        val zeroDecimalSuffix = "${java.text.DecimalFormatSymbols.getInstance(locale).decimalSeparator}0"
+        val latin = withLatinDigits(locale)
+        val zeroDecimalSuffix = "${DecimalFormatSymbols.getInstance(latin).decimalSeparator}0"
 
         fun scaled(value: Double, unit: String): String =
             if (value < 10.0) {
-                "${String.format(locale, "%.1f", value).removeSuffix(zeroDecimalSuffix)} $unit"
+                String.format(latin, "%.1f", value).removeSuffix(zeroDecimalSuffix) + " $unit"
             } else {
                 "${Math.round(value)} $unit"
             }
 
-        return when {
-            gb >= 1.0 -> scaled(gb, "GB")
-            mb >= 1.0 -> scaled(mb, "MB")
-            kb >= 1.0 -> "${Math.round(kb)} KB"
-            else -> "$bytes B"
-        }
+        return AppText.leftToRight(
+            when {
+                gb >= 1.0 -> scaled(gb, "GB")
+                mb >= 1.0 -> scaled(mb, "MB")
+                kb >= 1.0 -> "${Math.round(kb)} KB"
+                else -> "$bytes B"
+            }
+        )
     }
+
+    private fun withLatinDigits(locale: Locale): Locale =
+        if (DecimalFormatSymbols.getInstance(locale).zeroDigit == '0') {
+            locale
+        } else {
+            Locale.Builder().setLocale(locale).setUnicodeLocaleKeyword("nu", "latn").build()
+        }
 
     private val KNOWN_VIDEO_EXTENSIONS = setOf(
         "MP4", "MKV", "WEBM", "3GP", "MOV", "TS", "M2TS", "AVI", "FLV", "WMV", "M4V", "OGV"
@@ -185,7 +196,7 @@ object MediaFormatters {
 
     fun formatExactBytes(bytes: Long, locale: Locale = Locale.getDefault()): String {
         if (bytes <= 0L) return AppText.get(R.string.library_0_bytes)
-        return String.format(locale, "%,d bytes", bytes)
+        return AppText.get(R.string.library_exact_bytes, String.format(withLatinDigits(locale), "%,d", bytes))
     }
 
     fun formatTimestamp(seconds: Long, locale: Locale = Locale.getDefault()): String {
@@ -223,7 +234,7 @@ object MediaFormatters {
                 }
             }
         }
-        return "$width × $height ($quality · $ratio)"
+        return AppText.leftToRight("$width × $height ($quality · $ratio)")
     }
 
     fun formatContainer(mimeType: String?, title: String): String {

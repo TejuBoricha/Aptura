@@ -144,7 +144,8 @@ fun DoubleTapSeekRippleOverlay(
 ) {
     val isForward = side == SeekTapSide.RIGHT
     val absSeconds = kotlin.math.abs(seekDeltaSeconds)
-    val deltaText = if (isForward) "+${absSeconds}s" else "-${absSeconds}s"
+    val seconds = stringResource(R.string.common_seconds_short, absSeconds)
+    val deltaText = AppText.leftToRight(if (isForward) "+$seconds" else "-$seconds")
 
     Surface(
         shape = RoundedCornerShape(18.dp),
@@ -218,7 +219,7 @@ fun HorizontalSwipeSeekHud(
     val totalTimecode = MediaFormatters.formatDuration(durationMs)
     val absDeltaMs = kotlin.math.abs(deltaMs)
     val deltaSign = if (deltaMs >= 0) "+" else "-"
-    val deltaFormatted = "$deltaSign${MediaFormatters.formatDuration(absDeltaMs)}"
+    val deltaFormatted = AppText.leftToRight("$deltaSign${MediaFormatters.formatDuration(absDeltaMs)}")
     val fraction = if (durationMs > 0L) (targetMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f) else 0f
 
     Surface(

@@ -132,7 +132,7 @@ internal fun QuickAction(icon: ImageVector, label: String, onClick: () -> Unit, 
             text = label,
             style = ApturaTypography.labelMedium.copy(fontFeatureSettings = ""),
             color = ApturaColors.TextMediumEmphasis,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center
         )

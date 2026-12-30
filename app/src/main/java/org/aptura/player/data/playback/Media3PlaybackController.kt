@@ -146,8 +146,8 @@ class Media3PlaybackController(
         } ?: 0
         return renderedVideoFrames + live
     }
-    private var currentVideoDecoderName = "Auto"
-    private var currentAudioDecoderName = "Auto"
+    private var currentVideoDecoderName = ""
+    private var currentAudioDecoderName = ""
     private var isVideoHardware = true
     private var currentVideoFormat: androidx.media3.common.Format? = null
     private var currentAudioFormat: androidx.media3.common.Format? = null

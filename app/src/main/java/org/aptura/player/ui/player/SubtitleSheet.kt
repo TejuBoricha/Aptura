@@ -229,8 +229,8 @@ private fun SubtitleSyncTab(
                 describe = { ms ->
                     when {
                         ms == 0L -> AppText.get(R.string.player_subtitles_follow_the_files_own_timing)
-                        ms > 0L -> AppText.get(R.string.player_text_appears_later, formatOffset(ms).drop(1))
-                        else -> AppText.get(R.string.player_text_appears_earlier, formatOffset(ms).drop(1))
+                        ms > 0L -> AppText.get(R.string.player_text_appears_later, formatOffsetSize(ms))
+                        else -> AppText.get(R.string.player_text_appears_earlier, formatOffsetSize(ms))
                     }
                 }
             )

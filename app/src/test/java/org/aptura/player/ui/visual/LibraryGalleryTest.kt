@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import org.aptura.player.R
 import org.aptura.player.theme.AccentColor
 import org.aptura.player.theme.ThemeMode
 import org.aptura.player.ui.library.MediaDetailsSheet
@@ -64,7 +65,7 @@ class LibraryGalleryTest : GalleryBase() {
 
     @Test fun phoneOverflowMenu() {
         library(librarySuccess())
-        composeRule.onAllNodesWithContentDescription("More actions for", substring = true).onFirst().performClick()
+        composeRule.onAllNodesWithContentDescription(textAround(R.string.common_more_actions_for), substring = true).onFirst().performClick()
         settle()
         shoot("library_phone_card_menu")
     }
@@ -72,7 +73,7 @@ class LibraryGalleryTest : GalleryBase() {
     @Config(qualifiers = "w411dp-h1100dp-xhdpi")
     @Test fun phoneViewSheet() {
         library(librarySuccess())
-        composeRule.onAllNodesWithContentDescription("View options").onFirst().performClick()
+        composeRule.onAllNodesWithContentDescription(text(R.string.library_view_options)).onFirst().performClick()
         settle()
         shoot("library_phone_view_sheet")
     }
@@ -86,27 +87,27 @@ class LibraryGalleryTest : GalleryBase() {
 
     @Test fun phoneDeleteDialog() {
         library(librarySuccess())
-        composeRule.onAllNodesWithContentDescription("More actions for", substring = true).onFirst().performClick()
+        composeRule.onAllNodesWithContentDescription(textAround(R.string.common_more_actions_for), substring = true).onFirst().performClick()
         settle()
-        composeRule.onNode(hasText("Delete", substring = true)).performClick()
+        composeRule.onNode(hasText(text(R.string.library_delete_video))).performClick()
         settle()
         shoot("library_phone_delete_dialog")
     }
 
     @Test fun phoneHideDialog() {
         library(librarySuccess())
-        composeRule.onAllNodesWithContentDescription("More actions for", substring = true).onFirst().performClick()
+        composeRule.onAllNodesWithContentDescription(textAround(R.string.common_more_actions_for), substring = true).onFirst().performClick()
         settle()
-        composeRule.onNode(hasText("Hide", substring = true)).performClick()
+        composeRule.onNode(hasText(text(R.string.library_hide_from_library))).performClick()
         settle()
         shoot("library_phone_hide_dialog")
     }
 
     @Test fun phoneMoreFileActions() {
         library(librarySuccess())
-        composeRule.onAllNodesWithContentDescription("More actions for", substring = true).onFirst().performClick()
+        composeRule.onAllNodesWithContentDescription(textAround(R.string.common_more_actions_for), substring = true).onFirst().performClick()
         settle()
-        composeRule.onNodeWithText("More file actions").performClick()
+        composeRule.onNodeWithText(text(R.string.library_more_file_actions)).performClick()
         settle()
         shoot("library_phone_more_file_actions")
     }
@@ -150,7 +151,7 @@ class LibraryGalleryTest : GalleryBase() {
     @Config(qualifiers = TABLET)
     @Test fun tabletRail() {
         library(librarySuccess())
-        composeRule.onAllNodesWithContentDescription("Collapse sidebar").onFirst().performClick()
+        composeRule.onAllNodesWithContentDescription(text(R.string.library_collapse_sidebar)).onFirst().performClick()
         settle()
         shoot("library_tablet_rail")
     }
@@ -176,13 +177,13 @@ class LibraryGalleryTest : GalleryBase() {
         library(librarySuccess(continueWatching = false))
         composeRule.onNode(hasText("Harbour Lights")).performTouchInput { longClick() }
         settle()
-        composeRule.onAllNodesWithContentDescription("More actions for selected videos").onFirst().performClick()
+        composeRule.onAllNodesWithContentDescription(text(R.string.library_more_actions_for_selected_videos)).onFirst().performClick()
         settle()
         shoot("library_phone_selection_menu")
-        composeRule.onNodeWithText("Copy").performClick()
+        composeRule.onNodeWithText(text(R.string.library_copy)).performClick()
         settle()
         shoot("library_phone_clipboard")
-        composeRule.onNodeWithText("Move").performClick()
+        composeRule.onNodeWithText(text(R.string.library_move)).performClick()
         settle()
         shoot("library_phone_move_dialog")
     }
