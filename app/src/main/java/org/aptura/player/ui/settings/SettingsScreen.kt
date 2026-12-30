@@ -57,6 +57,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material.icons.filled.Share
@@ -69,6 +70,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -136,6 +138,12 @@ internal const val VIDEO_ACCESS_BUTTON_TAG = "settings_video_access_button"
 
 /** How far (in dp) the large title has to scroll before the compact title bar has fully taken over. */
 private const val TITLE_COLLAPSE_DP = 90
+
+/** How long the row a search led to stays tinted. */
+private const val SEARCH_TARGET_MS = 2_500L
+
+/** The one public support address: here, in the privacy policy and on the store listing. */
+internal const val SUPPORT_EMAIL = "tejasboricha225@gmail.com"
 
 /** Height of the compact bar's content row. The bar is drawn on top of the list, so it must cover exactly this. */
 internal const val SETTINGS_TOP_BAR_HEIGHT_DP = 56
@@ -273,7 +281,7 @@ fun SettingsScreen(
                 activeDialog = null
                 val shareIntent = Intent(Intent.ACTION_SEND).apply {
                     type = "text/plain"
-                    putExtra(Intent.EXTRA_EMAIL, arrayOf("tejasboricha225@gmail.com"))
+                    putExtra(Intent.EXTRA_EMAIL, arrayOf(SUPPORT_EMAIL))
                     putExtra(Intent.EXTRA_SUBJECT, "Aptura Redacted Diagnostic Report")
                     putExtra(Intent.EXTRA_TEXT, markdown)
                 }
@@ -410,7 +418,8 @@ fun SettingsScreen(
                 "• No Network Permission: Aptura does not request android.permission.INTERNET and cannot open any network connection.\n\n" +
                 "• 100% On-Device: Your files, playback progress, bookmarks, and settings never leave your device.\n\n" +
                 "• Zero Tracking: No analytics, crash reporting, advertising SDKs, or accounts.\n\n" +
-                "• Scoped Storage: Access is strictly confined to standard MediaStore video reads and user-selected SAF folders.",
+                "• Scoped Storage: Aptura sees only the videos Android lets it read and folders you add yourself.\n\n" +
+                "Questions: $SUPPORT_EMAIL",
             confirmLabel = "View on GitHub",
             onConfirm = {
                 val intent = Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/TejuBoricha/Aptura/blob/main/docs/PRIVACY.md"))
@@ -426,6 +435,17 @@ fun SettingsScreen(
     // setting, so there is no large title: the compact bar is simply always there, and the list starts under it.
     val shortWindow = isShortWindowHeight()
     val listState = rememberLazyListState()
+    var searching by rememberSaveable { mutableStateOf(false) }
+    var target by remember { mutableStateOf<SettingsEntry?>(null) }
+    val barPx = with(LocalDensity.current) { (SETTINGS_TOP_BAR_HEIGHT_DP + 8).dp.roundToPx() }
+    LaunchedEffect(target) {
+        val entry = target ?: return@LaunchedEffect
+        // The section first, clear of the title bar; then its row brings itself into view (RowText).
+        val firstSection = if (shortWindow) 1 else 2 // after the statistics, and the large title when there is one
+        listState.scrollToItem(firstSection + entry.section.ordinal, -barPx)
+        kotlinx.coroutines.delay(SEARCH_TARGET_MS)
+        target = null
+    }
     val collapseTravelPx = with(LocalDensity.current) { TITLE_COLLAPSE_DP.dp.toPx() }
     val collapse = remember(listState, collapseTravelPx, shortWindow) {
         {
@@ -452,6 +472,30 @@ fun SettingsScreen(
             .background(ApturaColors.SurfaceBase),
         contentAlignment = Alignment.TopCenter
     ) {
+        if (searching) {
+            // Rows that are not on the screen right now can't be found either.
+            val entries = SettingsEntries.filter {
+                when (it.title) {
+                    "True black" -> settings.themeMode != ThemeMode.LIGHT
+                    "Hidden videos" -> hiddenVideoCount > 0
+                    "Missing videos" -> missingVideoCount > 0
+                    else -> true
+                }
+            }
+            SettingsSearchPane(
+                entries = entries,
+                contentPadding = PaddingValues(start = horizontalStart, end = horizontalEnd, top = statusTop, bottom = navigationBottom),
+                onPick = {
+                    searching = false
+                    target = it
+                },
+                onClose = { searching = false }
+            )
+            // In place of the list, not over it, so TalkBack and the keyboard can't reach what is behind.
+            return@Box
+        }
+
+        CompositionLocalProvider(LocalSettingsTarget provides target?.title) {
         LazyColumn(
             state = listState,
             modifier = Modifier
@@ -980,16 +1024,16 @@ fun SettingsScreen(
                                 """.trimIndent()
                                 val encodedSubject = android.net.Uri.encode(subject)
                                 val encodedBody = android.net.Uri.encode(body)
-                                val mailtoUri = android.net.Uri.parse("mailto:tejasboricha225@gmail.com?subject=$encodedSubject&body=$encodedBody")
+                                val mailtoUri = android.net.Uri.parse("mailto:$SUPPORT_EMAIL?subject=$encodedSubject&body=$encodedBody")
                                 val mailIntent = Intent(Intent.ACTION_SENDTO, mailtoUri).apply {
-                                    putExtra(Intent.EXTRA_EMAIL, arrayOf("tejasboricha225@gmail.com"))
+                                    putExtra(Intent.EXTRA_EMAIL, arrayOf(SUPPORT_EMAIL))
                                     putExtra(Intent.EXTRA_SUBJECT, subject)
                                     putExtra(Intent.EXTRA_TEXT, body)
                                 }
                                 context.safeStartActivity(
                                     mailIntent,
                                     chooserTitle = "Contact Developer",
-                                    errorMessage = "Contact: tejasboricha225@gmail.com"
+                                    errorMessage = "Contact: $SUPPORT_EMAIL"
                                 )
                             },
                             trailing = { NavigationChevron() }
@@ -1141,6 +1185,7 @@ fun SettingsScreen(
                 }
             }
         }
+        }
 
         // Compact title bar: an opaque strip exactly as tall as the back button/title row. It fades in with the
         // scroll, then hides everything that scrolls beneath it; the hairline makes the edge deliberate instead of
@@ -1187,6 +1232,12 @@ fun SettingsScreen(
                     // Normally the large title is the heading and this one only appears visually, so TalkBack skips it.
                     // With no large title (a short window) this is the heading.
                     .then(if (shortWindow) Modifier.semantics { heading() } else Modifier.clearAndSetSemantics { })
+            )
+            CircleIconButton(
+                icon = Icons.Default.Search,
+                description = "Search settings",
+                onClick = { searching = true },
+                modifier = Modifier.align(Alignment.CenterEnd)
             )
         }
     }
