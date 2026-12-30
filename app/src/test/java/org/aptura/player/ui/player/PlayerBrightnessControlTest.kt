@@ -62,23 +62,12 @@ class PlayerBrightnessControlTest {
                 PlayerScreen(
                     uiState = screenState,
                     player = null,
-                    onBackClick = {},
-                    onPlayPauseClick = {},
-                    onScrubStart = {},
-                    onScrubMove = {},
-                    onScrubEnd = {},
-                    onControlsVisibilityToggle = {},
-                    onLockToggle = {},
-                    onSpeedSelected = {},
-                    onResizeModeToggle = {},
-                    onSpeedSheetVisible = {},
-                    onAudioSheetVisible = {},
-                    onSubtitleSheetVisible = {},
-                    onAudioTrackSelected = {},
-                    onSubtitleTrackSelected = {},
-                    onVolumePercentChanged = {},
-                    onBrightnessPercentChanged = { brightnessShown += it },
-                    onRetryPlayback = {}
+                    onEvent = { event ->
+                        when (event) {
+                            is PlayerEvent.BrightnessChanged -> brightnessShown += event.percent
+                            else -> Unit
+                        }
+                    }
                 )
             }
         }

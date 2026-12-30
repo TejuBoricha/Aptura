@@ -9,14 +9,15 @@ import kotlinx.coroutines.test.runTest
 import org.aptura.player.domain.model.DomainMediaItem
 import org.aptura.player.domain.model.DomainPlaybackQueue
 import org.aptura.player.domain.model.DomainPlaybackState
+import org.aptura.player.domain.repository.MediaRepository
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
  * Audit FUNC-05: progress used to be saved only by the screen's view model, so once the task was swiped away and the
- * sound went on, nothing wrote it again. The recorder lives with the player, and these tests run it with no screen
- * and no view model at all, from the player's own state and queue.
+ * sound went on, nothing wrote it again. The recorder lives with the player and is the only writer (launch audit
+ * IMP-03). These tests run it with no screen and no view model at all, from the player's own state and queue.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class PlaybackProgressRecorderTest {
@@ -52,12 +53,12 @@ class PlaybackProgressRecorderTest {
         val recorder = PlaybackProgressRecorder(
             playbackState = rig.state,
             playbackQueue = rig.queue,
-            save = { uri, position, completed ->
+            save = { item, position, completed ->
                 if (rig.failNextSave) {
                     rig.failNextSave = false
                     error("the database was busy")
                 }
-                rig.saved += Saved(uri, position, completed)
+                rig.saved += Saved(item.uri, position, completed)
             }
         )
         recorder.start(backgroundScope)
@@ -211,4 +212,99 @@ class PlaybackProgressRecorderTest {
         rig.state.value = DomainPlaybackState.Ended(60_000L); runCurrent()
         assertEquals(Saved("content://media/1", 60_000L, true), rig.saved.last())
     }
+
+    @Test
+    fun goingToTheBackground_savesWhatTheLastCheckpointMissed_once() = runTest(StandardTestDispatcher()) {
+        val rig = Rig()
+        val recorder = start(rig)
+        rig.state.value = playing(42_000L); runCurrent() // a checkpoint
+        rig.state.value = playing(44_000L); runCurrent() // too soon for another one
+        assertEquals(listOf(Saved("content://media/1", 42_000L, false)), rig.saved)
+
+        recorder.saveNow(); runCurrent()
+        assertEquals(Saved("content://media/1", 44_000L, false), rig.saved.last())
+
+        recorder.saveNow(); runCurrent()
+        assertEquals("nothing moved since, so there is nothing to write", 2, rig.saved.size)
+    }
+
+    @Test
+    fun aJumpWhilePaused_isSavedWhenAsked() = runTest(StandardTestDispatcher()) {
+        val rig = Rig()
+        val recorder = start(rig)
+        rig.state.value = playing(20_000L); runCurrent()
+        rig.state.value = paused(20_000L); runCurrent()
+
+        rig.state.value = DomainPlaybackState.Buffering(35_000L); runCurrent()
+        rig.state.value = paused(35_000L); runCurrent()
+        recorder.saveNow(); runCurrent()
+
+        assertEquals(Saved("content://media/1", 35_000L, false), rig.saved.last())
+    }
+
+    @Test
+    fun askingAfterTheEnd_keepsTheVideoFinished() = runTest(StandardTestDispatcher()) {
+        val rig = Rig()
+        val recorder = start(rig)
+        recorder.saveNow(); runCurrent()
+        assertTrue("nothing has played yet", rig.saved.isEmpty())
+
+        rig.state.value = DomainPlaybackState.Ended(60_000L); runCurrent()
+        recorder.saveNow(); runCurrent()
+
+        assertEquals(listOf(Saved("content://media/1", 60_000L, true)), rig.saved)
+    }
+
+    @Test
+    fun closingTheVideo_savesWhereItWas() = runTest(StandardTestDispatcher()) {
+        val rig = Rig()
+        start(rig)
+        rig.state.value = playing(20_000L); runCurrent()
+        rig.state.value = playing(22_000L); runCurrent()
+
+        rig.queue.value = DomainPlaybackQueue()
+        rig.state.value = DomainPlaybackState.Idle
+        runCurrent()
+
+        assertEquals(Saved("content://media/1", 22_000L, false), rig.saved.last())
+    }
+
+    @Test
+    fun aVideoOfUnknownLength_isStillMarkedFinished() = runTest(StandardTestDispatcher()) {
+        val rig = Rig()
+        start(rig)
+        rig.state.value = DomainPlaybackState.Ready(positionMs = 30_000L, durationMs = 0L, isPlaying = true); runCurrent()
+        rig.state.value = DomainPlaybackState.Ended(0L); runCurrent()
+
+        assertEquals(Saved("content://media/1", 30_000L, true), rig.saved.last())
+    }
+
+    @Test
+    fun aDeletedVideo_isNotBroughtBackByItsLastSave() = runTest(StandardTestDispatcher()) {
+        val saved = mutableListOf<String>()
+        val rows = mutableMapOf<String, DomainMediaItem>()
+        val repository = repositoryWith(rows, saved)
+        val inLibrary = video(1)
+        val fromAnotherApp = video(2).copy(folderPath = "")
+
+        repository.saveProgressOf(inLibrary, 5_000L, false)
+        repository.saveProgressOf(fromAnotherApp, 5_000L, false)
+        assertEquals("only the video that never had a row gets one", listOf(fromAnotherApp.uri), saved)
+
+        rows[inLibrary.uri] = inLibrary
+        repository.saveProgressOf(inLibrary, 6_000L, false)
+        assertEquals(listOf(fromAnotherApp.uri, inLibrary.uri), saved)
+    }
+
+    /** Just enough of a repository for the two calls the save makes. */
+    private fun repositoryWith(rows: Map<String, DomainMediaItem>, saved: MutableList<String>): MediaRepository =
+        java.lang.reflect.Proxy.newProxyInstance(
+            MediaRepository::class.java.classLoader, arrayOf(MediaRepository::class.java)
+        ) { _, method, args ->
+            when (method.name) {
+                "getVideoByUri" -> rows[args[0]]
+                "savePlaybackPosition" -> Unit.also { saved += args[0] as String }
+                else -> error("unexpected call: ${method.name}")
+            }
+        } as MediaRepository
 }

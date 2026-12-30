@@ -12,7 +12,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
-import org.aptura.player.data.settings.ApturaSettings
+import org.aptura.player.core.settings.ApturaSettings
 import org.aptura.player.domain.model.AbRepeatState
 import org.aptura.player.domain.model.AudioEnhancementState
 import org.aptura.player.domain.model.EqualizerBand
@@ -204,11 +204,9 @@ class PlayerGalleryTest : GalleryBase() {
 
     private fun player(state: PlayerUiState) = themed(ThemeMode.DARK) {
         PlayerScreen(
-            uiState = state, player = null, onBackClick = {}, onPlayPauseClick = {}, onSeekRelative = {},
-            onScrubStart = {}, onScrubMove = {}, onScrubEnd = {}, onControlsVisibilityToggle = {}, onLockToggle = {},
-            onSpeedSelected = {}, onResizeModeToggle = {}, onSpeedSheetVisible = {}, onAudioSheetVisible = {},
-            onSubtitleSheetVisible = {}, onAudioTrackSelected = {}, onSubtitleTrackSelected = {},
-            onVolumePercentChanged = {}, onBrightnessPercentChanged = {}, onRetryPlayback = {}
+            uiState = state,
+            player = null,
+            onEvent = {}
         )
     }
 

@@ -1,5 +1,6 @@
 package org.aptura.player.data.transfer
 
+import org.aptura.player.core.media.MediaTransferJob
 import android.content.Context
 import androidx.work.BackoffPolicy
 import androidx.work.ExistingWorkPolicy

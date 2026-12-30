@@ -1,5 +1,7 @@
 package org.aptura.player.data.transfer
 
+import org.aptura.player.core.media.MediaTransferFailure
+import org.aptura.player.core.media.MediaTransferJob
 import android.content.Context
 import android.net.Uri
 import androidx.annotation.VisibleForTesting

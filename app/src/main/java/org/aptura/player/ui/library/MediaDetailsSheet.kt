@@ -3,15 +3,12 @@ package org.aptura.player.ui.library
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import android.net.Uri
 import android.widget.Toast
 import androidx.core.net.toUri
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,9 +22,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -36,33 +31,17 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.FastForward
-import androidx.compose.material.icons.filled.FolderOff
 import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.PlayCircleOutline
-import androidx.compose.material.icons.automirrored.filled.QueueMusic
-import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material.icons.outlined.StarOutline
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -74,7 +53,6 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -90,27 +68,19 @@ import org.aptura.player.domain.model.DomainMediaItem
 import org.aptura.player.theme.ApturaColors
 import org.aptura.player.theme.ApturaTypography
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.sp
 import org.aptura.player.ui.components.ApturaButton
 import org.aptura.player.ui.components.ApturaOutlinedButton
 import org.aptura.player.ui.components.ApturaTextButton
-import org.aptura.player.ui.components.NoticeBanner
-import org.aptura.player.ui.components.ApturaDialog
 import org.aptura.player.ui.components.ApturaTone
-import org.aptura.player.ui.components.DialogAlternative
 import org.aptura.player.ui.components.bottomSheetScrollInterceptor
 import org.aptura.player.domain.usecase.ResumeRules
 
@@ -520,167 +490,6 @@ fun MediaDetailsContent(
     }
 }
 
-/** A compact fact over the title ("MKV", "4K", "3.9 GB"). */
-@Composable
-private fun SpecChip(text: String) {
-    Text(
-        text = text,
-        style = ApturaTypography.labelMedium,
-        color = ApturaColors.TextMediumEmphasis,
-        maxLines = 1,
-        modifier = Modifier
-            .background(ApturaColors.SurfaceElevated3, RoundedCornerShape(6.dp))
-            .padding(horizontal = 7.dp, vertical = 3.dp)
-    )
-}
-
-/** Warning compatibility badge shown when the file requires a codec this device lacks (audit PROD-G3). */
-@Composable
-private fun WarningSpecChip(text: String) {
-    val shape = RoundedCornerShape(6.dp)
-    Text(
-        text = text,
-        style = ApturaTypography.labelMedium,
-        color = ApturaColors.StatusWarning,
-        maxLines = 1,
-        modifier = Modifier
-            .background(ApturaColors.SurfaceElevated3, shape)
-            .border(1.dp, ApturaColors.StatusWarning.copy(alpha = 0.4f), shape)
-            .padding(horizontal = 7.dp, vertical = 3.dp)
-    )
-}
-
-@Composable
-private fun PlayabilityNotice(
-    playability: MediaPlayability,
-    canOpenInExternalApp: Boolean,
-    onOpenWithClick: () -> Unit
-) {
-    val (title, message) = when (playability) {
-        is MediaPlayability.VideoUnsupported ->
-            "May not play here" to
-                "This device has no ${playability.codecLabel} video decoder. Aptura uses your device's built-in video decoders only."
-        is MediaPlayability.AudioUnsupported -> {
-            val codecs = playability.unsupportedCodecs.joinToString(", ")
-            "Audio may not play here" to
-                "This device has no decoder for $codecs audio. Video may play without sound."
-        }
-        MediaPlayability.Unknown, MediaPlayability.Playable -> return
-    }
-    NoticeBanner(
-        icon = Icons.Default.WarningAmber,
-        title = title,
-        message = message,
-        tint = ApturaColors.StatusWarning
-    ) {
-        if (canOpenInExternalApp) {
-            ApturaTextButton(
-                text = "Open in another player",
-                onClick = onOpenWithClick,
-                tone = ApturaTone.Accent
-            )
-        }
-    }
-    Spacer(Modifier.height(14.dp))
-}
-
-/** An icon over a short label: the secondary actions as one even row instead of a wall of outlined buttons. */
-@Composable
-private fun QuickAction(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(vertical = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Box(
-            modifier = Modifier
-                .size(48.dp)
-                .background(ApturaColors.SurfaceElevated2, CircleShape)
-                .border(1.dp, ApturaColors.BorderSubtle, CircleShape),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(imageVector = icon, contentDescription = null, tint = ApturaColors.TextHighEmphasis, modifier = Modifier.size(20.dp))
-        }
-        Spacer(Modifier.height(6.dp))
-        Text(
-            text = label,
-            style = ApturaTypography.labelMedium.copy(fontFeatureSettings = ""),
-            color = ApturaColors.TextMediumEmphasis,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center
-        )
-    }
-}
-
-/** A labelled group of rows on its own panel, the same grouping Settings uses. */
-@Composable
-private fun DetailsSection(title: String, content: @Composable ColumnScope.() -> Unit) {
-    Spacer(Modifier.height(22.dp))
-    Text(
-        text = title.uppercase(),
-        style = ApturaTypography.labelSmall.copy(letterSpacing = 1.4.sp),
-        color = ApturaColors.TextMediumEmphasis,
-        modifier = Modifier
-            .padding(start = 4.dp, bottom = 8.dp)
-            .semantics { heading() }
-    )
-    val shape = RoundedCornerShape(16.dp)
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(ApturaColors.SurfaceElevated2)
-            .border(1.dp, ApturaColors.BorderSubtle, shape)
-            .padding(vertical = 4.dp),
-        content = content
-    )
-}
-
-/**
- * A missing item is not a broken item: the file is gone, so every action that needs bytes is replaced by
- * the one action that makes sense. This keeps Play, Rename, Share and Delete from failing silently.
- */
-@Composable
-private fun MissingVideoNotice(onRemoveMissingClick: () -> Unit) {
-    NoticeBanner(
-        icon = Icons.Default.FolderOff,
-        title = "File unavailable",
-        message = "It may have been moved, deleted, or stored on a disconnected drive. Playback, rename, move and " +
-            "share are off until the file returns.",
-        tint = ApturaColors.StatusError
-    ) {
-        ApturaTextButton(text = "Remove from library", onClick = onRemoveMissingClick, tone = ApturaTone.Destructive)
-    }
-}
-
-@Composable
-private fun MetadataRow(label: String, value: String) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 40.dp)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.Top
-    ) {
-        Text(
-            text = label,
-            style = ApturaTypography.bodyMedium,
-            color = ApturaColors.TextMediumEmphasis,
-            modifier = Modifier.width(112.dp)
-        )
-        Text(
-            text = value,
-            style = ApturaTypography.bodyMedium.copy(fontFeatureSettings = "tnum"),
-            color = ApturaColors.TextHighEmphasis,
-            textAlign = TextAlign.End,
-            modifier = Modifier.weight(1f)
-        )
-    }
-}
-
 /**
  * Media Details Bottom Sheet (SCR-009, FR-LIB-013).
  * Truthful, granular metadata inspection with full path copy, video/audio codec specs,
@@ -761,156 +570,6 @@ fun MediaDetailsSheet(
             modifier = Modifier.padding(bottom = 24.dp)
         )
     }
-}
-
-/**
- * Rename Video Dialog (FR-LIB-013).
- * Renames video files and title metadata across Scoped Storage, SAF, and Room database.
- */
-@Composable
-fun RenameVideoDialog(
-    itemTitle: String,
-    onConfirm: (String) -> Unit,
-    onDismiss: () -> Unit
-) {
-    var text by remember { mutableStateOf(itemTitle) }
-    val isBlank = text.trim().isBlank()
-    val hasIllegalChars = text.any { it in listOf('/', '\\', ':', '*', '?', '"', '<', '>', '|') }
-    val isValid = !isBlank && !hasIllegalChars && text.trim() != itemTitle.trim()
-
-    ApturaDialog(
-        onDismissRequest = onDismiss,
-        icon = Icons.Default.Edit,
-        title = "Rename video",
-        message = "This changes the file name on your device. The extension is kept.",
-        confirmLabel = "Rename",
-        confirmEnabled = isValid,
-        onConfirm = { if (isValid) onConfirm(text.trim()) }
-    ) {
-        OutlinedTextField(
-            value = text,
-            onValueChange = { text = it },
-            singleLine = true,
-            label = { Text("Video title") },
-            isError = hasIllegalChars,
-            textStyle = ApturaTypography.bodyLarge,
-            supportingText = if (hasIllegalChars) {
-                { Text("A name can't contain / \\ : * ? \" < > |", color = ApturaColors.StatusError) }
-            } else null,
-            shape = RoundedCornerShape(14.dp),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = ApturaColors.AccentPrimary,
-                unfocusedBorderColor = ApturaColors.BorderSubtle,
-                focusedContainerColor = ApturaColors.SurfaceElevated1,
-                unfocusedContainerColor = ApturaColors.SurfaceElevated1,
-                focusedTextColor = ApturaColors.TextHighEmphasis,
-                unfocusedTextColor = ApturaColors.TextHighEmphasis,
-                cursorColor = ApturaColors.AccentPrimary
-            ),
-            modifier = Modifier.fillMaxWidth()
-        )
-    }
-}
-
-/**
- * Native Android Platform Deletion Confirmation Dialog.
- * Transparently informs the user that the file will be physically removed from storage,
- * freeing device memory/space via Android's platform consent contract (DEC-001).
- * When the system trash exists it is the gentler, recoverable alternative and is offered alongside.
- */
-@Composable
-fun DeleteFromDeviceDialog(
-    itemTitle: String,
-    itemCount: Int = 1,
-    onConfirm: () -> Unit,
-    allowTrash: Boolean = false,
-    onTrashClick: () -> Unit = {},
-    onDismiss: () -> Unit
-) {
-    val subject = if (itemCount > 1) "$itemCount videos" else "“$itemTitle”"
-    ApturaDialog(
-        onDismissRequest = onDismiss,
-        icon = Icons.Default.DeleteOutline,
-        iconTone = ApturaTone.Destructive,
-        title = if (itemCount > 1) "Delete $itemCount videos from device?" else "Delete from device?",
-        message = if (allowTrash) {
-            "$subject can go to Android's trash, where you can restore ${if (itemCount > 1) "them" else "it"} " +
-                "later. Deleting permanently cannot be undone. " +
-                "Android may ask you to confirm either action."
-        } else {
-            "$subject will be permanently deleted from your device's storage. This frees up space and can't be " +
-                "undone. Android may ask you to confirm."
-        },
-        // The recoverable action is the default; permanent deletion is an explicit red alternative.
-        confirmLabel = if (allowTrash) "Move to trash" else "Delete permanently",
-        confirmTone = if (allowTrash) ApturaTone.Accent else ApturaTone.Destructive,
-        onConfirm = if (allowTrash) onTrashClick else onConfirm,
-        alternative = if (allowTrash) {
-            DialogAlternative("Delete permanently", onConfirm, ApturaTone.Destructive)
-        } else {
-            null
-        }
-    )
-}
-
-/**
- * Non-destructive Hide from Library Dialog.
- * Leaves the physical file intact on device storage while removing it from Aptura's index.
- */
-@Composable
-fun HideFromLibraryDialog(
-    itemTitle: String,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    ApturaDialog(
-        onDismissRequest = onDismiss,
-        icon = Icons.Default.VisibilityOff,
-        title = "Hide from library?",
-        message = "“$itemTitle” stays on your device but won't appear in Aptura, even after a rescan. " +
-            "You can restore hidden videos in Settings.",
-        confirmLabel = "Hide",
-        onConfirm = onConfirm
-    )
-}
-
-/**
- * Backward compatibility alias for existing callers.
- */
-@Composable
-fun RemoveFromLibraryDialog(
-    itemTitle: String,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    HideFromLibraryDialog(
-        itemTitle = itemTitle,
-        onConfirm = onConfirm,
-        onDismiss = onDismiss
-    )
-}
-
-/**
- * Removes an already-missing item from the index. Unlike Hide, this deletes the saved position and
- * bookmarks; unlike Delete, it does not touch (or fail on) a file that is no longer there.
- */
-@Composable
-fun RemoveMissingVideoDialog(
-    itemTitle: String,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    ApturaDialog(
-        onDismissRequest = onDismiss,
-        icon = Icons.Default.FolderOff,
-        title = "Remove missing video?",
-        message = "Remove “$itemTitle” from your library? The file is already unavailable, so nothing on disk " +
-            "will be deleted. Its saved playback position and bookmarks will be removed. If the file comes back " +
-            "later, it will be added as a new video.",
-        confirmLabel = "Remove",
-        confirmTone = ApturaTone.Destructive,
-        onConfirm = onConfirm
-    )
 }
 
 /** Result of a lookup that may legitimately find nothing; the holder lets "not finished yet" be told apart from "none". */

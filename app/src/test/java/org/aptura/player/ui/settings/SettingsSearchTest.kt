@@ -9,7 +9,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
 import java.io.File
-import org.aptura.player.data.settings.ApturaSettings
+import org.aptura.player.core.settings.ApturaSettings
 import org.aptura.player.domain.repository.LibraryStatistics
 import org.aptura.player.theme.ApturaTheme
 import org.junit.Assert.assertEquals
@@ -63,9 +63,10 @@ class SettingsSearchTest {
     /** A row added to the screen without a line in the index could never be found. */
     @Test
     fun everyRowOnTheScreenIsInTheIndex() {
-        val path = "src/main/java/org/aptura/player/ui/settings/SettingsScreen.kt"
-        val source = listOf(path, "app/$path").map(::File).first { it.isFile }.readText()
-        val sections = source.substringAfter("item(key = \"appearance\"").substringBefore("item(key = \"support\"")
+        val sections = listOf("Playback", "Library", "About").joinToString("\n") {
+            val path = "src/main/java/org/aptura/player/ui/settings/Settings${it}Sections.kt"
+            listOf(path, "app/$path").map(::File).first { file -> file.isFile }.readText()
+        }
         val onScreen = Regex("""\btitle = "([^"]+)"""").findAll(sections).map { it.groupValues[1] }.toSet() + "Default speed"
         assertTrue("the source was not read", onScreen.size > 30)
         assertEquals(onScreen, SettingsEntries.map { it.title }.toSet())

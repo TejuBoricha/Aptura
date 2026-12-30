@@ -65,11 +65,9 @@ class StatsAndSleepGalleryTest : GalleryBase() {
         val density = LocalDensity.current
         CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
             PlayerScreen(
-                uiState = state, player = null, onBackClick = {}, onPlayPauseClick = {}, onSeekRelative = {},
-                onScrubStart = {}, onScrubMove = {}, onScrubEnd = {}, onControlsVisibilityToggle = {}, onLockToggle = {},
-                onSpeedSelected = {}, onResizeModeToggle = {}, onSpeedSheetVisible = {}, onAudioSheetVisible = {},
-                onSubtitleSheetVisible = {}, onAudioTrackSelected = {}, onSubtitleTrackSelected = {},
-                onVolumePercentChanged = {}, onBrightnessPercentChanged = {}, onRetryPlayback = {}
+                uiState = state,
+                player = null,
+                onEvent = {}
             )
         }
     }

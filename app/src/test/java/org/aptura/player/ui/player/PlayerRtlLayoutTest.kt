@@ -44,24 +44,12 @@ class PlayerRtlLayoutTest {
                     PlayerScreen(
                         uiState = uiState,
                         player = null,
-                        onBackClick = {},
-                        onPlayPauseClick = {},
-                        onSeekRelativeWithSide = { delta, side -> seekCalls += delta to side },
-                        onScrubStart = {},
-                        onScrubMove = {},
-                        onScrubEnd = {},
-                        onControlsVisibilityToggle = {},
-                        onLockToggle = {},
-                        onSpeedSelected = {},
-                        onResizeModeToggle = {},
-                        onSpeedSheetVisible = {},
-                        onAudioSheetVisible = {},
-                        onSubtitleSheetVisible = {},
-                        onAudioTrackSelected = {},
-                        onSubtitleTrackSelected = {},
-                        onVolumePercentChanged = {},
-                        onBrightnessPercentChanged = {},
-                        onRetryPlayback = {}
+                        onEvent = { event ->
+                            when (event) {
+                                is PlayerEvent.SeekBy -> seekCalls += event.deltaMs to event.side
+                                else -> Unit
+                            }
+                        }
                     )
                 }
             }

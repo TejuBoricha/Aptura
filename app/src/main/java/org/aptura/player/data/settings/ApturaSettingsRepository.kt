@@ -6,7 +6,6 @@ import java.util.UUID
 import org.aptura.player.domain.model.PictureAdjustmentState
 import android.content.Context
 import android.provider.DocumentsContract
-import androidx.compose.runtime.Immutable
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.MutablePreferences
@@ -22,6 +21,8 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
+import org.aptura.player.core.settings.ApturaSettings
+import org.aptura.player.core.settings.PlayerSettingsStore
 import org.aptura.player.domain.model.TrackLanguages
 import org.aptura.player.domain.model.PlayMode
 import org.aptura.player.domain.model.AudioEffectsSettings
@@ -30,7 +31,6 @@ import org.aptura.player.domain.model.FolderLayout
 import org.aptura.player.domain.model.LibraryDensity
 import org.aptura.player.domain.model.LibraryDetail
 import org.aptura.player.domain.model.LibraryLayout
-import org.aptura.player.domain.repository.AudioEffectsStore
 import org.aptura.player.theme.AccentColor
 import org.aptura.player.theme.ThemeMode
 import kotlinx.coroutines.flow.first
@@ -140,82 +140,13 @@ internal fun fallbackPreferencesOnIoError(context: Context): Preferences {
     }
 }
 
-@Immutable
-data class ApturaSettings(
-    val defaultPlaybackSpeed: Float = 1.0f,
-    val defaultResizeMode: Int = 0,
-    val seekDeltaSeconds: Int = DEFAULT_SEEK_DELTA_SECONDS,
-    val backgroundAudioEnabled: Boolean = false,
-    val onboardingCompleted: Boolean = false,
-    /** The app version whose welcome guide was last completed. A mismatch means the guide is shown again. */
-    val lastSeenGuideVersion: Int = 0,
-    val themeMode: ThemeMode = ThemeMode.SYSTEM,
-    val accentColor: AccentColor = AccentColor.CYAN,
-    /** A pure black page behind the library and settings while the theme is dark (launch audit ADD-08). */
-    val trueBlack: Boolean = false,
-    val autoAdvanceCountdownSeconds: Int = 10,
-    val subtitleFontSizeSp: Int = 18,
-    val subtitleTextColorHex: String = "#FFFFFF",
-    val subtitleBackgroundEnabled: Boolean = false,
-    /** Opacity of the subtitle backdrop box when [subtitleBackgroundEnabled] is true (25..100%) (FEAT-08). */
-    val subtitleBackgroundOpacityPercent: Int = DEFAULT_SUBTITLE_BACKGROUND_OPACITY_PERCENT,
-    /** Vertical offset of subtitles from the bottom edge of the video frame (2..25%) (FEAT-08). */
-    val subtitleBottomOffsetPercent: Int = DEFAULT_SUBTITLE_BOTTOM_OFFSET_PERCENT,
-    /** When enabled, follows system caption styles and font scale set in Android accessibility settings (audit A11Y-05). */
-    val subtitleUseSystemStyle: Boolean = true,
-    /** Override character encoding for subtitle files, or null for auto-detect (PROD-G12). */
-    val subtitleEncoding: String? = null,
-    val defaultDecoderStrategy: Int = 0, // 0: Auto, 1: Hardware, 2: Software
-    /** Global audio sync offset applied to videos without a per-video override (ISSUE-012). */
-    val defaultAudioDelayMs: Long = 0L,
-    val persistedSafFolders: Set<String> = emptySet(),
-    /** Set to true when settings were recovered to defaults from a corrupted file (DATA-07). */
-    val wasResetByCorruption: Boolean = false,
-    val audioEffects: AudioEffectsSettings = AudioEffectsSettings(),
-    val isSupporter: Boolean = false,
-    val libraryLayout: LibraryLayout = LibraryLayout.GRID,
-    val libraryDensity: LibraryDensity = LibraryDensity.COMFORTABLE,
-    val libraryDetail: LibraryDetail = LibraryDetail.STANDARD,
-    val folderLayout: FolderLayout = FolderLayout.LIST,
-    /** The name of the sort the user picked in the library, or null to let the library choose by folder. */
-    val librarySortName: String? = null,
-    /** When enabled, sets FLAG_SECURE on the window to block screenshots and mask recents previews (audit SEC-11). */
-    val isPrivateMode: Boolean = false,
-    /** Swaps the vertical edge drag controls: volume on left and brightness on right (FEAT-06, FR-CTRL-005). */
-    val swapSwipeGestures: Boolean = false,
-    /** Enables vertical edge swipe on the volume side to adjust media stream volume (FR-CTRL-005). */
-    val volumeGestureEnabled: Boolean = true,
-    /** Enables vertical edge swipe on the brightness side to adjust screen brightness (FR-CTRL-005). */
-    val brightnessGestureEnabled: Boolean = true,
-    /** Enables full-screen horizontal drag to scrub through media position (FR-CTRL-005). */
-    val swipeToSeekEnabled: Boolean = true,
-    /** Enables double-tap on screen edges to skip backward or forward (FR-CTRL-005, FR-CTRL-002). */
-    val doubleTapToSeekEnabled: Boolean = true,
-    /** Enables press-and-hold during playback to temporarily accelerate to 2x speed (FR-CTRL-005). */
-    val holdFor2xSpeedEnabled: Boolean = true,
-    /** Requires pressing and holding the Unlock pill to exit Lock Mode, preventing accidental toddler/palm unlocks (FEAT-11). */
-    val holdToUnlockEnabled: Boolean = true,
-    /** When true, automatically orients the player window to match the video aspect ratio (FEAT-06, FR-CTRL-008). */
-    val matchVideoOrientation: Boolean = true,
-    /** When true, trims silent pauses and dead air during playback (FEAT-14). */
-    val skipSilenceEnabled: Boolean = false,
-    /** The order the player starts with: the last one chosen, except "repeat this video" (launch audit ADD-05). */
-    val playMode: PlayMode = PlayMode.NORMAL
-) {
-    companion object {
-        const val DEFAULT_SEEK_DELTA_SECONDS = 10
-        const val DEFAULT_SUBTITLE_BOTTOM_OFFSET_PERCENT = 9
-        const val DEFAULT_SUBTITLE_BACKGROUND_OPACITY_PERCENT = 70
-    }
-}
-
 /**
  * Asynchronous, DataStore-backed repository for player and library settings (SCR-013, FR-SET-001).
  * Safe against process death and thread concurrency.
  */
-class ApturaSettingsRepository(private val context: Context) : AudioEffectsStore {
+class ApturaSettingsRepository(private val context: Context) : PlayerSettingsStore {
 
-    val settingsFlow: Flow<ApturaSettings> = context.dataStore.data
+    override val settingsFlow: Flow<ApturaSettings> = context.dataStore.data
         .catch { exception ->
             if (exception is IOException) {
                 emit(fallbackPreferencesOnIoError(context))
@@ -433,7 +364,7 @@ class ApturaSettingsRepository(private val context: Context) : AudioEffectsStore
     }
 
     /** The contrast, color, rotation and mirror flip last set for this video; never night mode (launch audit ADD-05). */
-    suspend fun pictureAdjustment(uri: String): PictureAdjustmentState {
+    override suspend fun pictureAdjustment(uri: String): PictureAdjustmentState {
         val saved = savedObject(
             PreferencesKeys.VIDEO_PICTURES,
             context.dataStore.data.catch { if (it is IOException) emit(emptyPreferences()) else throw it }.first()
@@ -446,7 +377,7 @@ class ApturaSettingsRepository(private val context: Context) : AudioEffectsStore
         )
     }
 
-    suspend fun rememberPictureAdjustment(uri: String, picture: PictureAdjustmentState) {
+    override suspend fun rememberPictureAdjustment(uri: String, picture: PictureAdjustmentState) {
         val key = pictureKey(uri)
         context.dataStore.edit { preferences ->
             val videos = savedObject(PreferencesKeys.VIDEO_PICTURES, preferences)
@@ -479,12 +410,12 @@ class ApturaSettingsRepository(private val context: Context) : AudioEffectsStore
      * Remembers the play order for the next time the player starts. "Repeat this video" is about the video on screen,
      * so it is not kept: weeks later it would look as if the player were stuck on one video.
      */
-    suspend fun updatePlayMode(mode: PlayMode) {
+    override suspend fun updatePlayMode(mode: PlayMode) {
         if (mode == PlayMode.REPEAT_ONE) return
         context.dataStore.edit { it[PreferencesKeys.PLAY_MODE] = mode.name }
     }
 
-    suspend fun updateSkipSilenceEnabled(enabled: Boolean) {
+    override suspend fun updateSkipSilenceEnabled(enabled: Boolean) {
         context.dataStore.edit { preferences ->
             preferences[PreferencesKeys.SKIP_SILENCE_ENABLED] = enabled
         }
@@ -538,43 +469,43 @@ class ApturaSettingsRepository(private val context: Context) : AudioEffectsStore
         }
     }
 
-    suspend fun updateSubtitleFontSize(sizeSp: Int) {
+    override suspend fun updateSubtitleFontSize(sizeSp: Int) {
         context.dataStore.edit { preferences ->
             preferences[PreferencesKeys.SUBTITLE_FONT_SIZE_SP] = sizeSp
         }
     }
 
-    suspend fun updateSubtitleTextColor(colorHex: String) {
+    override suspend fun updateSubtitleTextColor(colorHex: String) {
         context.dataStore.edit { preferences ->
             preferences[PreferencesKeys.SUBTITLE_TEXT_COLOR_HEX] = colorHex
         }
     }
 
-    suspend fun updateSubtitleBackground(enabled: Boolean) {
+    override suspend fun updateSubtitleBackground(enabled: Boolean) {
         context.dataStore.edit { preferences ->
             preferences[PreferencesKeys.SUBTITLE_BACKGROUND_ENABLED] = enabled
         }
     }
 
-    suspend fun updateSubtitleBackgroundOpacityPercent(percent: Int) {
+    override suspend fun updateSubtitleBackgroundOpacityPercent(percent: Int) {
         context.dataStore.edit { preferences ->
             preferences[PreferencesKeys.SUBTITLE_BACKGROUND_OPACITY_PERCENT] = percent.coerceIn(25, 100)
         }
     }
 
-    suspend fun updateSubtitleBottomOffsetPercent(percent: Int) {
+    override suspend fun updateSubtitleBottomOffsetPercent(percent: Int) {
         context.dataStore.edit { preferences ->
             preferences[PreferencesKeys.SUBTITLE_BOTTOM_OFFSET_PERCENT] = percent.coerceIn(2, 25)
         }
     }
 
-    suspend fun updateSubtitleUseSystemStyle(enabled: Boolean) {
+    override suspend fun updateSubtitleUseSystemStyle(enabled: Boolean) {
         context.dataStore.edit { preferences ->
             preferences[PreferencesKeys.SUBTITLE_USE_SYSTEM_STYLE] = enabled
         }
     }
 
-    suspend fun updateSubtitleEncoding(encoding: String?) {
+    override suspend fun updateSubtitleEncoding(encoding: String?) {
         context.dataStore.edit { preferences ->
             if (encoding == null) {
                 preferences.remove(PreferencesKeys.SUBTITLE_ENCODING)
@@ -590,7 +521,7 @@ class ApturaSettingsRepository(private val context: Context) : AudioEffectsStore
         }
     }
 
-    suspend fun updateDefaultAudioDelayMs(delayMs: Long) {
+    override suspend fun updateDefaultAudioDelayMs(delayMs: Long) {
         context.dataStore.edit { preferences ->
             preferences[PreferencesKeys.DEFAULT_AUDIO_DELAY_MS] = delayMs
         }

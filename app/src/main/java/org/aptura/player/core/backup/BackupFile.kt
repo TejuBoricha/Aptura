@@ -5,7 +5,7 @@ import org.aptura.player.data.database.MediaItemEntity
 import org.aptura.player.data.scanner.SafTreeScanner
 import org.aptura.player.data.scanner.hasUserData
 import org.aptura.player.data.scanner.pendingRestoreUri
-import org.aptura.player.data.settings.ApturaSettings
+import org.aptura.player.core.settings.ApturaSettings
 import org.aptura.player.domain.model.AudioEffectsSettings
 import org.json.JSONException
 import org.json.JSONObject

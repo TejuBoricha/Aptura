@@ -1,6 +1,6 @@
 @file:Suppress("DEPRECATION")
 
-package org.aptura.player.data.playback
+package org.aptura.player.core.playback
 
 import android.media.audiofx.BassBoost
 import android.media.audiofx.DynamicsProcessing

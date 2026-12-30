@@ -75,23 +75,7 @@ class WindowBrightnessTest {
                             isControlsVisible = false // keep the HUD out of the gesture layer's way
                         ),
                         player = null,
-                        onBackClick = {},
-                        onPlayPauseClick = {},
-                        onScrubStart = {},
-                        onScrubMove = {},
-                        onScrubEnd = {},
-                        onControlsVisibilityToggle = {},
-                        onLockToggle = {},
-                        onSpeedSelected = {},
-                        onResizeModeToggle = {},
-                        onSpeedSheetVisible = {},
-                        onAudioSheetVisible = {},
-                        onSubtitleSheetVisible = {},
-                        onAudioTrackSelected = {},
-                        onSubtitleTrackSelected = {},
-                        onVolumePercentChanged = {},
-                        onBrightnessPercentChanged = {},
-                        onRetryPlayback = {}
+                        onEvent = {}
                     )
                 }
             }
@@ -181,23 +165,12 @@ class WindowBrightnessTest {
                             isControlsVisible = false
                         ),
                         player = exoPlayer,
-                        onBackClick = {},
-                        onPlayPauseClick = {},
-                        onScrubStart = {},
-                        onScrubMove = {},
-                        onScrubEnd = {},
-                        onControlsVisibilityToggle = {},
-                        onLockToggle = {},
-                        onSpeedSelected = {},
-                        onResizeModeToggle = {},
-                        onSpeedSheetVisible = {},
-                        onAudioSheetVisible = {},
-                        onSubtitleSheetVisible = {},
-                        onAudioTrackSelected = {},
-                        onSubtitleTrackSelected = {},
-                        onVolumePercentChanged = { reportedVolumePercents += it },
-                        onBrightnessPercentChanged = {},
-                        onRetryPlayback = {}
+                        onEvent = { event ->
+                            when (event) {
+                                is PlayerEvent.VolumeChanged -> reportedVolumePercents += event.percent
+                                else -> Unit
+                            }
+                        }
                     )
                 }
             }

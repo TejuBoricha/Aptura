@@ -15,7 +15,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.click
 import org.aptura.player.core.playback.PlaybackSpeedOptions
-import org.aptura.player.data.settings.ApturaSettings
+import org.aptura.player.core.settings.ApturaSettings
 import org.aptura.player.domain.repository.LibraryStatistics
 import org.aptura.player.theme.ApturaTheme
 import org.junit.Assert.assertEquals

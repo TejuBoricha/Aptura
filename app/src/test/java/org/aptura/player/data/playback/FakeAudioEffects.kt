@@ -1,5 +1,9 @@
 package org.aptura.player.data.playback
 
+import org.aptura.player.core.playback.LoudnessEffect
+import org.aptura.player.core.playback.StrengthEffect
+import org.aptura.player.core.playback.EqualizerEffect
+import org.aptura.player.core.playback.AudioEffectsBackend
 /** Recording stand-ins for AudioFX (the audio HAL cannot run in a unit test); shared by the controller and ViewModel tests. */
 internal class FakeEqualizer(
     override val bandCount: Int = 5,

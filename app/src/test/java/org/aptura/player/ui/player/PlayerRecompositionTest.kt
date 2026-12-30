@@ -49,24 +49,8 @@ class PlayerRecompositionTest {
                 PlayerScreen(
                     uiState = uiState,
                     player = null,
-                    onBackClick = {},
-                    onPlayPauseClick = {},
-                    onScrubStart = {},
-                    onScrubMove = {},
-                    onScrubEnd = {},
-                    onControlsVisibilityToggle = {},
-                    onLockToggle = {},
-                    onSpeedSelected = {},
-                    onResizeModeToggle = {},
-                    onSpeedSheetVisible = {},
-                    onAudioSheetVisible = {},
-                    onSubtitleSheetVisible = {},
-                    onAudioTrackSelected = {},
-                    onSubtitleTrackSelected = {},
-                    onVolumePercentChanged = {},
-                    onBrightnessPercentChanged = {},
-                    onRetryPlayback = {},
-                    positionProvider = { positionState.value }
+                    positionProvider = { positionState.value },
+                    onEvent = {}
                 )
             }
         }
@@ -120,24 +104,8 @@ class PlayerRecompositionTest {
                 PlayerScreen(
                     uiState = uiState,
                     player = null,
-                    onBackClick = {},
-                    onPlayPauseClick = {},
-                    onScrubStart = {},
-                    onScrubMove = {},
-                    onScrubEnd = {},
-                    onControlsVisibilityToggle = {},
-                    onLockToggle = {},
-                    onSpeedSelected = {},
-                    onResizeModeToggle = {},
-                    onSpeedSheetVisible = {},
-                    onAudioSheetVisible = {},
-                    onSubtitleSheetVisible = {},
-                    onAudioTrackSelected = {},
-                    onSubtitleTrackSelected = {},
-                    onVolumePercentChanged = {},
-                    onBrightnessPercentChanged = {},
-                    onRetryPlayback = {},
-                    statsProvider = { statsState.value }
+                    statsProvider = { statsState.value },
+                    onEvent = {}
                 )
             }
         }

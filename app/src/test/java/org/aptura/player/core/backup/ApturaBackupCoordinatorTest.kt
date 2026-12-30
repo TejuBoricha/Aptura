@@ -10,7 +10,7 @@ import org.aptura.player.data.database.ApturaDatabase
 import org.aptura.player.data.database.BookmarkEntity
 import org.aptura.player.data.database.MediaItemEntity
 import org.aptura.player.data.scanner.MediaScanWorker
-import org.aptura.player.data.settings.ApturaSettings
+import org.aptura.player.core.settings.ApturaSettings
 import org.aptura.player.data.settings.ApturaSettingsRepository
 import org.aptura.player.domain.model.AudioEffectsSettings
 import org.aptura.player.domain.model.EqualizerPreset

@@ -1,4 +1,4 @@
-package org.aptura.player.data.playback
+package org.aptura.player.core.playback
 
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

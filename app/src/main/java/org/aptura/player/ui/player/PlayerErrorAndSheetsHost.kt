@@ -64,8 +64,6 @@ import org.aptura.player.core.diagnostics.ApturaDiagnostics
 import org.aptura.player.core.diagnostics.ErrorTaxonomy
 import org.aptura.player.core.platform.safeStartActivity
 import org.aptura.player.core.playback.PlaybackSpeedOptions
-import org.aptura.player.domain.model.DetectedSidecarSubtitle
-import org.aptura.player.domain.model.EqualizerPreset
 import org.aptura.player.domain.model.PlaybackStatsInfo
 import org.aptura.player.theme.ApturaColors
 import org.aptura.player.theme.ApturaTypography
@@ -79,9 +77,7 @@ import org.aptura.player.ui.components.bottomSheetScrollInterceptor
 @Composable
 internal fun BoxScope.PlayerErrorOverlay(
     uiState: PlayerUiState,
-    onDecoderStrategyChanged: (Int) -> Unit,
-    onRetryPlayback: () -> Unit,
-    onBackClick: () -> Unit
+    onEvent: (PlayerEvent) -> Unit
 ) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
@@ -176,8 +172,8 @@ internal fun BoxScope.PlayerErrorOverlay(
                 if (uiState.canSwitchToSoftware && !isSoftwareAlreadyAttempted) {
                     Button(
                         onClick = {
-                            onDecoderStrategyChanged(2)
-                            onRetryPlayback()
+                            onEvent(PlayerEvent.SetDecoder(2))
+                            onEvent(PlayerEvent.Retry)
                         },
                         colors = ButtonDefaults.buttonColors(
                             containerColor = ApturaColors.AccentPrimary,
@@ -208,7 +204,7 @@ internal fun BoxScope.PlayerErrorOverlay(
 
                 if (uiState.isRecoverableError) {
                     OutlinedButton(
-                        onClick = onRetryPlayback,
+                        onClick = { onEvent(PlayerEvent.Retry) },
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = ApturaColors.TextHighEmphasis),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -260,7 +256,7 @@ internal fun BoxScope.PlayerErrorOverlay(
                     }
 
                     OutlinedButton(
-                        onClick = onBackClick,
+                        onClick = { onEvent(PlayerEvent.Back) },
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = ApturaColors.TextMediumEmphasis),
                         modifier = Modifier.weight(1f)
                     ) {
@@ -284,78 +280,9 @@ internal fun PlayerModalSheetsHost(
     onBrightnessLevelChange: (Float) -> Unit,
     positionProvider: () -> PlayerPositionState,
     statsProvider: () -> PlaybackStatsInfo,
-    onPlayNextImmediately: () -> Unit,
-    onReplayCurrentItem: () -> Unit,
-    onCancelAutoAdvance: () -> Unit,
-    onQueueSheetVisible: (Boolean) -> Unit,
-    onJumpToQueueItem: (Int) -> Unit,
-    onMoveQueueItem: (Int, Int) -> Unit,
-    onRemoveQueueItem: (Int) -> Unit,
-    onClearQueue: () -> Unit,
-    onPlayModeToggle: () -> Unit,
-    onUndoClearQueue: () -> Unit,
-    onSpeedSheetVisible: (Boolean) -> Unit,
-    onSpeedSelected: (Float) -> Unit,
-    onResetSpeedToDefault: () -> Unit,
-    onAudioSheetVisible: (Boolean) -> Unit,
-    onAudioTrackSelected: (Int?) -> Unit,
-    onAudioDelayChanged: (Long) -> Unit,
-    onApplyAudioDelayToAll: () -> Unit,
-    onResetAudioDelayToDefault: () -> Unit,
-    onEqualizerEnabledChanged: (Boolean) -> Unit,
-    onEqualizerPresetSelected: (EqualizerPreset) -> Unit,
-    onEqualizerBandChanged: (Int, Int) -> Unit,
-    onBassBoostChanged: (Int) -> Unit,
-    onVirtualizerChanged: (Int) -> Unit,
-    onLoudnessBoostChanged: (Int) -> Unit,
-    onSubtitleSheetVisible: (Boolean) -> Unit,
-    onSubtitleTrackSelected: (Int?) -> Unit,
-    onSubtitleDelayChanged: (Long) -> Unit,
-    onLaunchSubtitlePicker: () -> Unit,
-    onRemoveExternalSubtitle: (String) -> Unit,
-    onSubtitleFontSizeChanged: (Int) -> Unit,
-    onSubtitleTextColorChanged: (String) -> Unit,
-    onSubtitleBackgroundChanged: (Boolean) -> Unit,
-    onSubtitleBackgroundOpacityChanged: (Int) -> Unit,
-    onSubtitleBottomOffsetChanged: (Int) -> Unit,
-    onSubtitleUseSystemStyleChanged: (Boolean) -> Unit,
-    onSubtitleEncodingChanged: (String?) -> Unit,
-    onSearchWebClick: () -> Unit,
-    onAttachRecentSubtitle: (DetectedSidecarSubtitle) -> Unit,
-    onDismissRecentSubtitle: () -> Unit,
-    onDismissWebSearchDialog: () -> Unit,
-    onLaunchWebSearch: (String, Int) -> Unit,
-    onAdvancedSheetVisible: (Boolean) -> Unit,
-    onAudioOnlyChanged: (Boolean) -> Unit,
-    onSkipSilenceChanged: (Boolean) -> Unit,
-    onStartSleepTimer: (Int) -> Unit,
-    onCancelSleepTimer: () -> Unit,
-    onExtendSleepTimer: (Int) -> Unit,
-    onSleepAtEndOfVideo: () -> Unit,
-    onSetAbPointA: () -> Unit,
-    onSetAbPointB: () -> Unit,
-    onClearAbRepeat: () -> Unit,
-    onStepFrame: (Boolean) -> Unit,
+    onPickSubtitle: () -> Unit,
     onCaptureFrame: () -> Unit,
-    onAddBookmark: () -> Unit,
-    onScrubStart: (Long) -> Unit,
-    onScrubEnd: () -> Unit,
-    onDeleteBookmark: (Long) -> Unit,
-    onUpdateBookmarkNote: (Long, String) -> Unit,
-    onToggleStatsOverlay: () -> Unit,
-    onResetVideoPreferences: () -> Unit,
-    onResizeModeSelected: (AspectRatioMode) -> Unit,
-    onResetResizeModeToDefault: () -> Unit,
-    onRotationChanged: (Int) -> Unit,
-    onMirrorToggle: (Boolean) -> Unit,
-    onNightModeToggle: (Boolean) -> Unit,
-    onNightModeWarmthChanged: (Float) -> Unit,
-    onContrastChanged: (Float) -> Unit,
-    onSaturationChanged: (Float) -> Unit,
-    onResetPictureAdjustment: () -> Unit,
-    onDecoderStrategyChanged: (Int) -> Unit,
-    onDismissWhyCompatibilitySheet: () -> Unit,
-    onChaptersSheetVisible: (Boolean) -> Unit
+    onEvent: (PlayerEvent) -> Unit
 ) {
     if (isPipMode) return
 
@@ -365,9 +292,9 @@ internal fun PlayerModalSheetsHost(
             countdownSeconds = uiState.autoAdvanceCountdownSeconds,
             nextTitle = uiState.nextItemTitle ?: "Next Video",
             nextDurationMs = uiState.nextItemDurationMs,
-            onPlayNow = onPlayNextImmediately,
-            onReplay = onReplayCurrentItem,
-            onCancel = onCancelAutoAdvance,
+            onPlayNow = { onEvent(PlayerEvent.PlayNextNow) },
+            onReplay = { onEvent(PlayerEvent.Replay) },
+            onCancel = { onEvent(PlayerEvent.CancelUpNext) },
             totalSeconds = uiState.autoAdvanceTotalSeconds,
             nextItem = uiState.queueItems.firstOrNull { it.uri == uiState.nextItemUri }
         )
@@ -379,20 +306,20 @@ internal fun PlayerModalSheetsHost(
             queueItems = uiState.queueItems,
             currentIndex = uiState.currentQueueIndex,
             playMode = uiState.playMode,
-            onDismiss = { onQueueSheetVisible(false) },
-            onJumpToItem = onJumpToQueueItem,
-            onMoveItem = onMoveQueueItem,
-            onRemoveItem = onRemoveQueueItem,
-            onClearQueue = onClearQueue,
-            onTogglePlayMode = onPlayModeToggle,
-            onUndoClearQueue = onUndoClearQueue
+            onDismiss = { onEvent(PlayerEvent.ShowSheet(null)) },
+            onJumpToItem = { onEvent(PlayerEvent.JumpToQueueItem(it)) },
+            onMoveItem = { from, to -> onEvent(PlayerEvent.MoveQueueItem(from, to)) },
+            onRemoveItem = { onEvent(PlayerEvent.RemoveQueueItem(it)) },
+            onClearQueue = { onEvent(PlayerEvent.ClearQueue) },
+            onTogglePlayMode = { onEvent(PlayerEvent.NextPlayMode) },
+            onUndoClearQueue = { onEvent(PlayerEvent.UndoClearQueue) }
         )
     }
 
     // 7c. Speed Selection Sheet (SCR-010b)
     if (uiState.isSpeedSheetVisible) {
         ModalBottomSheet(
-            onDismissRequest = { onSpeedSheetVisible(false) },
+            onDismissRequest = { onEvent(PlayerEvent.ShowSheet(null)) },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             containerColor = ApturaColors.SurfaceElevated2
         ) {
@@ -408,19 +335,19 @@ internal fun PlayerModalSheetsHost(
                     title = "Playback speed",
                     subtitle = if (uiState.playbackSpeed == 1f) "Normal" else "${uiState.playbackSpeed}x",
                     subtitleIsActive = uiState.playbackSpeed != 1f,
-                    onClose = { onSpeedSheetVisible(false) },
+                    onClose = { onEvent(PlayerEvent.ShowSheet(null)) },
                     modifier = Modifier.padding(bottom = 12.dp)
                 )
                 SpeedRail(
                     speeds = PlaybackSpeedOptions.all,
                     selectedSpeed = uiState.playbackSpeed,
-                    onSelect = onSpeedSelected,
+                    onSelect = { onEvent(PlayerEvent.SetSpeed(it)) },
                     label = "Playback speed"
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 FineSpeedAdjustmentRow(
                     currentSpeed = uiState.playbackSpeed,
-                    onSpeedSelected = onSpeedSelected
+                    onSpeedSelected = { onEvent(PlayerEvent.SetSpeed(it)) }
                 )
                 if (uiState.speedOverridden) {
                     Spacer(modifier = Modifier.height(8.dp))
@@ -436,7 +363,7 @@ internal fun PlayerModalSheetsHost(
                         )
                         ApturaTextButton(
                             text = "Use default",
-                            onClick = onResetSpeedToDefault
+                            onClick = { onEvent(PlayerEvent.ResetSpeed) }
                         )
                     }
                 }
@@ -453,17 +380,17 @@ internal fun PlayerModalSheetsHost(
             delayStepMs = uiState.delayStepMs,
             audioEnhancement = uiState.audioEnhancement,
             audioDelayOverridden = uiState.audioDelayOverridden,
-            onDismissRequest = { onAudioSheetVisible(false) },
-            onAudioTrackSelected = onAudioTrackSelected,
-            onAudioDelayChanged = onAudioDelayChanged,
-            onApplyAudioDelayToAll = onApplyAudioDelayToAll,
-            onResetAudioDelayToDefault = onResetAudioDelayToDefault,
-            onEqualizerEnabledChanged = onEqualizerEnabledChanged,
-            onEqualizerPresetSelected = onEqualizerPresetSelected,
-            onEqualizerBandChanged = onEqualizerBandChanged,
-            onBassBoostChanged = onBassBoostChanged,
-            onVirtualizerChanged = onVirtualizerChanged,
-            onLoudnessBoostChanged = onLoudnessBoostChanged
+            onDismissRequest = { onEvent(PlayerEvent.ShowSheet(null)) },
+            onAudioTrackSelected = { onEvent(PlayerEvent.SelectAudioTrack(it)) },
+            onAudioDelayChanged = { onEvent(PlayerEvent.SetAudioDelay(it)) },
+            onApplyAudioDelayToAll = { onEvent(PlayerEvent.ApplyAudioDelayToAll) },
+            onResetAudioDelayToDefault = { onEvent(PlayerEvent.ResetAudioDelay) },
+            onEqualizerEnabledChanged = { onEvent(PlayerEvent.SetEqualizerEnabled(it)) },
+            onEqualizerPresetSelected = { onEvent(PlayerEvent.SetEqualizerPreset(it)) },
+            onEqualizerBandChanged = { bandIndex, levelMilliBels -> onEvent(PlayerEvent.SetEqualizerBand(bandIndex, levelMilliBels)) },
+            onBassBoostChanged = { onEvent(PlayerEvent.SetBassBoost(it)) },
+            onVirtualizerChanged = { onEvent(PlayerEvent.SetVirtualizer(it)) },
+            onLoudnessBoostChanged = { onEvent(PlayerEvent.SetLoudnessBoost(it)) }
         )
     }
 
@@ -471,21 +398,21 @@ internal fun PlayerModalSheetsHost(
     if (uiState.isSubtitleSheetVisible) {
         SubtitleSheet(
             uiState = uiState,
-            onDismissRequest = { onSubtitleSheetVisible(false) },
-            onSubtitleTrackSelected = onSubtitleTrackSelected,
-            onSubtitleDelayChanged = onSubtitleDelayChanged,
-            onImportSubtitleClick = onLaunchSubtitlePicker,
-            onRemoveExternalSubtitle = onRemoveExternalSubtitle,
-            onSubtitleFontSizeChanged = onSubtitleFontSizeChanged,
-            onSubtitleTextColorChanged = onSubtitleTextColorChanged,
-            onSubtitleBackgroundChanged = onSubtitleBackgroundChanged,
-            onSubtitleBackgroundOpacityChanged = onSubtitleBackgroundOpacityChanged,
-            onSubtitleBottomOffsetChanged = onSubtitleBottomOffsetChanged,
-            onSubtitleUseSystemStyleChanged = onSubtitleUseSystemStyleChanged,
-            onSubtitleEncodingChanged = onSubtitleEncodingChanged,
-            onSearchWebClick = onSearchWebClick,
-            onAttachRecentSubtitle = onAttachRecentSubtitle,
-            onDismissRecentSubtitle = onDismissRecentSubtitle
+            onDismissRequest = { onEvent(PlayerEvent.ShowSheet(null)) },
+            onSubtitleTrackSelected = { onEvent(PlayerEvent.SelectSubtitleTrack(it)) },
+            onSubtitleDelayChanged = { onEvent(PlayerEvent.SetSubtitleDelay(it)) },
+            onImportSubtitleClick = onPickSubtitle,
+            onRemoveExternalSubtitle = { onEvent(PlayerEvent.RemoveSubtitleFile(it)) },
+            onSubtitleFontSizeChanged = { onEvent(PlayerEvent.SetSubtitleFontSize(it)) },
+            onSubtitleTextColorChanged = { onEvent(PlayerEvent.SetSubtitleTextColor(it)) },
+            onSubtitleBackgroundChanged = { onEvent(PlayerEvent.SetSubtitleBackground(it)) },
+            onSubtitleBackgroundOpacityChanged = { onEvent(PlayerEvent.SetSubtitleBackgroundOpacity(it)) },
+            onSubtitleBottomOffsetChanged = { onEvent(PlayerEvent.SetSubtitleBottomOffset(it)) },
+            onSubtitleUseSystemStyleChanged = { onEvent(PlayerEvent.SetSubtitleSystemStyle(it)) },
+            onSubtitleEncodingChanged = { onEvent(PlayerEvent.SetSubtitleEncoding(it)) },
+            onSearchWebClick = { onEvent(PlayerEvent.ShowSheet(PlayerSheet.WebSearch)) },
+            onAttachRecentSubtitle = { onEvent(PlayerEvent.AttachRecentSubtitle(it)) },
+            onDismissRecentSubtitle = { onEvent(PlayerEvent.DismissRecentSubtitle) }
         )
     }
 
@@ -493,8 +420,8 @@ internal fun PlayerModalSheetsHost(
     if (uiState.isWebSearchDialogVisible) {
         WebSearchDialog(
             initialQuery = uiState.cleanSearchQuery.ifBlank { uiState.videoTitle },
-            onDismissRequest = onDismissWebSearchDialog,
-            onLaunchSearch = onLaunchWebSearch
+            onDismissRequest = { onEvent(PlayerEvent.ShowSheet(null)) },
+            onLaunchSearch = { query, provider -> onEvent(PlayerEvent.SearchWebForSubtitles(query, provider)) }
         )
     }
 
@@ -511,7 +438,7 @@ internal fun PlayerModalSheetsHost(
         }
 
         ModalBottomSheet(
-            onDismissRequest = { onAdvancedSheetVisible(false) },
+            onDismissRequest = { onEvent(PlayerEvent.ShowSheet(null)) },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             containerColor = ApturaColors.SurfaceElevated2
         ) {
@@ -529,7 +456,7 @@ internal fun PlayerModalSheetsHost(
                     icon = Icons.Filled.Tune,
                     title = "Playback tools",
                     subtitle = "Speed, timer, loop, picture and more",
-                    onClose = { onAdvancedSheetVisible(false) },
+                    onClose = { onEvent(PlayerEvent.ShowSheet(null)) },
                     modifier = Modifier.padding(bottom = 14.dp)
                 )
 
@@ -558,28 +485,28 @@ internal fun PlayerModalSheetsHost(
                     0 -> {
                         PlaybackToolsTab(
                             uiState = uiState,
-                            onAudioOnlyChanged = onAudioOnlyChanged,
-                            onSkipSilenceChanged = onSkipSilenceChanged,
-                            onSpeedSelected = onSpeedSelected,
-                            onResetSpeedToDefault = onResetSpeedToDefault,
-                            onStartSleepTimer = onStartSleepTimer,
-                            onCancelSleepTimer = onCancelSleepTimer,
-                            onExtendSleepTimer = onExtendSleepTimer,
-                            onSleepAtEndOfVideo = onSleepAtEndOfVideo,
-                            onSetAbPointA = onSetAbPointA,
-                            onSetAbPointB = onSetAbPointB,
-                            onClearAbRepeat = onClearAbRepeat,
-                            onStepFrame = onStepFrame,
+                            onAudioOnlyChanged = { onEvent(PlayerEvent.SetAudioOnly(it)) },
+                            onSkipSilenceChanged = { onEvent(PlayerEvent.SetSkipSilence(it)) },
+                            onSpeedSelected = { onEvent(PlayerEvent.SetSpeed(it)) },
+                            onResetSpeedToDefault = { onEvent(PlayerEvent.ResetSpeed) },
+                            onStartSleepTimer = { onEvent(PlayerEvent.StartSleepTimer(it)) },
+                            onCancelSleepTimer = { onEvent(PlayerEvent.CancelSleepTimer) },
+                            onExtendSleepTimer = { onEvent(PlayerEvent.ExtendSleepTimer(it)) },
+                            onSleepAtEndOfVideo = { onEvent(PlayerEvent.SleepAtEndOfVideo) },
+                            onSetAbPointA = { onEvent(PlayerEvent.SetLoopStart) },
+                            onSetAbPointB = { onEvent(PlayerEvent.SetLoopEnd) },
+                            onClearAbRepeat = { onEvent(PlayerEvent.ClearLoop) },
+                            onStepFrame = { onEvent(PlayerEvent.StepFrame(it)) },
                             onCaptureFrame = onCaptureFrame,
-                            onAddBookmark = onAddBookmark,
+                            onAddBookmark = { onEvent(PlayerEvent.AddBookmark) },
                             onSeekTo = { position ->
-                                onScrubStart(position)
-                                onScrubEnd()
+                                onEvent(PlayerEvent.ScrubStart(position))
+                                onEvent(PlayerEvent.ScrubEnd)
                             },
-                            onDeleteBookmark = onDeleteBookmark,
-                            onUpdateBookmarkNote = onUpdateBookmarkNote,
-                            onToggleStatsOverlay = onToggleStatsOverlay,
-                            onResetVideoPreferences = onResetVideoPreferences,
+                            onDeleteBookmark = { onEvent(PlayerEvent.DeleteBookmark(it)) },
+                            onUpdateBookmarkNote = { id, note -> onEvent(PlayerEvent.UpdateBookmarkNote(id, note)) },
+                            onToggleStatsOverlay = { onEvent(PlayerEvent.ToggleStats) },
+                            onResetVideoPreferences = { onEvent(PlayerEvent.ResetVideoChoices) },
                             positionProvider = positionProvider
                         )
                     }
@@ -588,16 +515,16 @@ internal fun PlayerModalSheetsHost(
                             uiState = uiState,
                             brightness = brightnessLevel,
                             onBrightnessChanged = onBrightnessLevelChange,
-                            onResizeModeSelected = onResizeModeSelected,
-                            onResetResizeModeToDefault = onResetResizeModeToDefault,
-                            onRotationChanged = onRotationChanged,
-                            onMirrorToggle = onMirrorToggle,
-                            onNightModeToggle = onNightModeToggle,
-                            onNightModeWarmthChanged = onNightModeWarmthChanged,
-                            onContrastChanged = onContrastChanged,
-                            onSaturationChanged = onSaturationChanged,
-                            onResetPictureAdjustment = onResetPictureAdjustment,
-                            onDecoderStrategyChanged = onDecoderStrategyChanged
+                            onResizeModeSelected = { onEvent(PlayerEvent.SetResizeMode(it)) },
+                            onResetResizeModeToDefault = { onEvent(PlayerEvent.ResetResizeMode) },
+                            onRotationChanged = { onEvent(PlayerEvent.SetRotation(it)) },
+                            onMirrorToggle = { onEvent(PlayerEvent.SetMirrored(it)) },
+                            onNightModeToggle = { onEvent(PlayerEvent.SetNightMode(it)) },
+                            onNightModeWarmthChanged = { onEvent(PlayerEvent.SetNightWarmth(it)) },
+                            onContrastChanged = { onEvent(PlayerEvent.SetContrast(it)) },
+                            onSaturationChanged = { onEvent(PlayerEvent.SetSaturation(it)) },
+                            onResetPictureAdjustment = { onEvent(PlayerEvent.ResetPicture) },
+                            onDecoderStrategyChanged = { onEvent(PlayerEvent.SetDecoder(it)) }
                         )
                     }
                     else -> {
@@ -605,8 +532,8 @@ internal fun PlayerModalSheetsHost(
                             chapters = uiState.chapters,
                             currentPositionProvider = { positionProvider().currentPositionMs },
                             onSeekTo = { position ->
-                                onScrubStart(position)
-                                onScrubEnd()
+                                onEvent(PlayerEvent.ScrubStart(position))
+                                onEvent(PlayerEvent.ScrubEnd)
                             }
                         )
                     }
@@ -622,15 +549,15 @@ internal fun PlayerModalSheetsHost(
             failureReason = uiState.failureReason,
             activeDecoderPath = statsProvider().decoderPath,
             currentStrategy = uiState.decoderStrategy,
-            onStrategySelected = onDecoderStrategyChanged,
-            onDismissRequest = onDismissWhyCompatibilitySheet
+            onStrategySelected = { onEvent(PlayerEvent.SetDecoder(it)) },
+            onDismissRequest = { onEvent(PlayerEvent.ShowSheet(null)) }
         )
     }
 
     // 12. Chapters Sheet (FEAT-10, FR-CTRL-011)
     if (uiState.isChaptersSheetVisible) {
         ModalBottomSheet(
-            onDismissRequest = { onChaptersSheetVisible(false) },
+            onDismissRequest = { onEvent(PlayerEvent.ShowSheet(null)) },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             containerColor = ApturaColors.SurfaceElevated1,
             contentColor = ApturaColors.TextHighEmphasis,
@@ -640,11 +567,11 @@ internal fun PlayerModalSheetsHost(
                 chapters = uiState.chapters,
                 currentPositionProvider = { positionProvider().currentPositionMs },
                 onChapterSelected = { chapter ->
-                    onScrubStart(chapter.startTimeMs)
-                    onScrubEnd()
-                    onChaptersSheetVisible(false)
+                    onEvent(PlayerEvent.ScrubStart(chapter.startTimeMs))
+                    onEvent(PlayerEvent.ScrubEnd)
+                    onEvent(PlayerEvent.ShowSheet(null))
                 },
-                onDismiss = { onChaptersSheetVisible(false) }
+                onDismiss = { onEvent(PlayerEvent.ShowSheet(null)) }
             )
         }
     }

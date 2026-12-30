@@ -28,12 +28,15 @@ Aptura is a single-activity Android app. The UI is Jetpack Compose; playback is 
 └──────────────────────────────────────────────────────────────┘
 ```
 
-`domain/ArchitectureDecouplingTest` fails the build if a domain file imports Android.
+`domain/ArchitectureDecouplingTest` fails the build if a domain file imports Android, if a file in `ui/` names the data
+layer, or if a file in `ui/` grows past 800 lines. `AppContainer` is the one place that builds the repositories and hands
+them to the screens; there is no dependency-injection library.
 
 ## 2. Packages
 
 | Package | Responsibility |
 |---|---|
+| `AppContainer.kt` | Builds settings, repositories, transfers and backups once, and hands them out. |
 | `ui/library` | Grid/list library, search, sorting, selection, details sheet, delete and transfer flows. |
 | `ui/player` | Player surface, HUD, gestures, sheets, queue, Up Next, PiP, stats. |
 | `ui/settings` | Appearance, playback defaults, library maintenance, diagnostics, about. |
@@ -85,6 +88,12 @@ A transient empty MediaStore result never wipes the library. A permission denial
 `ApturaPlaybackService` is a Media3 `MediaSessionService` with `mediaPlayback` foreground type. `PlayerManager` holds the active controller. `Media3PlaybackController` implements the domain `PlaybackController` and maps Media3 state into `DomainPlaybackState`.
 
 - The player UI observes domain state, not `ExoPlayer` directly.
+- `PlayerScreen` takes a `PlayerUiState` and one callback, `onEvent(PlayerEvent)`. `PlayerEventHandler.kt` says what each
+  event does; the few marked `ForApp` (leave, PiP, open another app) are handled in `Navigation.kt`.
+- `PlayerViewModel` keeps the state and hands work to its parts, one file each: `PlayerSession`, `ControlsVisibility`,
+  `PlayerSeeking`, `VideoChoices`, `PictureChoices`, `SubtitleChoices`, `VideoMarks`, `PlayerSleepTimer`, `PlayerQueue`.
+- `PlaybackProgressRecorder` is the only writer of watch progress, so closing the screen and playing in the background
+  cannot overwrite each other. A video that is no longer in the library is not written back.
 - Position checkpoints are written on events and on a ticker; the journal restores position after process death.
 - Audio sync and subtitle delay are applied through processors/renderers, not by changing the file.
 - Audio effects go through `AudioEffectsBackend`, so JVM tests use `FakeBackend`.
@@ -112,7 +121,7 @@ These are enforced, not aspirational:
 | No network stack in shipped code | `verifyReleaseApk` reads the R8 mapping and dex |
 | No `MANAGE_EXTERNAL_STORAGE` | Manifest invariant test |
 | No bundled software video decoder | Dependency/no-decoder checks and ADR-010 |
-| Domain has no Android imports | `ArchitectureDecouplingTest` |
+| Domain has no Android imports; `ui/` does not use `data/`; no `ui/` file over 800 lines | `ArchitectureDecouplingTest` |
 | Schema changes are migrations | Committed Room schemas + migration tests |
 
 ## 9. Threading

@@ -63,11 +63,7 @@ class StatsOverlayLayoutTest {
                             )
                         ),
                         player = null,
-                        onBackClick = {}, onPlayPauseClick = {}, onSeekRelative = {}, onScrubStart = {}, onScrubMove = {},
-                        onScrubEnd = {}, onControlsVisibilityToggle = {}, onLockToggle = {}, onSpeedSelected = {},
-                        onResizeModeToggle = {}, onSpeedSheetVisible = {}, onAudioSheetVisible = {},
-                        onSubtitleSheetVisible = {}, onAudioTrackSelected = {}, onSubtitleTrackSelected = {},
-                        onVolumePercentChanged = {}, onBrightnessPercentChanged = {}, onRetryPlayback = {}
+                        onEvent = {}
                     )
                 }
             }

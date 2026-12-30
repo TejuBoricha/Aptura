@@ -58,24 +58,13 @@ class PlayerScreenUiTest {
                         isControlsVisible = true
                     ),
                     player = null,
-                    onBackClick = {},
-                    onPlayPauseClick = { playPauseClicked = true },
-                    onSeekRelative = { seekDelta = it },
-                    onScrubStart = {},
-                    onScrubMove = {},
-                    onScrubEnd = {},
-                    onControlsVisibilityToggle = {},
-                    onLockToggle = {},
-                    onSpeedSelected = {},
-                    onResizeModeToggle = {},
-                    onSpeedSheetVisible = {},
-                    onAudioSheetVisible = {},
-                    onSubtitleSheetVisible = {},
-                    onAudioTrackSelected = {},
-                    onSubtitleTrackSelected = {},
-                    onVolumePercentChanged = {},
-                    onBrightnessPercentChanged = {},
-                    onRetryPlayback = {}
+                    onEvent = { event ->
+                        when (event) {
+                            PlayerEvent.PlayPause -> playPauseClicked = true
+                            is PlayerEvent.SeekBy -> seekDelta = event.deltaMs
+                            else -> Unit
+                        }
+                    }
                 )
             }
         }
@@ -118,24 +107,12 @@ class PlayerScreenUiTest {
                         isControlsVisible = false
                     ),
                     player = null,
-                    onBackClick = {},
-                    onPlayPauseClick = {},
-                    onSeekRelative = {},
-                    onScrubStart = {},
-                    onScrubMove = {},
-                    onScrubEnd = {},
-                    onControlsVisibilityToggle = { toggles++ },
-                    onLockToggle = {},
-                    onSpeedSelected = {},
-                    onResizeModeToggle = {},
-                    onSpeedSheetVisible = {},
-                    onAudioSheetVisible = {},
-                    onSubtitleSheetVisible = {},
-                    onAudioTrackSelected = {},
-                    onSubtitleTrackSelected = {},
-                    onVolumePercentChanged = {},
-                    onBrightnessPercentChanged = {},
-                    onRetryPlayback = {}
+                    onEvent = { event ->
+                        when (event) {
+                            PlayerEvent.ToggleControls -> toggles++
+                            else -> Unit
+                        }
+                    }
                 )
             }
         }
@@ -168,24 +145,12 @@ class PlayerScreenUiTest {
                         isControlsVisible = true
                     ),
                     player = null,
-                    onBackClick = {},
-                    onPlayPauseClick = { playClicked = true },
-                    onSeekRelative = {},
-                    onScrubStart = {},
-                    onScrubMove = {},
-                    onScrubEnd = {},
-                    onControlsVisibilityToggle = {},
-                    onLockToggle = {},
-                    onSpeedSelected = {},
-                    onResizeModeToggle = {},
-                    onSpeedSheetVisible = {},
-                    onAudioSheetVisible = {},
-                    onSubtitleSheetVisible = {},
-                    onAudioTrackSelected = {},
-                    onSubtitleTrackSelected = {},
-                    onVolumePercentChanged = {},
-                    onBrightnessPercentChanged = {},
-                    onRetryPlayback = {}
+                    onEvent = { event ->
+                        when (event) {
+                            PlayerEvent.PlayPause -> playClicked = true
+                            else -> Unit
+                        }
+                    }
                 )
             }
         }
@@ -212,24 +177,12 @@ class PlayerScreenUiTest {
                         isControlsVisible = false
                     ),
                     player = null,
-                    onBackClick = {},
-                    onPlayPauseClick = {},
-                    onSeekRelative = {},
-                    onScrubStart = {},
-                    onScrubMove = {},
-                    onScrubEnd = {},
-                    onControlsVisibilityToggle = {},
-                    onLockToggle = { unlockClicked = true },
-                    onSpeedSelected = {},
-                    onResizeModeToggle = {},
-                    onSpeedSheetVisible = {},
-                    onAudioSheetVisible = {},
-                    onSubtitleSheetVisible = {},
-                    onAudioTrackSelected = {},
-                    onSubtitleTrackSelected = {},
-                    onVolumePercentChanged = {},
-                    onBrightnessPercentChanged = {},
-                    onRetryPlayback = {}
+                    onEvent = { event ->
+                        when (event) {
+                            PlayerEvent.ToggleLock -> unlockClicked = true
+                            else -> Unit
+                        }
+                    }
                 )
             }
         }
@@ -259,24 +212,12 @@ class PlayerScreenUiTest {
                         isControlsVisible = true
                     ),
                     player = null,
-                    onBackClick = {},
-                    onPlayPauseClick = {},
-                    onSeekRelative = {},
-                    onScrubStart = {},
-                    onScrubMove = {},
-                    onScrubEnd = {},
-                    onControlsVisibilityToggle = {},
-                    onLockToggle = {},
-                    onSpeedSelected = {},
-                    onResizeModeToggle = {},
-                    onSpeedSheetVisible = { speedSheetTriggered = it },
-                    onAudioSheetVisible = {},
-                    onSubtitleSheetVisible = {},
-                    onAudioTrackSelected = {},
-                    onSubtitleTrackSelected = {},
-                    onVolumePercentChanged = {},
-                    onBrightnessPercentChanged = {},
-                    onRetryPlayback = {}
+                    onEvent = { event ->
+                        when (event) {
+                            PlayerEvent.ShowSheet(PlayerSheet.Speed) -> speedSheetTriggered = true
+                            else -> Unit
+                        }
+                    }
                 )
             }
         }
@@ -300,24 +241,12 @@ class PlayerScreenUiTest {
                         isControlsVisible = true
                     ),
                     player = null,
-                    onBackClick = {},
-                    onPlayPauseClick = {},
-                    onSeekRelative = {},
-                    onScrubStart = {},
-                    onScrubMove = {},
-                    onScrubEnd = {},
-                    onControlsVisibilityToggle = {},
-                    onLockToggle = {},
-                    onSpeedSelected = {},
-                    onResizeModeToggle = {},
-                    onSpeedSheetVisible = {},
-                    onAudioSheetVisible = {},
-                    onSubtitleSheetVisible = {},
-                    onAudioTrackSelected = {},
-                    onSubtitleTrackSelected = {},
-                    onVolumePercentChanged = {},
-                    onBrightnessPercentChanged = {},
-                    onRetryPlayback = { retryTriggered = true }
+                    onEvent = { event ->
+                        when (event) {
+                            PlayerEvent.Retry -> retryTriggered = true
+                            else -> Unit
+                        }
+                    }
                 )
             }
         }
@@ -346,24 +275,7 @@ class PlayerScreenUiTest {
                     ),
                     player = null,
                     orientationSupported = true,
-                    onBackClick = {},
-                    onPlayPauseClick = {},
-                    onSeekRelative = {},
-                    onScrubStart = {},
-                    onScrubMove = {},
-                    onScrubEnd = {},
-                    onControlsVisibilityToggle = {},
-                    onLockToggle = {},
-                    onSpeedSelected = {},
-                    onResizeModeToggle = {},
-                    onSpeedSheetVisible = {},
-                    onAudioSheetVisible = {},
-                    onSubtitleSheetVisible = {},
-                    onAudioTrackSelected = {},
-                    onSubtitleTrackSelected = {},
-                    onVolumePercentChanged = {},
-                    onBrightnessPercentChanged = {},
-                    onRetryPlayback = {}
+                    onEvent = {}
                 )
             }
         }
@@ -401,24 +313,13 @@ class PlayerScreenUiTest {
                         doubleTapToSeekEnabled = false
                     ),
                     player = null,
-                    onBackClick = {},
-                    onPlayPauseClick = {},
-                    onSeekRelative = { seekRelativeInvoked = true },
-                    onScrubStart = {},
-                    onScrubMove = {},
-                    onScrubEnd = {},
-                    onControlsVisibilityToggle = { controlsVisibilityToggled = true },
-                    onLockToggle = {},
-                    onSpeedSelected = {},
-                    onResizeModeToggle = {},
-                    onSpeedSheetVisible = {},
-                    onAudioSheetVisible = {},
-                    onSubtitleSheetVisible = {},
-                    onAudioTrackSelected = {},
-                    onSubtitleTrackSelected = {},
-                    onVolumePercentChanged = {},
-                    onBrightnessPercentChanged = {},
-                    onRetryPlayback = {}
+                    onEvent = { event ->
+                        when (event) {
+                            is PlayerEvent.SeekBy -> seekRelativeInvoked = true
+                            PlayerEvent.ToggleControls -> controlsVisibilityToggled = true
+                            else -> Unit
+                        }
+                    }
                 )
             }
         }
@@ -449,24 +350,7 @@ class PlayerScreenUiTest {
                         brightnessPercent = 50
                     ),
                     player = null,
-                    onBackClick = {},
-                    onPlayPauseClick = {},
-                    onSeekRelative = {},
-                    onScrubStart = {},
-                    onScrubMove = {},
-                    onScrubEnd = {},
-                    onControlsVisibilityToggle = {},
-                    onLockToggle = {},
-                    onSpeedSelected = {},
-                    onResizeModeToggle = {},
-                    onSpeedSheetVisible = {},
-                    onAudioSheetVisible = {},
-                    onSubtitleSheetVisible = {},
-                    onAudioTrackSelected = {},
-                    onSubtitleTrackSelected = {},
-                    onVolumePercentChanged = {},
-                    onBrightnessPercentChanged = {},
-                    onRetryPlayback = {}
+                    onEvent = {}
                 )
             }
         }
@@ -500,27 +384,14 @@ class PlayerScreenUiTest {
                         chapters = testChapters
                     ),
                     player = null,
-                    onBackClick = {},
-                    onPlayPauseClick = {},
-                    onSeekRelative = {},
-                    onScrubStart = {},
-                    onScrubMove = {},
-                    onScrubEnd = {},
-                    onControlsVisibilityToggle = {},
-                    onLockToggle = {},
-                    onSpeedSelected = {},
-                    onResizeModeToggle = {},
-                    onSpeedSheetVisible = {},
-                    onAudioSheetVisible = {},
-                    onSubtitleSheetVisible = {},
-                    onAudioTrackSelected = {},
-                    onSubtitleTrackSelected = {},
-                    onVolumePercentChanged = {},
-                    onBrightnessPercentChanged = {},
-                    onRetryPlayback = {},
-                    onSeekToPreviousChapter = { prevChapterClicked = true },
-                    onSeekToNextChapter = { nextChapterClicked = true },
-                    onChaptersSheetVisible = { chaptersSheetVisibleRequested = it }
+                    onEvent = { event ->
+                        when (event) {
+                            PlayerEvent.PreviousChapter -> prevChapterClicked = true
+                            PlayerEvent.NextChapter -> nextChapterClicked = true
+                            PlayerEvent.ShowSheet(PlayerSheet.Chapters) -> chaptersSheetVisibleRequested = true
+                            else -> Unit
+                        }
+                    }
                 )
             }
         }
@@ -560,24 +431,7 @@ class PlayerScreenUiTest {
                         chapters = emptyList()
                     ),
                     player = null,
-                    onBackClick = {},
-                    onPlayPauseClick = {},
-                    onSeekRelative = {},
-                    onScrubStart = {},
-                    onScrubMove = {},
-                    onScrubEnd = {},
-                    onControlsVisibilityToggle = {},
-                    onLockToggle = {},
-                    onSpeedSelected = {},
-                    onResizeModeToggle = {},
-                    onSpeedSheetVisible = {},
-                    onAudioSheetVisible = {},
-                    onSubtitleSheetVisible = {},
-                    onAudioTrackSelected = {},
-                    onSubtitleTrackSelected = {},
-                    onVolumePercentChanged = {},
-                    onBrightnessPercentChanged = {},
-                    onRetryPlayback = {}
+                    onEvent = {}
                 )
             }
         }
@@ -600,24 +454,7 @@ class PlayerScreenUiTest {
                         activeSheet = PlayerSheet.Advanced
                     ),
                     player = null,
-                    onBackClick = {},
-                    onPlayPauseClick = {},
-                    onSeekRelative = {},
-                    onScrubStart = {},
-                    onScrubMove = {},
-                    onScrubEnd = {},
-                    onControlsVisibilityToggle = {},
-                    onLockToggle = {},
-                    onSpeedSelected = {},
-                    onResizeModeToggle = {},
-                    onSpeedSheetVisible = {},
-                    onAudioSheetVisible = {},
-                    onSubtitleSheetVisible = {},
-                    onAudioTrackSelected = {},
-                    onSubtitleTrackSelected = {},
-                    onVolumePercentChanged = {},
-                    onBrightnessPercentChanged = {},
-                    onRetryPlayback = {}
+                    onEvent = {}
                 )
             }
         }
