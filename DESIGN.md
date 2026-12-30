@@ -222,6 +222,15 @@ On a fresh install the library is empty until the first scan ends (the scan save
 - **Each licence text is a row that opens in place** (Notices, Aptura, FFmpeg, FFmpeg licensing overview, AndroidX Media, Protocol Buffers). The state is spoken ("Expanded" / "Collapsed"). A text is read from the app's assets when first opened, off the main thread, and split into paragraphs so a long licence is laid out piece by piece. Hard-wrapped lines are re-joined where they only wrap a sentence; a test proves that only whitespace changes.
 - **The texts are packaged, not typed.** `collectLicenseAssets` gathers `NOTICE`, `LICENSE`, the licence texts inside the pinned FFmpeg bundle and `licenses/`. `LicenseDocumentsTest` fails when a listed text is missing, when a packaged text is not listed, or when the FFmpeg link points at a different release than the one the build links.
 
+### 4.2e The Library's Dock
+
+What goes on while the library is used sits at the bottom, under the list (`LibraryDock`, the library's `Scaffold` bottom bar, so nothing is ever covered by it). It shows up to two rows, a hairline between them:
+
+- **A copy or move**: what it does ("Copying 3 videos"), the file being written, the percentage and a 3 dp progress line. A tap opens the details, with **Hide** and **Cancel copy**. The library, and playback, stay usable meanwhile. There is still no notification (DEC-016).
+- **The video the player holds**: title, "Paused" or "Playing, sound only", the progress line, Play or Pause, and Close. A tap goes back to the player, playing. A video needs its picture, so its Play does the same; sound on its own is paused and resumed in place. Close keeps the position. Hiding or deleting that video closes it too.
+
+Leaving the player pauses a video, as before. Sound the person asked for on its own (**audio only**) goes on, because the bar is there to stop it; when the player was opened from another app, leaving still pauses everything.
+
 ### 4.3 Screen Transitions
 
 - **One palette per screen.** The palette is a `CompositionLocal`, never a global: the always-dark player wraps itself in `ApturaTheme(DARK)` while a Light-theme library may still be on screen beneath it during a transition, and each draws its own colours. A global palette flipped a frame after the route changed was the cause of the back-navigation flicker. One composable (`ApturaWindowChrome`) owns the status-bar icons and window background.

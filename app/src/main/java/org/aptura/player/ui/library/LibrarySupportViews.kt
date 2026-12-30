@@ -61,7 +61,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.DialogProperties
 import androidx.core.net.toUri
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
@@ -77,26 +76,25 @@ import org.aptura.player.ui.components.SkeletonBlock
 
 /**
  * A transfer is a job, not a spinner: it names the file being written, shows real byte progress and can be
- * stopped without deleting the originals. The dialog cannot be dismissed by tapping outside; Cancel is the
- * deliberate way out.
+ * stopped without deleting the originals. It opens from the dock and closes without touching the job; Cancel is the
+ * deliberate way to stop it.
  */
 @Composable
 internal fun TransferProgressDialog(
     progress: MediaTransferProgress,
     isMove: Boolean,
     isCancelling: Boolean,
-    onCancel: () -> Unit
+    onCancel: () -> Unit,
+    onHide: () -> Unit
 ) {
-    val verb = if (isMove) "Moving" else "Copying"
-    val noun = if (progress.totalFiles == 1) "video" else "videos"
     val percent = (progress.fraction * 100f).roundToInt()
     ApturaDialog(
-        onDismissRequest = { if (!isCancelling) onCancel() },
-        properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
-        title = "$verb ${progress.totalFiles} $noun",
-        confirmLabel = null,
-        onConfirm = {},
-        dismissLabel = if (isCancelling) "Cancelling…" else "Cancel",
+        onDismissRequest = onHide,
+        title = transferTitle(progress, isMove),
+        message = "You can keep using the library meanwhile.",
+        confirmLabel = "Hide",
+        onConfirm = onHide,
+        dismissLabel = if (isCancelling) "Cancelling…" else if (isMove) "Cancel move" else "Cancel copy",
         onDismiss = { if (!isCancelling) onCancel() }
     ) {
         Text(

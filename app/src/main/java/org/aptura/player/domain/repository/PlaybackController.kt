@@ -72,6 +72,9 @@ interface PlaybackController {
     suspend fun removeFromQueue(index: Int) {}
     suspend fun moveQueueItem(fromIndex: Int, toIndex: Int) {}
     suspend fun clearQueue() {}
+
+    /** Stops and lets go of every video: nothing is playing any more. */
+    suspend fun closeQueue() {}
     suspend fun restoreClearedQueue(
         beforeCurrent: List<DomainMediaItem>,
         afterCurrent: List<DomainMediaItem>

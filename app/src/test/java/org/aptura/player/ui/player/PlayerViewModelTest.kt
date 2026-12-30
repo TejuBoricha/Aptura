@@ -339,6 +339,10 @@ class PlayerViewModelTest {
             }
         }
 
+        override suspend fun closeQueue() {
+            _playbackQueue.value = DomainPlaybackQueue()
+        }
+
         override suspend fun clearQueue() {
             val queue = _playbackQueue.value
             val current = queue.currentItem
@@ -4305,6 +4309,53 @@ class PlayerViewModelTest {
         assertTrue(controller.isStatsObservationEnabled)
         viewModel.onPlayerDismissed()
         assertFalse(controller.isStatsObservationEnabled)
+
+        viewModel.clearForTesting()
+    }
+
+    /** Launch audit ADD-04: leaving the player pauses a picture nobody sees, but not sound that was asked for alone. */
+    @Test
+    fun leavingThePlayer_pausesAVideo_butKeepsSoundOnlyPlayingInsideTheApp() = runTest(testDispatcher) {
+        val controller = FakePlaybackController()
+        val viewModel = PlayerViewModel(controller, FakeMediaRepository(), testDispatcher)
+        val item = DomainMediaItem("content://media/1", "Harbour Lights", 60_000L, 1_000L, "video/mp4")
+
+        viewModel.playQueue(listOf(item), audioOnly = true)
+        runCurrent()
+        assertTrue(viewModel.uiState.value.isPlaying)
+        viewModel.onPlayerDismissed(staysInApp = true)
+        runCurrent()
+        assertTrue("sound only goes on in the library", controller.isPlaying)
+
+        viewModel.onPlayerDismissed(staysInApp = false)
+        runCurrent()
+        assertFalse("nothing is left on screen to stop it", controller.isPlaying)
+
+        viewModel.playQueue(listOf(item))
+        runCurrent()
+        viewModel.onPlayerDismissed(staysInApp = true)
+        runCurrent()
+        assertFalse("a video is paused", controller.isPlaying)
+
+        viewModel.clearForTesting()
+    }
+
+    @Test
+    fun closingTheVideoInTheLibrary_emptiesTheQueue_onlyForThatVideo() = runTest(testDispatcher) {
+        val controller = FakePlaybackController()
+        val viewModel = PlayerViewModel(controller, FakeMediaRepository(), testDispatcher)
+        val item = DomainMediaItem("content://media/1", "Harbour Lights", 60_000L, 1_000L, "video/mp4")
+        viewModel.playQueue(listOf(item))
+        runCurrent()
+
+        viewModel.closePlaybackOf("content://media/2")
+        runCurrent()
+        assertEquals(listOf(item), viewModel.uiState.value.queueItems)
+
+        viewModel.closePlaybackOf(item.uri)
+        runCurrent()
+        assertTrue(viewModel.uiState.value.queueItems.isEmpty())
+        assertFalse(controller.isPlaying)
 
         viewModel.clearForTesting()
     }

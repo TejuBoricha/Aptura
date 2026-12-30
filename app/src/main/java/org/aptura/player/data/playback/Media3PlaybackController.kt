@@ -1065,6 +1065,11 @@ class Media3PlaybackController(
         val subsLookup = scope.async(ioDispatcher) { resolveSidecars(target) }
         val artLookup = scope.async(ioDispatcher) { resolveArtwork(target) }
         val settingsLookup = scope.async(ioDispatcher) { loadItemSettings(target) }
+        // One entry for every video in the list, which can be the whole library. Built here, because for thousands of
+        // videos it would hold up the screen, and before anything is changed, so a second request cannot find this one
+        // half done (launch audit IMP-09).
+        val privateWhenBuilt = isPrivateMode()
+        val entriesLookup = scope.async(ioDispatcher) { items.map { buildMediaItem(it, emptyList(), null) } }
         withTimeoutOrNull(START_LOOKUP_BUDGET_MS) {
             settingsLookup.join()
             subsLookup.join()
@@ -1074,6 +1079,8 @@ class Media3PlaybackController(
         val artwork = if (artLookup.isCompleted && !artLookup.isCancelled) artLookup.await() else null
         val settingsReady = settingsLookup.isCompleted && !settingsLookup.isCancelled
         val settings = if (settingsReady) settingsLookup.await() else null
+        val mediaItems = entriesLookup.await().toMutableList()
+        mediaItems[clampedIndex] = buildMediaItem(target, subtitles, artwork)
         val lookupOverran = !subsLookup.isCompleted || !artLookup.isCompleted || !settingsLookup.isCompleted
         val prepMs = (System.nanoTime() - requestedAt) / 1_000_000L
 
@@ -1099,11 +1106,9 @@ class Media3PlaybackController(
         registerExternalLabels(subtitles)
         enableSubtitlesFor(subtitles)
 
-        val mediaItems = items.mapIndexed { index, item ->
-            if (index == clampedIndex) buildMediaItem(item, subtitles, artwork) else buildMediaItem(item, emptyList(), null)
-        }
         // The player starts at the right place, instead of showing the opening and then jumping (launch audit BUG-08).
         player.setMediaItems(mediaItems, clampedIndex, settings?.startPositionMs ?: 0L)
+        if (isPrivateMode() != privateWhenBuilt) refreshPrivacy() // switched while the entries were being built
         applyPlayModeToPlayer()
         if (playMode == PlayMode.SHUFFLE) shuffleRemainingAfterCurrent()
         player.prepare()
@@ -1258,12 +1263,7 @@ class Media3PlaybackController(
         queueItems.removeAt(index)
         player.removeMediaItem(index)
         if (queueItems.isEmpty()) {
-            player.stop()
-            player.clearMediaItems()
-            currentMediaId = null
-            currentQueueIndex = -1
-            _playbackQueue.value = DomainPlaybackQueue()
-            _playbackState.value = DomainPlaybackState.Idle
+            closeQueue()
             return
         }
         followCurrentIndex()
@@ -1278,17 +1278,21 @@ class Media3PlaybackController(
         publishQueue()
     }
 
+    override suspend fun closeQueue() {
+        player.stop()
+        player.clearMediaItems()
+        queueItems.clear()
+        currentMediaId = null
+        currentQueueIndex = -1
+        _playbackQueue.value = DomainPlaybackQueue()
+        _playbackState.value = DomainPlaybackState.Idle
+    }
+
     override suspend fun clearQueue() {
         if (queueItems.isEmpty()) return
         val current = player.currentMediaItemIndex
         if (current !in queueItems.indices) {
-            player.stop()
-            player.clearMediaItems()
-            queueItems.clear()
-            currentMediaId = null
-            currentQueueIndex = -1
-            _playbackQueue.value = DomainPlaybackQueue()
-            _playbackState.value = DomainPlaybackState.Idle
+            closeQueue()
             return
         }
         val keep = queueItems[current]
@@ -1305,14 +1309,19 @@ class Media3PlaybackController(
         afterCurrent: List<DomainMediaItem>
     ) {
         if (queueItems.isEmpty()) return
+        val sidecars = sidecarsByUri.toMap()
+        val (beforeMedia, afterMedia) = scope.async(ioDispatcher) {
+            listOf(beforeCurrent, afterCurrent).map { list ->
+                list.map { buildMediaItem(it, sidecars[it.uri].orEmpty(), null) }
+            }
+        }.await()
+        if (queueItems.isEmpty()) return // emptied while the entries were being built
         if (beforeCurrent.isNotEmpty()) {
             queueItems.addAll(0, beforeCurrent)
-            val beforeMedia = beforeCurrent.map { buildMediaItem(it, sidecarsByUri[it.uri].orEmpty(), null) }
             player.addMediaItems(0, beforeMedia)
         }
         if (afterCurrent.isNotEmpty()) {
             queueItems.addAll(afterCurrent)
-            val afterMedia = afterCurrent.map { buildMediaItem(it, sidecarsByUri[it.uri].orEmpty(), null) }
             player.addMediaItems(afterMedia)
         }
         followCurrentIndex()

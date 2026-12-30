@@ -17,7 +17,7 @@ import kotlinx.coroutines.flow.first
  * Schedules the one media transfer at a time as resumable WorkManager work.
  *
  * A workstation notification is deliberately absent: it would be a non-media notification, which would break the
- * media-session exemption from `POST_NOTIFICATIONS` (FR-PLAT-002). The in-app dialog is the progress and cancel
+ * media-session exemption from `POST_NOTIFICATIONS` (FR-PLAT-002). The library's dock is the progress and cancel
  * surface; WorkManager still keeps the job alive across rotation, navigation and process death.
  */
 object MediaTransferScheduler {

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Box
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.Flow
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -61,13 +62,17 @@ import org.aptura.player.domain.repository.LibraryStatistics
 import org.aptura.player.ui.library.LibrarySortOrder
 import org.aptura.player.ui.library.LibraryViewPrefs
 import org.aptura.player.ui.library.MediaDetailsRoute
+import org.aptura.player.ui.library.MediaFormatters
 import org.aptura.player.ui.library.MediaLibraryScreen
 import org.aptura.player.ui.library.MediaLibraryUiState
 import org.aptura.player.ui.library.MediaLibraryViewModel
+import org.aptura.player.ui.library.NowPlaying
+import org.aptura.player.ui.library.NowPlayingActions
 import org.aptura.player.ui.library.buildPlayQueueRequest
 import org.aptura.player.ui.library.showMainThreadToast
 import org.aptura.player.ui.onboarding.OnboardingScreen
 import org.aptura.player.ui.player.PlayerScreen
+import org.aptura.player.ui.player.PlayerUiState
 import org.aptura.player.ui.player.PlayerViewModel
 import org.aptura.player.ui.settings.LicensesScreen
 import org.aptura.player.ui.settings.RestoreBackupDialog
@@ -103,6 +108,14 @@ internal fun navigateSingleTop(backStack: MutableList<NavKey>, key: NavKey) {
         backStack.add(key)
     }
 }
+
+/** What the library's bar shows: the video the player holds, or null once its queue is empty. */
+internal fun nowPlayingIn(state: PlayerUiState): NowPlaying? = NowPlaying(
+    uri = state.videoUri,
+    title = state.videoTitle,
+    isPlaying = state.isPlaying,
+    isAudioOnly = state.isAudioOnly
+).takeIf { state.queueItems.isNotEmpty() && state.videoUri.isNotBlank() }
 
 /**
  * Leaves the welcome guide: back to Settings when it was replayed from there, otherwise on to the library.
@@ -444,7 +457,7 @@ private fun AppNavHost(
     val activity = context as? Activity
     val dismissPlayerAndResetOrientation: () -> Unit = {
         activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-        playerViewModel.onPlayerDismissed()
+        playerViewModel.onPlayerDismissed(staysInApp = !isExternalLaunch)
         if (isExternalLaunch) {
             isExternalLaunch = false
             activity?.finish()
@@ -499,8 +512,30 @@ private fun AppNavHost(
                 LaunchedEffect(Unit) {
                     pendingCrash = withContext(Dispatchers.IO) { ApturaDiagnostics.pendingCrashNotice() }
                 }
+                val playerState by playerViewModel.uiState.collectAsStateWithLifecycle()
+                val playerPosition = playerViewModel.positionState.collectAsStateWithLifecycle()
+                val nowPlaying by remember { derivedStateOf { nowPlayingIn(playerState) } }
+                val openNowPlaying: () -> Unit = {
+                    nowPlaying?.let { playing ->
+                        isExternalLaunch = false
+                        if (!playing.isPlaying) playerViewModel.togglePlayPause()
+                        navigateSingleTop(backStack, PlayerKey(playing.uri))
+                    }
+                }
                 MediaLibraryScreen(
                     uiState = uiState,
+                    nowPlaying = nowPlaying,
+                    nowPlayingProgress = {
+                        MediaFormatters.calculateProgressFraction(playerPosition.value.currentPositionMs, playerState.durationMs)
+                    },
+                    nowPlayingActions = NowPlayingActions(
+                        onOpen = openNowPlaying,
+                        // A video needs its picture, so Play goes back to the player; sound alone is played from here.
+                        onTogglePlay = {
+                            if (nowPlaying?.let { it.isAudioOnly || it.isPlaying } == true) playerViewModel.togglePlayPause() else openNowPlaying()
+                        },
+                        onClose = playerViewModel::closePlayback
+                    ),
                     showCrashNotice = pendingCrash != null,
                     onShareCrashDetails = {
                         pendingCrash?.let { crash ->
@@ -586,10 +621,16 @@ private fun AppNavHost(
                     onOpenAppSettings = {
                         context.safeStartActivity(appDetailsSettingsIntent(context), errorMessage = "Unable to open system settings")
                     },
-                    onRemoveVideo = libraryViewModel::hideVideo,
+                    onRemoveVideo = { uri ->
+                        playerViewModel.closePlaybackOf(uri)
+                        libraryViewModel.hideVideo(uri)
+                    },
                     onUnhideVideo = libraryViewModel::unhideVideo,
                     onToggleFavorite = libraryViewModel::setVideoFavorite,
-                    onVideoDeleted = libraryViewModel::onVideoDeleted,
+                    onVideoDeleted = { uri ->
+                        playerViewModel.closePlaybackOf(uri)
+                        libraryViewModel.onVideoDeleted(uri)
+                    },
                     onVideoMovedAway = libraryViewModel::onVideoMovedAway,
                     onResetProgress = libraryViewModel::resetVideoProgress,
                     onRestoreProgress = libraryViewModel::restoreVideoProgress,
