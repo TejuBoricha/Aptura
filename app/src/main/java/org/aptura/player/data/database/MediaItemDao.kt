@@ -22,6 +22,10 @@ interface MediaItemDao {
     @Query("SELECT * FROM media_items WHERE isHidden = 0 ORDER BY dateAddedSec DESC")
     fun getAllVideosSortedByDate(): Flow<List<MediaItemEntity>>
 
+    /** Started and not finished, last played first; [excludedFolder] holds the videos other apps opened, which the library leaves out. */
+    @Query("SELECT * FROM media_items WHERE isHidden = 0 AND isMissing = 0 AND isCompleted = 0 AND playbackPositionMs > 0 AND folderPath != :excludedFolder ORDER BY lastPlayedTimestamp DESC")
+    fun observeStartedVideos(excludedFolder: String): Flow<List<MediaItemEntity>>
+
     @Query("SELECT * FROM media_items WHERE isHidden = 0 ORDER BY title ASC")
     fun getAllVideosSortedByTitle(): Flow<List<MediaItemEntity>>
 

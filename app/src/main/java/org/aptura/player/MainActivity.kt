@@ -45,6 +45,9 @@ class MainActivity : ComponentActivity() {
     /** The playback notification was tapped and the player has not been shown for it yet. Consumed exactly once. */
     private var pendingShowPlayer by mutableStateOf(false)
 
+    /** The launcher shortcut or the widget asked to go on with the last video. Consumed exactly once. */
+    private var pendingContinueWatching by mutableStateOf(false)
+
     /** Mirrors the "Background Audio Playback" setting so [onStop] can honour it synchronously. */
     internal var backgroundAudioEnabled = false
 
@@ -77,6 +80,7 @@ class MainActivity : ComponentActivity() {
         if (!alreadyConsumed) {
             pendingLaunchUri = launchUriFrom(intent)
             pendingShowPlayer = isShowPlayerRequest(intent)
+            pendingContinueWatching = isContinueWatchingRequest(intent)
         }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -108,6 +112,8 @@ class MainActivity : ComponentActivity() {
                 onLaunchUriConsumed = { pendingLaunchUri = null },
                 showPlayerRequested = pendingShowPlayer,
                 onShowPlayerHandled = { pendingShowPlayer = false },
+                continueWatchingRequested = pendingContinueWatching,
+                onContinueWatchingHandled = { pendingContinueWatching = false },
                 isPipMode = isPipMode.value,
                 pipSupported = supportsPictureInPicture(),
                 orientationSupported = orientationSupported,
@@ -221,11 +227,12 @@ class MainActivity : ComponentActivity() {
         setIntent(intent)
         launchUriFrom(intent)?.let { pendingLaunchUri = it }
         if (isShowPlayerRequest(intent)) pendingShowPlayer = true
+        if (isContinueWatchingRequest(intent)) pendingContinueWatching = true
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putBoolean(STATE_LAUNCH_CONSUMED, pendingLaunchUri == null && !pendingShowPlayer)
+        outState.putBoolean(STATE_LAUNCH_CONSUMED, pendingLaunchUri == null && !pendingShowPlayer && !pendingContinueWatching)
     }
 
     override fun onDestroy() {
@@ -399,6 +406,15 @@ class MainActivity : ComponentActivity() {
 
         /** Whether [intent] is the notification's request to show the player. */
         internal fun isShowPlayerRequest(intent: Intent?): Boolean = intent?.action == ACTION_SHOW_PLAYER
+
+        /** Sent by the launcher shortcut (`res/xml/shortcuts.xml`, which repeats this value) and by the widget. */
+        const val ACTION_CONTINUE_WATCHING = "org.aptura.player.action.CONTINUE_WATCHING"
+
+        fun continueWatchingIntent(context: Context): Intent = Intent(context, MainActivity::class.java)
+            .setAction(ACTION_CONTINUE_WATCHING)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+        internal fun isContinueWatchingRequest(intent: Intent?): Boolean = intent?.action == ACTION_CONTINUE_WATCHING
 
         /**
          * The video an "Open with" request asks for, or null when there is none or it must not be opened (audit SEC-07).

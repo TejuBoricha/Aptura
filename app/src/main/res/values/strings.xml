@@ -1,3 +1,6 @@
 <resources>
     <string name="app_name">Aptura</string>
+    <!-- The launcher and the widget picker read these from outside the app, so they cannot live in the Compose code. -->
+    <string name="continue_watching">Continue watching</string>
+    <string name="widget_continue_watching_description">Goes on with the video you were watching.</string>
 </resources>

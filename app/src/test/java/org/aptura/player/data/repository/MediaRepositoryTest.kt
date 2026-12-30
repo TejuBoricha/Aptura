@@ -43,6 +43,11 @@ class MediaRepositoryTest {
             return items.map { list -> list.sortedByDescending { it.dateAddedSec } }
         }
 
+        override fun observeStartedVideos(excludedFolder: String): Flow<List<MediaItemEntity>> = items.map { list ->
+            list.filter { !it.isHidden && !it.isMissing && !it.isCompleted && it.playbackPositionMs > 0L && it.folderPath != excludedFolder }
+                .sortedByDescending { it.lastPlayedTimestamp }
+        }
+
         override fun getAllVideosSortedByTitle(): Flow<List<MediaItemEntity>> {
             return items.map { list -> list.sortedBy { it.title } }
         }

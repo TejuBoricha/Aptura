@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The widget is drawn by the launcher, which cannot read the Compose palette. These match ApturaPalettes.light(). -->
+<resources>
+    <color name="widget_background">#FFFFFF</color>
+    <color name="widget_text">#111418</color>
+    <color name="widget_text_secondary">#4B5563</color>
+    <color name="widget_track">#787F8D</color>
+    <color name="widget_accent">#00707F</color>
+    <color name="widget_on_accent">#FFFFFF</color>
+</resources>

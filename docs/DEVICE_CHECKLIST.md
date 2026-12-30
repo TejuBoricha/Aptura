@@ -197,6 +197,12 @@ Use one video with several audio tracks, one sidecar `.srt`, and Bluetooth headp
       file left behind. *(PASS on Galaxy S24, 2.5 GB SAF move killed at 42%; the partial file is deleted and the file is
       copied again from zero, which can take long on slow storage.)*
 
+- [ ] **Network drive through the file picker (`ADD-07`):** install a share app that adds an SMB drive to Android's file
+      picker, open a video from it with "Open a file", seek, pause for a minute and go on. Write down the app and version.
+- [ ] **Continue watching from the home screen (`ADD-09`):** long-press the icon and tap Continue watching; add the widget
+      and tap it. Do both with the app closed, with another video open and with the app never set up. With Screen security
+      on, and after hiding the video, the widget must not show its title. Check it in day and night mode.
+
 ## The bundled audio decoder and the licence notice (`LEG-02`, `DEC-025`)
 
 - [ ] **ALAC, AC-3 and G.711 play through the bundled FFmpeg:** put an ALAC `.m4a`, an AC-3 file (a video with an AC-3 audio

@@ -35,5 +35,8 @@ Fall asleep to your favorite shows without waking up to a dead battery:
 • Direct folder-level paste and folder destination selection.
 • Fast search, filtering, and customizable Grid / List layouts.
 
+ℹ️ WHAT APTURA LEAVES OUT
+It plays files on your device. There is no built-in network streaming, casting or Android TV version.
+
 Aptura is free and open-source under the Apache-2.0 license.
 Source code: https://github.com/TejuBoricha/Aptura

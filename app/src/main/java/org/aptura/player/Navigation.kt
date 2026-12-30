@@ -196,6 +196,9 @@ fun MainNavigation(
     // The playback notification was tapped: show the player for the video that is loaded (audit FUNC-05).
     showPlayerRequested: Boolean = false,
     onShowPlayerHandled: () -> Unit = {},
+    // The launcher shortcut or the widget was tapped: go on with the last video (launch audit ADD-09).
+    continueWatchingRequested: Boolean = false,
+    onContinueWatchingHandled: () -> Unit = {},
     isPipMode: Boolean = false,
     // Devices without the PiP feature (some TVs and low-end tablets) must not show a control that can never work.
     pipSupported: Boolean = true,
@@ -240,6 +243,8 @@ fun MainNavigation(
                     onLaunchUriConsumed = onLaunchUriConsumed,
                     showPlayerRequested = showPlayerRequested,
                     onShowPlayerHandled = onShowPlayerHandled,
+                    continueWatchingRequested = continueWatchingRequested,
+                    onContinueWatchingHandled = onContinueWatchingHandled,
                     isPipMode = isPipMode,
                     pipSupported = pipSupported,
                     orientationSupported = orientationSupported,
@@ -261,6 +266,8 @@ private fun AppNavHost(
     onLaunchUriConsumed: () -> Unit,
     showPlayerRequested: Boolean,
     onShowPlayerHandled: () -> Unit,
+    continueWatchingRequested: Boolean,
+    onContinueWatchingHandled: () -> Unit,
     isPipMode: Boolean,
     pipSupported: Boolean,
     orientationSupported: Boolean,
@@ -454,6 +461,30 @@ private fun AppNavHost(
             if (key != null) navigateSingleTop(backStack, key)
             onShowPlayerHandled()
         }
+    }
+
+    // The launcher shortcut and the widget. Before the welcome guide is finished there is nothing to go on with, and the
+    // guide must not be covered. With nothing started, the app simply opens.
+    LaunchedEffect(continueWatchingRequested) {
+        if (!continueWatchingRequested) return@LaunchedEffect
+        val library = if (settings.onboardingCompleted) mediaRepository.getAllVideos().first() else emptyList()
+        when (val next = continueWatchingStep(library, playbackController.playbackQueue.value.currentItem?.uri)) {
+            null -> Unit
+            is ContinueWatchingStep.ShowLoaded -> {
+                isExternalLaunch = false
+                if (!playbackController.player.isPlaying) playerViewModel.togglePlayPause()
+                playerKeyToShow(requested = true, currentVideoUri = next.uri, topOfStack = backStack.lastOrNull())
+                    ?.let { navigateSingleTop(backStack, it) }
+            }
+            is ContinueWatchingStep.Resume -> {
+                isExternalLaunch = false
+                val request = buildPlayQueueRequest(next.video, library)
+                playerViewModel.resumeQueue(request.items, request.startIndex)
+                if (backStack.lastOrNull() is PlayerKey) popBackStack(backStack)
+                navigateSingleTop(backStack, PlayerKey(next.video.uri))
+            }
+        }
+        onContinueWatchingHandled()
     }
 
     LaunchedEffect(backStack.lastOrNull()) {

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What a long press on the icon offers (launch audit ADD-09). It names no video, so it gives nothing away. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_continue_watching"
+        android:shortcutId="continue_watching"
+        android:shortcutLongLabel="@string/continue_watching"
+        android:shortcutShortLabel="@string/continue_watching">
+        <intent
+            android:action="org.aptura.player.action.CONTINUE_WATCHING"
+            android:targetClass="org.aptura.player.MainActivity"
+            android:targetPackage="org.aptura.player" />
+    </shortcut>
+</shortcuts>

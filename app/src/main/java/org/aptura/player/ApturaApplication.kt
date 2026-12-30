@@ -9,6 +9,7 @@ import androidx.core.content.ContextCompat
 import androidx.work.Configuration
 import org.aptura.player.data.scanner.MediaScanScheduler
 import org.aptura.player.data.transfer.MediaTransferScheduler
+import org.aptura.player.widget.ContinueWatchingWidgets
 
 /**
  * Aptura Application class.
@@ -41,6 +42,7 @@ open class ApturaApplication : Application(), Configuration.Provider {
         // A transfer that WorkManager preempted while no library screen existed resumes from its journal.
         runCatching { MediaTransferScheduler.resumePending(this) }
         observeMediaStoreChanges()
+        ContinueWatchingWidgets.onProcessStart(this)
     }
 
     /** Re-scans (debounced) whenever Android's video index changes, e.g. a download or recording finishes. */
