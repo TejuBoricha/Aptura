@@ -169,7 +169,7 @@ class PlayerGalleryTest : GalleryBase() {
 
     private val base = PlayerUiState(
         videoUri = "content://media/external/video/media/1",
-        videoTitle = "Blade Runner 2049",
+        videoTitle = "Harbour Lights",
         durationMs = 9_840_000L,
         currentPositionMs = 2_100_000L,
         bufferedPositionMs = 2_600_000L,
@@ -185,7 +185,7 @@ class PlayerGalleryTest : GalleryBase() {
         subtitleTracks = listOf(
             TrackInfo("s1", 0, "English · SDH", "en", isSelected = true),
             TrackInfo("s2", 1, "Español", "es"),
-            TrackInfo("s3", 2, "Blade.Runner.2049.en.srt", "en", isExternal = true)
+            TrackInfo("s3", 2, "Harbour.Lights.en.srt", "en", isExternal = true)
         ),
         selectedAudioTrackIndex = 0,
         selectedSubtitleTrackIndex = 0,
@@ -195,7 +195,7 @@ class PlayerGalleryTest : GalleryBase() {
             bands = listOf(60, 230, 910, 3600, 14000).mapIndexed { i, f -> EqualizerBand(i, f, listOf(300, 150, 0, -100, 200)[i]) }
         ),
         abRepeat = AbRepeatState(),
-        nextItemTitle = "Arrival",
+        nextItemTitle = "Quiet Orbit",
         nextItemDurationMs = 6_960_000L,
         nextItemUri = sampleItems[1].uri,
         queueItems = sampleItems.take(5),
@@ -236,7 +236,7 @@ class PlayerGalleryTest : GalleryBase() {
     @Test fun advanced() { player(base.copy(activeSheet = PlayerSheet.Advanced)); shoot("sheet_advanced") }
     @Test fun queue() { player(base.copy(activeSheet = PlayerSheet.Queue)); shoot("sheet_queue") }
     @Test fun why() { player(base.copy(activeSheet = PlayerSheet.WhyCompatibility)); shoot("sheet_why") }
-    @Test fun web() { player(base.copy(activeSheet = PlayerSheet.WebSearch, cleanSearchQuery = "Blade Runner 2049")); shoot("sheet_websearch") }
+    @Test fun web() { player(base.copy(activeSheet = PlayerSheet.WebSearch, cleanSearchQuery = "Harbour Lights")); shoot("sheet_websearch") }
 
     // 200% Accessibility Font Scale Gallery Verification (A11Y-07)
     @Config(fontScale = 2.0f)

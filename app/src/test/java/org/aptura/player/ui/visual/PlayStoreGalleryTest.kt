@@ -31,7 +31,7 @@ class PlayStoreGalleryTest : GalleryBase() {
 
     private val playerBase = PlayerUiState(
         videoUri = "content://media/external/video/media/1",
-        videoTitle = "Blade Runner 2049",
+        videoTitle = "Harbour Lights",
         durationMs = 9_840_000L,
         currentPositionMs = 2_100_000L,
         bufferedPositionMs = 2_600_000L,
@@ -47,7 +47,7 @@ class PlayStoreGalleryTest : GalleryBase() {
         subtitleTracks = listOf(
             TrackInfo("s1", 0, "English · SDH", "en", isSelected = true),
             TrackInfo("s2", 1, "Español", "es"),
-            TrackInfo("s3", 2, "Blade.Runner.2049.en.srt", "en", isExternal = true)
+            TrackInfo("s3", 2, "Harbour.Lights.en.srt", "en", isExternal = true)
         ),
         selectedAudioTrackIndex = 0,
         selectedSubtitleTrackIndex = 0,
@@ -61,7 +61,7 @@ class PlayStoreGalleryTest : GalleryBase() {
         sleepTimerEndsAtElapsedRealtime = SystemClock.elapsedRealtime() + 1_200_000L,
         abRepeat = AbRepeatState(1_800_000L, 2_400_000L, true),
         bookmarks = listOf(Bookmark(1L, "content://media/external/video/media/1", 1_250_000L, "Opening shot")),
-        nextItemTitle = "Arrival",
+        nextItemTitle = "Quiet Orbit",
         nextItemDurationMs = 6_960_000L,
         nextItemUri = "content://media/external/video/media/2",
         queueItems = emptyList(),

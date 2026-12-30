@@ -85,7 +85,7 @@ abstract class LandscapePhoneScreens(private val size: String) : GalleryBase() {
     @Test fun libraryEmpty() { library(MediaLibraryUiState.Empty()); shoot(name("library_empty")) }
     @Test fun libraryDenied() { library(MediaLibraryUiState.Empty(isPermissionDenied = true)); shoot(name("library_denied")) }
     @Test fun libraryLoading() { library(MediaLibraryUiState.Loading); shoot(name("library_loading")) }
-    @Test fun libraryNoMatch() { library(MediaLibraryUiState.Empty(isFiltered = true, query = "matrix")); shoot(name("library_nomatch")) }
+    @Test fun libraryNoMatch() { library(MediaLibraryUiState.Empty(isFiltered = true, query = "zebra")); shoot(name("library_nomatch")) }
 
     @Test fun libraryFolder() {
         library(librarySuccess(items = sampleItems.filter { it.folderPath.endsWith("Series") }, selectedFolder = "/storage/emulated/0/Series", continueWatching = false))
@@ -94,7 +94,7 @@ abstract class LandscapePhoneScreens(private val size: String) : GalleryBase() {
 
     @Test fun librarySelection() {
         library(librarySuccess(continueWatching = false))
-        composeRule.onNode(hasText("Blade Runner 2049")).performTouchInput { longClick() }
+        composeRule.onNode(hasText("Harbour Lights")).performTouchInput { longClick() }
         settle()
         shoot(name("library_selection"))
     }
