@@ -17,8 +17,18 @@ class BaselineProfileGenerator {
     @Before
     fun setUp() = seedLibrary()
 
+    /** The start alone: these classes go first in the app's code, which only helps while there are few of them. */
     @Test
-    fun startScrollAndPlay() = rule.collect(packageName = APP, includeInStartupProfile = true) {
+    fun start() = rule.collect(packageName = APP, includeInStartupProfile = true) {
+        openLibraryOnce()
+        killProcess()
+        pressHome()
+        startActivityAndWait()
+        waitForLibrary()
+    }
+
+    @Test
+    fun startScrollAndPlay() = rule.collect(packageName = APP, includeInStartupProfile = false) {
         openLibraryOnce()
         killProcess()
         pressHome()
