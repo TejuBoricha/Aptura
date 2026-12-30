@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
@@ -38,6 +40,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -126,8 +129,13 @@ internal fun RowText(
     modifier: Modifier = Modifier,
     titleColor: Color = ApturaColors.TextHighEmphasis
 ) {
-    Column(modifier = modifier) {
-        Text(text = title, style = ApturaTypography.titleMedium, color = titleColor)
+    // A search result leads here: come into view and show which row it was.
+    val isTarget = LocalSettingsTarget.current == title
+    val requester = remember { BringIntoViewRequester() }
+    LaunchedEffect(isTarget) { if (isTarget) requester.bringIntoView() }
+    val shownColor by animateColorAsState(if (isTarget) ApturaColors.AccentPrimary else titleColor, tween(300), label = "row-title")
+    Column(modifier = modifier.bringIntoViewRequester(requester)) {
+        Text(text = title, style = ApturaTypography.titleMedium, color = shownColor)
         if (subtitle != null) {
             Text(text = subtitle, style = ApturaTypography.bodyMedium, color = ApturaColors.TextMediumEmphasis)
         }
