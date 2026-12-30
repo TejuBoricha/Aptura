@@ -38,6 +38,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import org.aptura.player.domain.model.matchesSearch
 import org.aptura.player.theme.ApturaColors
@@ -165,7 +166,16 @@ internal fun SettingsSearchPane(
                 text = "No setting matches \"${query.trim()}\"",
                 style = ApturaTypography.bodyLarge,
                 color = ApturaColors.TextMediumEmphasis,
-                modifier = Modifier.padding(24.dp).semantics { liveRegion = LiveRegionMode.Polite }
+                modifier = Modifier
+                    .padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 8.dp)
+                    .semantics { liveRegion = LiveRegionMode.Polite }
+            )
+            Text(
+                text = "Subtitles, the equalizer and the sleep timer are in the player, while a video is open.",
+                style = ApturaTypography.bodyMedium,
+                color = ApturaColors.TextMediumEmphasis,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.widthIn(max = 600.dp).padding(horizontal = 24.dp)
             )
         }
         LazyColumn(modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth()) {

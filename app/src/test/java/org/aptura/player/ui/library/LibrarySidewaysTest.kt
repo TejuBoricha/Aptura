@@ -17,6 +17,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -70,7 +71,7 @@ class LibrarySidewaysTest {
         )
     }
 
-    private fun show(uiState: MediaLibraryUiState) {
+    private fun show(uiState: MediaLibraryUiState, nowPlaying: NowPlaying? = null) {
         composeRule.setContent {
             ApturaTheme {
                 MediaLibraryScreen(
@@ -80,7 +81,9 @@ class LibrarySidewaysTest {
                     onFolderSelected = {},
                     onSortOrderChanged = {},
                     onRefresh = {},
-                    onAddFolderClick = {}
+                    onAddFolderClick = {},
+                    nowPlaying = nowPlaying,
+                    nowPlayingActions = NowPlayingActions(onOpen = {}, onTogglePlay = {}, onClose = {})
                 )
             }
         }
@@ -113,6 +116,24 @@ class LibrarySidewaysTest {
     @Config(qualifiers = "w740dp-h360dp-xhdpi")
     @Test
     fun aSmallPhoneSideways_hasFoldersAndAFullyVisibleRail() = assertSidewaysLibraryWorks(360f)
+
+    /** The bar of the video that is playing lay over Settings, which has no other button in this layout. */
+    private fun assertSettingsIsAboveThePlayingBar() {
+        show(state(), NowPlaying("content://media/00", "Movies 0", isPlaying = false, isAudioOnly = false))
+        val bar = composeRule.onNodeWithTag(LIBRARY_DOCK_TAG).getUnclippedBoundsInRoot()
+        val settings = composeRule.onNodeWithContentDescription("Settings").getUnclippedBoundsInRoot()
+        assertTrue("Settings ends at ${settings.bottom}, under the bar that starts at ${bar.top}", settings.bottom <= bar.top)
+        assertTrue("Settings starts at ${settings.top}", settings.top.value >= 0f)
+        composeRule.onNodeWithContentDescription("Rescan library").performScrollTo().assertIsDisplayed()
+    }
+
+    @Config(qualifiers = "w891dp-h411dp-xhdpi")
+    @Test
+    fun aCurrentPhoneSideways_keepsSettingsAboveThePlayingBar() = assertSettingsIsAboveThePlayingBar()
+
+    @Config(qualifiers = "w740dp-h360dp-xhdpi")
+    @Test
+    fun aSmallPhoneSideways_keepsSettingsAboveThePlayingBar() = assertSettingsIsAboveThePlayingBar()
 
     @Config(qualifiers = "w1280dp-h800dp-xhdpi")
     @Test

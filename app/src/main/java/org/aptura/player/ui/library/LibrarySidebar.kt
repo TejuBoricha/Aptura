@@ -20,8 +20,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -53,10 +55,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -257,7 +259,7 @@ internal fun LibraryCompactRail(
                 if (canExpand) {
                     CompactExpandButton(onClick = onExpand)
                     Spacer(Modifier.size(10.dp))
-                } else {
+                } else if (!shortWindow) {
                     ApturaMark(size = 34.dp)
                 }
                 if (showLabels) {
@@ -269,7 +271,7 @@ internal fun LibraryCompactRail(
                         fontWeight = FontWeight.Bold
                     )
                 }
-                Spacer(Modifier.size(if (showLabels) 10.dp else 16.dp))
+                if (!shortWindow) Spacer(Modifier.size(if (showLabels) 10.dp else 16.dp))
                 Text(
                     text = total.toString(),
                     style = ApturaTypography.headlineSmall,
@@ -283,53 +285,60 @@ internal fun LibraryCompactRail(
             }
         }
     ) {
-        NavigationRailItem(
-            selected = state.selectedFolder == null,
-            onClick = { onFolderSelected?.invoke(null) },
-            icon = { Icon(Icons.Default.VideoLibrary, contentDescription = "Videos") },
-            label = if (showLabels) {
-                { Text("Videos", style = ApturaTypography.labelSmall) }
-            } else {
-                null
-            },
-            colors = railItemColors(selected = state.selectedFolder == null)
-        )
-        NavigationRailItem(
-            selected = false,
-            onClick = onOpenFilePicker,
-            icon = { Icon(Icons.Filled.FolderOpen, contentDescription = "Open file") },
-            label = if (showLabels) {
-                { Text("Open", style = ApturaTypography.labelSmall) }
-            } else {
-                null
-            },
-            colors = railItemColors(selected = false)
-        )
-        NavigationRailItem(
-            selected = false,
-            enabled = !state.isRefreshing,
-            onClick = onRefresh,
-            icon = {
-                if (state.isRefreshing) {
-                    CircularProgressIndicator(
-                        modifier = Modifier
-                            .size(18.dp)
-                            .semantics { contentDescription = "Rescanning library" },
-                        strokeWidth = 2.dp,
-                        color = ApturaColors.AccentPrimary
-                    )
+        // A phone held sideways has no room for everything once the playing or copying bar is there as well. These scroll,
+        // so that Settings, which has no other button in this layout, is always in view.
+        Column(
+            modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            NavigationRailItem(
+                selected = state.selectedFolder == null,
+                onClick = { onFolderSelected?.invoke(null) },
+                icon = { Icon(Icons.Default.VideoLibrary, contentDescription = "Videos") },
+                label = if (showLabels) {
+                    { Text("Videos", style = ApturaTypography.labelSmall) }
                 } else {
-                    Icon(Icons.Default.Refresh, contentDescription = "Rescan library")
-                }
-            },
-            label = if (showLabels) {
-                { Text("Rescan", style = ApturaTypography.labelSmall) }
-            } else {
-                null
-            },
-            colors = railItemColors(selected = false)
-        )
-        Spacer(modifier = Modifier.weight(1f))
+                    null
+                },
+                colors = railItemColors(selected = state.selectedFolder == null)
+            )
+            NavigationRailItem(
+                selected = false,
+                onClick = onOpenFilePicker,
+                icon = { Icon(Icons.Filled.FolderOpen, contentDescription = "Open file") },
+                label = if (showLabels) {
+                    { Text("Open", style = ApturaTypography.labelSmall) }
+                } else {
+                    null
+                },
+                colors = railItemColors(selected = false)
+            )
+            NavigationRailItem(
+                selected = false,
+                enabled = !state.isRefreshing,
+                onClick = onRefresh,
+                icon = {
+                    if (state.isRefreshing) {
+                        CircularProgressIndicator(
+                            modifier = Modifier
+                                .size(18.dp)
+                                .semantics { contentDescription = "Rescanning library" },
+                            strokeWidth = 2.dp,
+                            color = ApturaColors.AccentPrimary
+                        )
+                    } else {
+                        Icon(Icons.Default.Refresh, contentDescription = "Rescan library")
+                    }
+                },
+                label = if (showLabels) {
+                    { Text("Rescan", style = ApturaTypography.labelSmall) }
+                } else {
+                    null
+                },
+                colors = railItemColors(selected = false)
+            )
+        }
         NavigationRailItem(
             selected = false,
             onClick = onSettingsClick,

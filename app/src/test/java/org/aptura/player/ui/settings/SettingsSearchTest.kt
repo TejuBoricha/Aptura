@@ -88,5 +88,7 @@ class SettingsSearchTest {
         composeRule.onNodeWithContentDescription("Search settings").performClick()
         composeRule.onNodeWithContentDescription("Search settings").performTextInput("zebra")
         composeRule.onNodeWithText("No setting matches \"zebra\"").assertIsDisplayed()
+        // Someone who looks for subtitles here is told where they are.
+        composeRule.onNodeWithText("sleep timer are in the player", substring = true).assertIsDisplayed()
     }
 }
