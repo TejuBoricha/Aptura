@@ -86,7 +86,7 @@ Never commit a keystore or its passwords. `local.properties`, key and certificat
 
 ## Testing the release build
 
-Instrumented tests (`connectedDebugAndroidTest`) run against the debug build, in CI on an API 35 tablet emulator. They cannot run against the R8 release build: the test runner expects classes R8 removed from the minified app (`NoClassDefFoundError: androidx.tracing.Trace` in `AndroidJUnitRunner.onCreate`), and the keep rules that would fix that change what R8 produces, so the thing tested would no longer be the thing that ships.
+Instrumented tests (`connectedDebugAndroidTest`) run against the debug build, in CI on an API 35 phone emulator. They cannot run against the R8 release build: the test runner expects classes R8 removed from the minified app (`NoClassDefFoundError: androidx.tracing.Trace` in `AndroidJUnitRunner.onCreate`), and the keep rules that would fix that change what R8 produces, so the thing tested would no longer be the thing that ships.
 
 To test the shipped build, install the signed release APK on a running emulator and drive it from outside:
 
@@ -131,7 +131,7 @@ Limits: Robolectric does not scroll sheets, and a non-default picture adjustment
 `.github/workflows/ci.yml` has two jobs:
 
 1. **verify** - JVM unit tests, lint, R8 release build, shipped-code invariants; uploads test and lint reports.
-2. **connected** - instrumented tests on an API 35 `pixel_tablet` emulator with KVM; uploads the Android test report.
+2. **connected** - instrumented tests on an API 35 `pixel_7` phone emulator with KVM; uploads the Android test report.
 
 Both run on pushes to `main` and on pull requests. No repository secrets are required.
 
