@@ -167,10 +167,10 @@ class BackupRestoreJourneyTest {
         val file = By.text(backupName)
         if (device.wait(Until.hasObject(file), PICKER_MS) != true) {
             // The picker opened somewhere else than the folder last used.
-            find(By.desc("Show roots"), "the picker's menu").click()
-            find(By.text("Downloads"), "the Downloads folder").click()
+            onFresh(By.desc("Show roots"), "the picker's menu") { it.click() }
+            onFresh(By.text("Downloads"), "the Downloads folder") { it.click() }
         }
-        find(file, "the backup file").click()
+        onFresh(file, "the backup file") { it.click() }
         // A slow emulator can take the tap for a long press. The picker then selects the file and waits for "Select".
         val select = By.text("Select")
         waitFor("the app to come back") {
@@ -199,12 +199,6 @@ class BackupRestoreJourneyTest {
                 false
             }
         }
-    }
-
-    private fun find(selector: BySelector, what: String): UiObject2 {
-        var found: UiObject2? = null
-        waitFor(what) { device.findObject(selector).also { found = it } != null }
-        return found!!
     }
 
     private fun waitFor(what: String, condition: () -> Boolean) {

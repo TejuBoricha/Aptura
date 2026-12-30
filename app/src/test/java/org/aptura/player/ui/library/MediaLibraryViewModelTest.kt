@@ -1,5 +1,6 @@
 package org.aptura.player.ui.library
 
+import androidx.lifecycle.viewModelScope
 import app.cash.turbine.test
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -13,7 +14,11 @@ import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.Dispatchers
 import org.aptura.player.core.platform.MediaAccessLevel
@@ -48,7 +53,43 @@ class MediaLibraryViewModelTest {
     fun runTheViewModelInTheBackground() = Dispatchers.setMain(Dispatchers.Default)
 
     @After
-    fun resetMain() = Dispatchers.resetMain()
+    fun resetMain() {
+        stopViewModels()
+        Dispatchers.resetMain()
+    }
+
+    private val viewModels = mutableListOf<MediaLibraryViewModel>()
+
+    /** Every test makes its view model here, so that [stopViewModels] knows it. */
+    private fun newViewModel(
+        repo: MediaRepository,
+        searchDebounceMs: Long = 0L,
+        scanActivity: Flow<Boolean>? = null,
+        initialSort: LibrarySortOrder? = null,
+        emptySettleMs: Long = MediaLibraryViewModel.EMPTY_SETTLE_MS
+    ) = MediaLibraryViewModel(
+        repo, testDispatcher, testDispatcher, searchDebounceMs, scanActivity, initialSort, emptySettleMs
+    ).also { viewModels += it }
+
+    /**
+     * Ends the view models' coroutines and waits until they are gone. Call it before `Dispatchers.resetMain()`: nobody
+     * clears a view model in a test, so a coroutine still on its way to Main at that moment failed this test or the next
+     * one with "Dispatchers.Main is used concurrently with setting it" (about one run of this class in twenty).
+     */
+    private fun stopViewModels() {
+        val jobs = viewModels.map { it.viewModelScope.coroutineContext.job }
+        viewModels.clear()
+        jobs.forEach { it.cancel() }
+        runBlocking {
+            withTimeout(10_000) {
+                while (jobs.any { !it.isCompleted }) {
+                    // Some of them end on the test's dispatcher, which nobody runs once `runTest` is over.
+                    testDispatcher.scheduler.advanceUntilIdle()
+                    delay(1)
+                }
+            }
+        }
+    }
 
     private class FakeMediaRepository : MediaRepository {
         val videosFlow = MutableStateFlow<List<DomainMediaItem>>(emptyList())
@@ -205,6 +246,7 @@ class MediaLibraryViewModelTest {
         try {
             runTest(testDispatcher, testBody = body)
         } finally {
+            stopViewModels()
             Dispatchers.resetMain()
         }
     }
@@ -215,7 +257,7 @@ class MediaLibraryViewModelTest {
         val repo = FakeMediaRepository()
         repo.videosFlow.value = listOf(item1)
         val scan = MutableStateFlow(false)
-        val viewModel = MediaLibraryViewModel(repo, testDispatcher, testDispatcher, searchDebounceMs = 0L, scanActivity = scan)
+        val viewModel = newViewModel(repo, scanActivity = scan)
 
         viewModel.uiState.test {
             assertEquals(MediaLibraryUiState.Loading, awaitItem())
@@ -241,7 +283,7 @@ class MediaLibraryViewModelTest {
         repo.videosFlow.value = listOf(item1, item2, item3)
         repo.foldersFlow.value = listOf("Camera", "Movies")
 
-        val viewModel = MediaLibraryViewModel(repo, testDispatcher, testDispatcher, searchDebounceMs = 0L)
+        val viewModel = newViewModel(repo)
 
         viewModel.uiState.test {
             // Initial state is Loading
@@ -273,7 +315,7 @@ class MediaLibraryViewModelTest {
     fun searchFiltering_filtersItemsByTitleOrFolder() = runTest(testDispatcher) {
         val repo = FakeMediaRepository()
         repo.videosFlow.value = listOf(item1, item2, item3)
-        val viewModel = MediaLibraryViewModel(repo, testDispatcher, testDispatcher, searchDebounceMs = 0L)
+        val viewModel = newViewModel(repo)
 
         viewModel.uiState.test {
             assertEquals(MediaLibraryUiState.Loading, awaitItem())
@@ -298,7 +340,7 @@ class MediaLibraryViewModelTest {
     private suspend fun searchResults(titles: List<String>, query: String): List<String> {
         val repo = FakeMediaRepository()
         repo.videosFlow.value = titles.mapIndexed { n, title -> item1.copy(uri = "content://media/s$n", title = title, folderPath = "Search") }
-        val viewModel = MediaLibraryViewModel(repo, testDispatcher, testDispatcher, searchDebounceMs = 0L)
+        val viewModel = newViewModel(repo)
         var shown: List<String> = emptyList()
         viewModel.uiState.test {
             assertEquals(MediaLibraryUiState.Loading, awaitItem())
@@ -328,7 +370,7 @@ class MediaLibraryViewModelTest {
     fun searchFiltering_withNoMatch_transitionsToEmptyFilteredState() = runTest(testDispatcher) {
         val repo = FakeMediaRepository()
         repo.videosFlow.value = listOf(item1, item2)
-        val viewModel = MediaLibraryViewModel(repo, testDispatcher, testDispatcher, searchDebounceMs = 0L)
+        val viewModel = newViewModel(repo)
 
         viewModel.uiState.test {
             assertEquals(MediaLibraryUiState.Loading, awaitItem())
@@ -351,7 +393,7 @@ class MediaLibraryViewModelTest {
     fun folderFiltering_onlyReturnsVideosInTargetFolder() = runTest(testDispatcher) {
         val repo = FakeMediaRepository()
         repo.videosFlow.value = listOf(item1, item2, item3)
-        val viewModel = MediaLibraryViewModel(repo, testDispatcher, testDispatcher, searchDebounceMs = 0L)
+        val viewModel = newViewModel(repo)
 
         viewModel.uiState.test {
             assertEquals(MediaLibraryUiState.Loading, awaitItem())
@@ -373,7 +415,7 @@ class MediaLibraryViewModelTest {
     fun sortOrderChanged_sortsByTitleAscending() = runTest(testDispatcher) {
         val repo = FakeMediaRepository()
         repo.videosFlow.value = listOf(item1, item2, item3) // Inception, Avatar, Vacation Clip
-        val viewModel = MediaLibraryViewModel(repo, testDispatcher, testDispatcher, searchDebounceMs = 0L)
+        val viewModel = newViewModel(repo)
 
         viewModel.uiState.test {
             assertEquals(MediaLibraryUiState.Loading, awaitItem())
@@ -396,7 +438,7 @@ class MediaLibraryViewModelTest {
     fun emptyRepository_emitsEmptyUnfilteredState() = runTest(testDispatcher) {
         val repo = FakeMediaRepository()
         repo.videosFlow.value = emptyList()
-        val viewModel = MediaLibraryViewModel(repo, testDispatcher, testDispatcher, searchDebounceMs = 0L)
+        val viewModel = newViewModel(repo)
 
         viewModel.uiState.test {
             assertEquals(MediaLibraryUiState.Loading, awaitItem())
@@ -412,7 +454,7 @@ class MediaLibraryViewModelTest {
     fun emptyRepository_withPermissionDenied_emitsEmptyWithPermissionDeniedTrue() = runTest(testDispatcher) {
         val repo = FakeMediaRepository()
         repo.videosFlow.value = emptyList()
-        val viewModel = MediaLibraryViewModel(repo, testDispatcher, testDispatcher, searchDebounceMs = 0L)
+        val viewModel = newViewModel(repo)
 
         viewModel.uiState.test {
             assertEquals(MediaLibraryUiState.Loading, awaitItem())
@@ -433,7 +475,7 @@ class MediaLibraryViewModelTest {
     fun populatedRepository_withPermissionDenied_emitsSuccessWithLimitedModeTrue() = runTest(testDispatcher) {
         val repo = FakeMediaRepository()
         repo.videosFlow.value = listOf(item1)
-        val viewModel = MediaLibraryViewModel(repo, testDispatcher, testDispatcher, searchDebounceMs = 0L)
+        val viewModel = newViewModel(repo)
 
         viewModel.uiState.test {
             assertEquals(MediaLibraryUiState.Loading, awaitItem())
@@ -454,7 +496,7 @@ class MediaLibraryViewModelTest {
     fun setMediaAccessLevel_distinguishesLimitedPartialAndFullWithoutConflation() = runTest(testDispatcher) {
         val repo = FakeMediaRepository()
         repo.videosFlow.value = listOf(item1)
-        val viewModel = MediaLibraryViewModel(repo, testDispatcher, testDispatcher, searchDebounceMs = 0L)
+        val viewModel = newViewModel(repo)
 
         viewModel.uiState.test {
             assertEquals(MediaLibraryUiState.Loading, awaitItem())
@@ -485,7 +527,7 @@ class MediaLibraryViewModelTest {
     fun removeVideoFromLibrary_removesItemAndUpdatesUiState() = runTest(testDispatcher) {
         val repo = FakeMediaRepository()
         repo.videosFlow.value = listOf(item1, item2)
-        val viewModel = MediaLibraryViewModel(repo, testDispatcher, testDispatcher, searchDebounceMs = 0L)
+        val viewModel = newViewModel(repo)
 
         viewModel.uiState.test {
             assertEquals(MediaLibraryUiState.Loading, awaitItem())
@@ -523,7 +565,7 @@ class MediaLibraryViewModelTest {
             runTest(testDispatcher) {
                 val repo = FakeMediaRepository()
                 repo.videosFlow.value = listOf(item1, item2, item3)
-                val viewModel = MediaLibraryViewModel(repo, testDispatcher, testDispatcher, searchDebounceMs = 300L)
+                val viewModel = newViewModel(repo, searchDebounceMs = 300L)
                 val states = mutableListOf<MediaLibraryUiState>()
                 backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.toList(states) }
                 runCurrent()
@@ -554,6 +596,7 @@ class MediaLibraryViewModelTest {
                 assertEquals("one filter pass for the two keystrokes, not one each", 5, states.size)
             }
         } finally {
+            stopViewModels()
             Dispatchers.resetMain()
         }
     }
@@ -568,7 +611,7 @@ class MediaLibraryViewModelTest {
         val repo = FakeMediaRepository()
         repo.videosFlow.value = listOf(phoneCameraClip, cardCameraClip)
         repo.foldersFlow.value = listOf(phoneCameraClip.folderPath, cardCameraClip.folderPath)
-        val viewModel = MediaLibraryViewModel(repo, testDispatcher, testDispatcher, searchDebounceMs = 0L)
+        val viewModel = newViewModel(repo)
 
         viewModel.uiState.test {
             assertEquals(MediaLibraryUiState.Loading, awaitItem())
@@ -587,7 +630,7 @@ class MediaLibraryViewModelTest {
     fun searching_matchesTheFolderNameYouSee_notThePathItIsStoredUnder() = runTest(testDispatcher) {
         val repo = FakeMediaRepository()
         repo.videosFlow.value = listOf(phoneCameraClip, cardCameraClip)
-        val viewModel = MediaLibraryViewModel(repo, testDispatcher, testDispatcher, searchDebounceMs = 0L)
+        val viewModel = newViewModel(repo)
 
         viewModel.uiState.test {
             assertEquals(MediaLibraryUiState.Loading, awaitItem())
@@ -670,7 +713,7 @@ class MediaLibraryViewModelTest {
     fun renameVideo_delegatesToRepository() = runTest(testDispatcher) {
         val repo = FakeMediaRepository()
         repo.videosFlow.value = listOf(item1)
-        val viewModel = MediaLibraryViewModel(repo, testDispatcher, testDispatcher, searchDebounceMs = 0L)
+        val viewModel = newViewModel(repo)
 
         viewModel.renameVideo(item1.uri, "Inception Remastered")
         testDispatcher.scheduler.advanceUntilIdle()
@@ -684,7 +727,7 @@ class MediaLibraryViewModelTest {
     fun onVideoMovedAway_marksTheVideoMissingAndKeepsItsRow() = runTest(testDispatcher) {
         val repo = FakeMediaRepository()
         repo.videosFlow.value = listOf(item1, item2)
-        val viewModel = MediaLibraryViewModel(repo, testDispatcher, testDispatcher, searchDebounceMs = 0L)
+        val viewModel = newViewModel(repo)
 
         viewModel.onVideoMovedAway(item1.uri)
         testDispatcher.scheduler.advanceUntilIdle()
@@ -698,7 +741,7 @@ class MediaLibraryViewModelTest {
     fun onVideoDeleted_stillDropsTheRow() = runTest(testDispatcher) {
         val repo = FakeMediaRepository()
         repo.videosFlow.value = listOf(item1, item2)
-        val viewModel = MediaLibraryViewModel(repo, testDispatcher, testDispatcher, searchDebounceMs = 0L)
+        val viewModel = newViewModel(repo)
 
         viewModel.onVideoDeleted(item1.uri)
         testDispatcher.scheduler.advanceUntilIdle()
@@ -710,7 +753,7 @@ class MediaLibraryViewModelTest {
     fun removeMissingVideo_deletesTheIndexRow() = runTest(testDispatcher) {
         val repo = FakeMediaRepository()
         repo.videosFlow.value = listOf(item1.copy(isMissing = true), item2)
-        val viewModel = MediaLibraryViewModel(repo, testDispatcher, testDispatcher, searchDebounceMs = 0L)
+        val viewModel = newViewModel(repo)
 
         viewModel.removeMissingVideo(item1.uri)
         testDispatcher.scheduler.advanceUntilIdle()
@@ -734,7 +777,7 @@ class MediaLibraryViewModelTest {
     fun insideAFolder_episodesAppearInEpisodeOrder_notNewestFirst() = runTest(testDispatcher) {
         val repo = FakeMediaRepository()
         repo.videosFlow.value = listOf(episode(10), episode(2), episode(1), episode(11), episode(3))
-        val viewModel = MediaLibraryViewModel(repo, testDispatcher, testDispatcher, searchDebounceMs = 0L)
+        val viewModel = newViewModel(repo)
 
         viewModel.uiState.test {
             assertEquals(MediaLibraryUiState.Loading, awaitItem())
@@ -757,7 +800,7 @@ class MediaLibraryViewModelTest {
     fun theHomeViewStaysNewestFirst_untilTheUserChoosesAnotherSort() = runTest(testDispatcher) {
         val repo = FakeMediaRepository()
         repo.videosFlow.value = listOf(episode(1), episode(2), episode(3))
-        val viewModel = MediaLibraryViewModel(repo, testDispatcher, testDispatcher, searchDebounceMs = 0L)
+        val viewModel = newViewModel(repo)
 
         viewModel.uiState.test {
             assertEquals(MediaLibraryUiState.Loading, awaitItem())
@@ -772,7 +815,7 @@ class MediaLibraryViewModelTest {
     fun aSortTheUserChose_isKeptWhenEnteringAFolder() = runTest(testDispatcher) {
         val repo = FakeMediaRepository()
         repo.videosFlow.value = listOf(episode(1), episode(2).copy(durationMs = 9_000_000L), episode(3))
-        val viewModel = MediaLibraryViewModel(repo, testDispatcher, testDispatcher, searchDebounceMs = 0L)
+        val viewModel = newViewModel(repo)
 
         viewModel.uiState.test {
             awaitItem(); awaitItem()
@@ -798,7 +841,7 @@ class MediaLibraryViewModelTest {
         val gone = episode(6).copy(playbackPositionMs = 600_000L, isMissing = true, lastPlayedTimestamp = 9_950L)
         val neverPlayed = episode(7)
         repo.videosFlow.value = listOf(older, newer, barelyStarted, nearlyDone, finished, gone, neverPlayed)
-        val viewModel = MediaLibraryViewModel(repo, testDispatcher, testDispatcher, searchDebounceMs = 0L)
+        val viewModel = newViewModel(repo)
 
         viewModel.uiState.test {
             awaitItem()
@@ -817,7 +860,7 @@ class MediaLibraryViewModelTest {
     fun continueWatching_isHiddenWhileSearchingOrInsideAFolder() = runTest(testDispatcher) {
         val repo = FakeMediaRepository()
         repo.videosFlow.value = listOf(episode(1).copy(playbackPositionMs = 600_000L, lastPlayedTimestamp = 1_000L), episode(2))
-        val viewModel = MediaLibraryViewModel(repo, testDispatcher, testDispatcher, searchDebounceMs = 0L)
+        val viewModel = newViewModel(repo)
 
         viewModel.uiState.test {
             awaitItem()
@@ -846,7 +889,7 @@ class MediaLibraryViewModelTest {
     fun theLibrary_isNotReadWhileNoScreenShowsIt() = withTestMain {
         val repo = FakeMediaRepository()
         repo.videosFlow.value = listOf(episode(1))
-        val viewModel = MediaLibraryViewModel(repo, testDispatcher, testDispatcher, searchDebounceMs = 0L)
+        val viewModel = newViewModel(repo)
         runCurrent()
         assertEquals("nothing shows the library yet", 0, repo.videosFlow.subscriptionCount.value)
 
@@ -866,7 +909,7 @@ class MediaLibraryViewModelTest {
         val item = episode(1).copy(durationMs = 600_000L, playbackPositionMs = 10_000L)
         repo.videosFlow.value = listOf(item)
 
-        val viewModel = MediaLibraryViewModel(repo, testDispatcher, testDispatcher, searchDebounceMs = 0L)
+        val viewModel = newViewModel(repo)
 
         viewModel.uiState.test {
             awaitItem() // Loading
@@ -895,7 +938,7 @@ class MediaLibraryViewModelTest {
         repo.videosFlow.value = listOf(item1, item2, missingNewest, item3)
         repo.foldersFlow.value = listOf("Camera", "Movies")
 
-        val viewModel = MediaLibraryViewModel(repo, testDispatcher, testDispatcher, searchDebounceMs = 0L)
+        val viewModel = newViewModel(repo)
 
         viewModel.uiState.test {
             assertEquals(MediaLibraryUiState.Loading, awaitItem())
@@ -919,9 +962,7 @@ class MediaLibraryViewModelTest {
         repo.videosFlow.value = listOf(item1, item2, item3)
         repo.foldersFlow.value = listOf("Camera", "Movies")
 
-        val viewModel = MediaLibraryViewModel(
-            repo, testDispatcher, testDispatcher, searchDebounceMs = 0L, initialSort = LibrarySortOrder.TITLE_ASC
-        )
+        val viewModel = newViewModel(repo, initialSort = LibrarySortOrder.TITLE_ASC)
 
         viewModel.uiState.test {
             assertEquals(MediaLibraryUiState.Loading, awaitItem())
@@ -942,7 +983,7 @@ class MediaLibraryViewModelTest {
     private val hold = 150L
 
     private fun viewModel(repo: FakeMediaRepository, scan: Flow<Boolean>, settleMs: Long = hold) =
-        MediaLibraryViewModel(repo, testDispatcher, testDispatcher, searchDebounceMs = 0L, scanActivity = scan, emptySettleMs = settleMs)
+        newViewModel(repo, scanActivity = scan, emptySettleMs = settleMs)
 
     /**
      * A fresh install has an empty database and a scan that is queued or running. The library used to say "No videos
@@ -1036,7 +1077,7 @@ class MediaLibraryViewModelTest {
             isCompleted = false
         )
         repo.videosFlow.value = listOf(item)
-        val viewModel = MediaLibraryViewModel(repo, testDispatcher, testDispatcher, searchDebounceMs = 0L)
+        val viewModel = newViewModel(repo)
 
         viewModel.hideVideo(item.uri)
         runCurrent()
@@ -1064,7 +1105,7 @@ class MediaLibraryViewModelTest {
         repo.videosFlow.value = listOf(item1, item2)
         repo.foldersFlow.value = listOf("/Movies/FolderA", "/Movies/FolderB")
 
-        val viewModel = MediaLibraryViewModel(repo, testDispatcher, testDispatcher, searchDebounceMs = 0L)
+        val viewModel = newViewModel(repo)
         backgroundScope.launch { viewModel.uiState.collect {} } // the library is on screen
         viewModel.onFolderSelected("/Movies/FolderA")
         runCurrent()
@@ -1088,7 +1129,7 @@ class MediaLibraryViewModelTest {
         repo.videosFlow.value = listOf(v1, v2)
         repo.foldersFlow.value = listOf("/Movies")
 
-        val viewModel = MediaLibraryViewModel(repo, testDispatcher, testDispatcher, searchDebounceMs = 0L)
+        val viewModel = newViewModel(repo)
         viewModel.uiState.test {
             assertEquals(MediaLibraryUiState.Loading, awaitItem())
             val initial = awaitItem() as MediaLibraryUiState.Success
