@@ -25,13 +25,15 @@ class PatternTest(unittest.TestCase):
         patterns = load_patterns()
         for path in (".github/workflows/ci.yml", ".github/dependabot.yml", "tools/gate.ps1",
                      "tools/agents/owner-approval-files.txt", "tools/agents/owner_approval.py",
-                     "tools/security/check_no_secret_files.py"):
+                     "tools/security/check_no_secret_files.py",
+                     "app/src/test/java/org/aptura/player/core/invariants/MergedManifestInvariantsTest.kt"):
             self.assertEqual(needing_approval([path], patterns), [path], path)
 
     def test_ordinary_work_does_not(self):
         patterns = load_patterns()
         for path in ("app/src/main/java/org/aptura/player/ui/player/PlayerScreen.kt", "docs/TESTING.md",
-                     "README.md", "app/src/main/res/values/strings.xml", "mytools/x.py", "docs/tools/x.md"):
+                     "README.md", "app/src/main/res/values/strings.xml", "mytools/x.py", "docs/tools/x.md",
+                     "app/src/test/java/org/aptura/player/ui/player/PlayerSpeedRailTest.kt"):
             self.assertEqual(needing_approval([path], patterns), [], path)
 
     def test_an_empty_list_is_an_error_not_a_free_pass(self):
@@ -113,6 +115,13 @@ class WorkflowTest(unittest.TestCase):
     def test_the_wait_uses_the_environment_and_the_verdict_always_reports(self):
         self.assertIn("environment: owner-approval", self.text)
         self.assertIn("if: always()", self.text)
+
+    def test_a_change_of_base_branch_is_checked_again_and_no_event_skips_the_jobs(self):
+        self.assertRegex(self.text, r"types: \[[^\]]*\bedited\b")
+        # A job skipped by `if` counts as a passed check. Only the wait may be conditional, and the verdict rejects
+        # a skipped wait unless nothing needed approval.
+        conditions = [line.strip() for line in self.text.splitlines() if line.strip().startswith("if:")]
+        self.assertEqual(conditions, ["if: needs.sensitive-files.outputs.needed == 'true'", "if: always()"])
 
     def test_agents_md_names_the_rule_and_every_pattern(self):
         agents = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
