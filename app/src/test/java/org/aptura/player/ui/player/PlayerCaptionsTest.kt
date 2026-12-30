@@ -1,16 +1,22 @@
 package org.aptura.player.ui.player
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.width
 import org.aptura.player.domain.model.PlayMode
 import org.aptura.player.theme.ApturaTheme
+import org.aptura.player.theme.ApturaTypography
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -73,6 +79,22 @@ class PlayerCaptionsTest {
         show(fontScale = 2f)
         bottomRow.forEach { assertTrue("$it is an icon", bounds(it).width < 56.dp) }
         assertInOrderAndOnScreen()
+    }
+
+    @Test
+    fun atLargeText_neighbouringNamesStayApart() {
+        var nameWidth = 0.dp
+        composeRule.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) {
+                val measured = rememberTextMeasurer().measure(
+                    "Subtitles", ApturaTypography.labelSmall.copy(letterSpacing = 0.sp), maxLines = 1, softWrap = false
+                )
+                nameWidth = with(LocalDensity.current) { measured.size.width.toDp() }
+                CaptionedIconButton(Icons.Filled.Subtitles, "Subtitles", "Subtitles", true, Color.White, onClick = {})
+            }
+        }
+        val button = bounds("Subtitles").width
+        assertTrue("$button leaves no room beside a $nameWidth name", button >= nameWidth + CAPTION_SIDE_PADDING * 2 - 1.dp)
     }
 
     @Test

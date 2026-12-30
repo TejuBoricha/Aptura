@@ -264,7 +264,7 @@ In audio-only mode the headphone panel (artwork, title, reason, **Show video**) 
 
 ### 5.3d Names Under the Player's Icons
 
-The bottom row (**Lock, Subtitles, Audio, In order / Repeat 1 / Repeat all / Shuffle, Tools**) and the inline top-bar actions (**Rotate, Pop-up, Aspect**) show a short caption under the icon (`CaptionedIconButton`, `labelSmall` in `TextOnScrim`). The bottom row needs 360 dp of width and the top bar 560 dp, both multiplied by the font scale; with less room only the icons show, so captions never squeeze or overlap the 48 dp targets. The caption is hidden from TalkBack, because the icon already carries the full name.
+The bottom row (**Lock, Subtitles, Audio, In order / Repeat 1 / Repeat all / Shuffle, Tools**) and the inline top-bar actions (**Rotate, Pop-up, Aspect**) show a short caption under the icon (`CaptionedIconButton`, `labelSmall` in `TextOnScrim`). The bottom row needs 360 dp of width and the top bar 560 dp, both multiplied by the font scale; with less room only the icons show, so captions never squeeze or overlap the 48 dp targets. Each caption keeps 6 dp free on both sides, so neighbouring names stay apart at large text. The caption is hidden from TalkBack, because the icon already carries the full name.
 
 ### 5.3c Stats Panel and the Controls
 

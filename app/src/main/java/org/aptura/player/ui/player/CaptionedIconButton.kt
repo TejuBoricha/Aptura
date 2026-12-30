@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -24,6 +25,8 @@ import androidx.compose.ui.unit.sp
 import org.aptura.player.domain.model.PlayMode
 import org.aptura.player.theme.ApturaColors
 import org.aptura.player.theme.ApturaTypography
+
+internal val CAPTION_SIDE_PADDING = 6.dp
 
 /** Captions grow with the text size, so the room they need grows with it; without that room only the icons show. */
 internal fun playerCaptionsFit(width: Dp, fontScale: Float, minWidthAtNormalText: Dp): Boolean =
@@ -70,7 +73,8 @@ internal fun CaptionedIconButton(
             maxLines = 1,
             softWrap = false,
             // The description above is the accessible name; reading the caption too would say everything twice.
-            modifier = Modifier.clearAndSetSemantics {}
+            // The padding keeps the names of neighbouring buttons apart when large text makes them wider than the button.
+            modifier = Modifier.padding(horizontal = CAPTION_SIDE_PADDING).clearAndSetSemantics {}
         )
     }
 }
