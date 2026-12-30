@@ -113,7 +113,8 @@ python3 tools/performance/check_speed.py macrobenchmark/build/outputs/connected_
 
 - `tools/performance/budgets.json` holds the limits for a mid-range phone: a cold start under 1 second, and 90% of frames within 16.6 ms.
 - `check_speed.py` fails over a limit, and when a number is more than 10% slower than the last recorded run. Before a release, run it on a phone and add `--record <version>`; commit `recorded.json`.
-- The nightly run does this on an emulator. Its numbers are kept apart, and a slower night is a warning, because a hosted emulator is noisy.
+- The nightly run does this on GitHub's emulator. Its numbers are kept apart, and a slower night is a warning, because a hosted emulator is noisy. Record the emulator numbers from a nightly run, never from an emulator on a computer: the two differ too much to compare.
+- Record the baseline profile last, when no large move of classes is still to come: a rule for a class that has moved is dropped without a word.
 - The benchmark build is signed with the debug key, so it replaces nothing on a phone that has Aptura from Google Play: Android refuses it. Use a phone without the store version.
 
 ## Invariants
