@@ -321,10 +321,24 @@ abstract class VerifyShippedContents : DefaultTask() {
     @get:OutputFile
     abstract val report: RegularFileProperty
 
+    /** The native methods of the vendored classes: (class, method). `FfmpegJniContractTest` holds this list to the Java files. */
+    private val ffmpegNativeMethods = listOf(
+        "FfmpegLibrary" to "ffmpegGetVersion",
+        "FfmpegLibrary" to "ffmpegGetInputBufferPaddingSize",
+        "FfmpegLibrary" to "ffmpegHasDecoder",
+        "FfmpegAudioDecoder" to "ffmpegInitialize",
+        "FfmpegAudioDecoder" to "ffmpegDecode",
+        "FfmpegAudioDecoder" to "ffmpegGetChannelCount",
+        "FfmpegAudioDecoder" to "ffmpegGetSampleRate",
+        "FfmpegAudioDecoder" to "ffmpegReset",
+        "FfmpegAudioDecoder" to "ffmpegRelease"
+    )
+
     /**
-     * Returns the problems with the FFmpeg extension in R8's mapping file: every `Java_androidx_media3_decoder_ffmpeg_<Class>_<method>`
-     * the library exports needs that class and method kept under their own names, as does `growOutputBuffer` (looked up in
-     * JNI_OnLoad), and ExoPlayer needs the renderer class and its constructor, which it reaches by reflection.
+     * Returns the problems with the FFmpeg extension in R8's mapping file: the library finds its classes and native
+     * methods by name (RegisterNatives in JNI_OnLoad since Media3 1.11.2's glue, exported `Java_...` symbols before it), so each
+     * of [ffmpegNativeMethods] has to be named in the library and kept by R8, as does `growOutputBuffer`. ExoPlayer needs the
+     * renderer class and its constructor, which it reaches by reflection.
      *
      * R8's mapping file lists a member only when it renamed it or when it carries line numbers, so a native method that was kept
      * under its own name (it has no line numbers) is absent from the mapping. Absence is therefore not removal: such a member counts
@@ -332,11 +346,11 @@ abstract class VerifyShippedContents : DefaultTask() {
      */
     private fun ffmpegExtensionFindings(jni: File, mapping: File, dexTexts: List<String>): List<String> {
         val pkg = "androidx.media3.decoder.ffmpeg."
-        val exported = Regex("Java_androidx_media3_decoder_ffmpeg_(Ffmpeg[A-Za-z]+)_([A-Za-z0-9]+)")
-            .findAll(String(jni.readBytes(), Charsets.ISO_8859_1))
-            .map { it.groupValues[1] to it.groupValues[2] }
-            .toSortedSet(compareBy({ it.first }, { it.second }))
-        check(exported.isNotEmpty()) { "${jni.name} exports no Java_androidx_media3_decoder_ffmpeg_* symbols; refusing to report a pass" }
+        val jniText = String(jni.readBytes(), Charsets.ISO_8859_1)
+        val unnamed = ffmpegNativeMethods.filterNot { (_, method) -> method in jniText }
+        check(unnamed.isEmpty()) {
+            "${jni.name} does not name ${unnamed.joinToString { "${it.first}.${it.second}" }}; the vendored classes and the bundle do not match"
+        }
 
         // original class name -> (its mapped name, original member -> mapped member names)
         val mappedClass = mutableMapOf<String, String>()
@@ -380,7 +394,7 @@ abstract class VerifyShippedContents : DefaultTask() {
         }
 
         setOf("FfmpegAudioRenderer", "FfmpegAudioDecoder", "FfmpegLibrary").forEach(::requireKept)
-        exported.forEach { (klass, method) -> requireKept(klass); requireMember(klass, method) }
+        ffmpegNativeMethods.forEach { (klass, method) -> requireKept(klass); requireMember(klass, method) }
         requireMember("FfmpegAudioDecoder", "growOutputBuffer")
         requireMember("FfmpegAudioRenderer", "<init>")
         return findings
@@ -849,23 +863,24 @@ dependencies {
   debugImplementation(libs.androidx.compose.ui.test.manifest)
 
   // Media3 Playback Engine (Media3 core + ExoPlayer + UI). The FFmpeg audio extension is not a dependency: its five Java
-  // classes are vendored from AndroidX Media 1.5.1 (app/src/main/java/androidx/media3/decoder/ffmpeg) and the native
+  // classes are vendored from AndroidX Media 1.11.2 (app/src/main/java/androidx/media3/decoder/ffmpeg) and the native
   // libraries come from the pinned bundle (fetchFfmpegBundle, gradle/ffmpeg-bundle.properties).
   implementation(libs.androidx.media3.exoplayer)
   implementation(libs.androidx.media3.session)
   implementation(libs.androidx.media3.ui)
   implementation(libs.androidx.media3.common)
   implementation(libs.androidx.media3.extractor)
+  implementation(libs.androidx.media3.inspector)
   implementation(libs.androidx.media3.decoder)
   compileOnly(libs.checker.qual) // annotations named by the vendored FfmpegLibrary.java; not shipped from here
 
-  // Guava comes only through Media3, which is held at 1.5.x (see .github/dependabot.yml), so nothing would ever lift it.
+  // Guava comes only through Media3, which is moved by hand (see .github/dependabot.yml), so nothing would ever lift it.
   // A constraint raises the resolved version without making Guava a direct dependency. GHSA-xxph-c9ww-hj94
   // (unbounded resource use when deserializing some Guava collections) is fixed from 33.7.2. The app deserializes no Java
   // objects, so it was not reachable, but the shipped graph should not carry a known advisory.
   constraints {
     implementation(libs.guava) {
-      because("GHSA-xxph-c9ww-hj94 is fixed from 33.7.2, and Media3 1.5.1 still asks for 33.3.1")
+      because("GHSA-xxph-c9ww-hj94 is fixed from 33.7.2, and Media3 may ask for an older one")
     }
   }
 

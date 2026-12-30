@@ -10,7 +10,7 @@ import android.net.Uri
 import android.os.Build
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
-import androidx.media3.exoplayer.MetadataRetriever
+import androidx.media3.inspector.MetadataRetriever
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 
@@ -182,8 +182,10 @@ object MediaMetadataInspector {
             val needAudio = audioTracks.isEmpty()
             val needSubtitles = subtitleTracks.isEmpty()
             var future: com.google.common.util.concurrent.ListenableFuture<androidx.media3.exoplayer.source.TrackGroupArray>? = null
+            var trackRetriever: MetadataRetriever? = null
             try {
-                future = MetadataRetriever.retrieveMetadata(context, MediaItem.fromUri(uri))
+                trackRetriever = MetadataRetriever.Builder(context, MediaItem.fromUri(uri)).build()
+                future = trackRetriever.retrieveTrackGroups()
                 val trackGroups = future.get(2, TimeUnit.SECONDS)
                 if (trackGroups.length > 0) {
                     inspected = true
@@ -259,6 +261,7 @@ object MediaMetadataInspector {
                 // best-effort fallback
             } finally {
                 try { future?.cancel(true) } catch (_: Throwable) {}
+                try { trackRetriever?.close() } catch (_: Throwable) {}
             }
         }
 

@@ -24,7 +24,8 @@
 -keep class androidx.media3.decoder.ffmpeg.FfmpegAudioRenderer {
     <init>(android.os.Handler, androidx.media3.exoplayer.audio.AudioRendererEventListener, androidx.media3.exoplayer.audio.AudioSink);
 }
-# The native methods are found by JNI from their Java class and method names (Java_androidx_media3_decoder_ffmpeg_...).
+# The native methods are found by JNI by class and method name: JNI_OnLoad looks
+# FfmpegLibrary and FfmpegAudioDecoder up and registers their methods (older glue exported Java_androidx_media3_... symbols).
 -keepclasseswithmembernames class androidx.media3.decoder.ffmpeg.** {
     native <methods>;
 }

@@ -3,7 +3,9 @@
 package org.aptura.player.data.playback
 
 import androidx.media3.common.text.CueGroup
+import androidx.media3.exoplayer.ForwardingRenderer
 import androidx.media3.exoplayer.text.TextOutput
+import androidx.media3.exoplayer.text.TextRenderer
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -52,5 +54,29 @@ class ApturaTextRendererTest {
         // Subtitle delay +3000ms at video position 1000ms (1_000_000us) -> clamped to 0us
         renderer.subtitleDelayMs = 3000L
         assertEquals(0L, renderer.computeAdjustedPositionUs(1_000_000L))
+    }
+
+    /** What the player asks of the renderer reaches the real one at the shifted position, whichever call it is. */
+    @Test
+    fun everyCallThatCarriesAPosition_isShifted() {
+        val seen = mutableListOf<String>()
+        val renderer = ApturaTextRenderer(noOpOutput, null, delegate = object : ForwardingRenderer(TextRenderer(noOpOutput, null)) {
+            override fun render(positionUs: Long, elapsedRealtimeUs: Long) { seen += "render $positionUs" }
+            override fun resetPosition(positionUs: Long, sampleStreamIsResetToKeyFrame: Boolean) {
+                seen += "reset $positionUs $sampleStreamIsResetToKeyFrame"
+            }
+            override fun getDurationToProgressUs(positionUs: Long, elapsedRealtimeUs: Long): Long {
+                seen += "progress $positionUs"
+                return 7L
+            }
+        })
+        renderer.subtitleDelayMs = 1000L
+
+        renderer.render(5_000_000L, 0L)
+        renderer.resetPosition(6_000_000L, false)
+        val progress = renderer.getDurationToProgressUs(7_000_000L, 0L)
+
+        assertEquals(listOf("render 4000000", "reset 5000000 false", "progress 6000000"), seen)
+        assertEquals(7L, progress)
     }
 }

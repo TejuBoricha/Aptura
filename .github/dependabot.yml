@@ -50,7 +50,7 @@ updates:
           - "org.jetbrains.kotlinx:kotlinx-coroutines-test"
           - "androidx.test*"
     ignore:
-      # Media3 moves together with the FFmpeg audio extension: its five Java classes are vendored from AndroidX Media 1.5.1
+      # Media3 moves together with the FFmpeg audio extension: its five Java classes are vendored from AndroidX Media 1.11.2
       # (app/src/main/java/androidx/media3/decoder/ffmpeg) and the native JNI in the FFmpeg bundle is built from the same
       # tag. A new Media3 version needs those re-vendored and the bundle rebuilt first; VendoredMedia3Test fails until
       # that is done. Patch updates stay allowed, so they arrive as a red pull request that says exactly what to redo.

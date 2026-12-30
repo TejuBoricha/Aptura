@@ -65,7 +65,8 @@ class ApturaPlaybackService : MediaSessionService() {
             player.playerError != null
         ) {
             releasePlayerOnDestroy = true
-            stopSelf()
+            // Media3 keeps the service in the foreground for ten minutes after a pause, and stopSelf() alone does not end it.
+            pauseAllPlayersAndStopSelf()
         }
     }
 
