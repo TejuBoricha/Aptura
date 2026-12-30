@@ -44,6 +44,7 @@ import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Cast
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.DeleteOutline
@@ -162,6 +163,7 @@ enum class SettingsDialog {
     CLEAR_MISSING,
     REMOVE_SAF_FOLDER,
     CODEC_SUPPORT,
+    NOT_INCLUDED,
     PRIVACY_POLICY,
     DIAGNOSTIC_REPORT
 }
@@ -258,6 +260,8 @@ fun SettingsScreen(
             onDismiss = { hiddenVideosShown = false }
         )
     }
+
+    if (activeDialog == SettingsDialog.NOT_INCLUDED) NotIncludedDialog(onDismiss = { activeDialog = null })
 
     if (activeDialog == SettingsDialog.CODEC_SUPPORT) {
         CodecSupportDialog(
@@ -1044,6 +1048,14 @@ fun SettingsScreen(
                             title = "Codec support",
                             subtitle = "Which video and audio formats this device can decode",
                             onClick = { activeDialog = SettingsDialog.CODEC_SUPPORT },
+                            trailing = { NavigationChevron() }
+                        )
+                        PanelDivider()
+                        ActionRow(
+                            icon = Icons.Default.Cast,
+                            title = "Network drives, casting and TV",
+                            subtitle = "What Aptura leaves out, and what to do instead",
+                            onClick = { activeDialog = SettingsDialog.NOT_INCLUDED },
                             trailing = { NavigationChevron() }
                         )
                         PanelDivider()

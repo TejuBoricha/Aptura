@@ -238,6 +238,12 @@ Leaving the player pauses a video, as before. Sound the person asked for on its 
 - **Order:** **Move up** and **Move down** in a video's menu, so ordering needs no drag and works with TalkBack and a keyboard.
 - **Names:** a name that is taken is refused with a reason; an import adds "(2)". Deleting asks first and says that the videos stay.
 
+### 4.2g Home screen: shortcut and widget
+
+- **Shortcut:** a long press on the icon offers **Continue watching**. It names no video.
+- **Widget:** 3 x 1 cells: the play mark, **Continue watching**, and under it the title and a progress line (steps of 5%). The whole widget is one button. Its colours are the palette's tokens with the Cyan accent, repeated in `res/values*/widget_colors.xml` because the launcher draws it; a test holds them together. It follows the phone's day or night mode, not the in-app theme.
+- **Privacy:** with Screen security on, or with nothing to continue, only the name of the widget is shown. Hidden videos are never named.
+
 ### 4.3 Screen Transitions
 
 - **One palette per screen.** The palette is a `CompositionLocal`, never a global: the always-dark player wraps itself in `ApturaTheme(DARK)` while a Light-theme library may still be on screen beneath it during a transition, and each draws its own colours. A global palette flipped a frame after the route changed was the cause of the back-navigation flicker. One composable (`ApturaWindowChrome`) owns the status-bar icons and window background.

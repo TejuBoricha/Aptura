@@ -40,6 +40,7 @@ Folder access outside MediaStore is granted one tree at a time through the syste
 |---|---|---|
 | Video index (URI, title, size, duration, folder, format) | Room database in app-private storage | Show the library without rescanning every launch |
 | Playback position, completion, last played | Room database | Resume and "Continue watching" |
+| Title and progress of the last video, in the home screen widget (only if you add it, and only while Screen security is off) | Android's home screen | "Continue watching" in one tap |
 | Bookmarks | Room database | Jump back to marked moments |
 | Playlists you make or import | Room database | Play your own lists |
 | Favorites, hidden videos and changes you make for one video (speed, shape, picture, sound timing) | Room database and Preferences DataStore | Keep your choices for each video |

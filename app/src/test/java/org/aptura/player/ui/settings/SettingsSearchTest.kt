@@ -55,6 +55,7 @@ class SettingsSearchTest {
         assertTrue("Default audio sync" in titles("bluetooth"))
         assertTrue("Extra folders" in titles("SD card"))
         assertTrue("Help & feedback" in titles("support"))
+        assertEquals("Network drives, casting and TV", titles("chromecast").first())
         assertEquals(emptyList<String>(), titles("zebra"))
         assertEquals(emptyList<String>(), titles("  "))
     }
@@ -80,6 +81,19 @@ class SettingsSearchTest {
 
         composeRule.onNodeWithText("Source code").assertIsDisplayed()
         assertTrue(composeRule.onNodeWithText("Source code").getUnclippedBoundsInRoot().top >= SETTINGS_TOP_BAR_HEIGHT_DP.dp)
+    }
+
+    /** Launch audit ADD-07: the answer to "can it play from my NAS" is in the app, with the way around it. */
+    @Test
+    fun whatIsLeftOut_isExplained() {
+        show()
+        composeRule.onNodeWithContentDescription("Search settings").performClick()
+        composeRule.onNodeWithContentDescription("Search settings").performTextInput("nas")
+        composeRule.onNodeWithText("Network drives, casting and TV").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Network drives, casting and TV").performClick()
+
+        composeRule.onNodeWithText(NOT_INCLUDED_TEXT).assertIsDisplayed()
     }
 
     @Test

@@ -7,6 +7,7 @@ Aptura plays and organises videos already on your Android device. It is a person
 - **Local indexing:** MediaStore and user-selected SAF folder trees, including accessible SD-card and USB volumes. WorkManager reconciles the index when files change.
 - **Browse your way:** grid or list, compact/comfortable/large item sizes, detail levels, natural title ordering, search and sorting. Layout adapts to phone, foldable and tablet windows.
 - **Resume:** saved progress, Continue watching, Up Next and a reorderable queue that comes back with the last video after the app was closed. A video in Continue watching is the same file shown in Library, with the same title and thumbnail.
+- **Continue from the home screen:** a long press on the icon offers Continue watching, and there is a widget for it. The widget names the video only while Screen security is off, and never a hidden one.
 - **Playlists:** named lists with their own order, made from a video's menu or a selection. M3U files can be imported and exported; an imported entry is found in the library by its file name.
 - **File actions:** rename, copy, move, share, open with another app, hide and restore. Selection enables batch operations. Where supported, Move to trash is the primary delete action; permanent deletion requires explicit confirmation.
 - **Transfers:** named-file progress and cancellation, with journalled recovery for interrupted copy/move work. A denied source deletion after copying does not mean the originals disappeared.
@@ -53,6 +54,6 @@ These links open larger native UI crops without marketing copy. Most are Compose
 
 Device codecs determine which video and audio streams play. Aptura does not bundle a software video decoder or promise universal format support. The self-built LGPL audio extension supplies **ALAC, AC-3 and G.711 A-law/mu-law** when the device has no decoder of its own for them. Other formats, including E-AC-3, DTS and TrueHD, remain the device's responsibility. Settings includes a device-specific codec report.
 
-No built-in SMB/NAS/DLNA streaming client, casting, cloud synchronisation or online metadata catalogue. Aptura has no internet permission; files and folders must come from Android's local storage or a user-installed Storage Access Framework `DocumentsProvider` (third-party SMB/CIFS providers have not been tested on physical hardware by this project). There is no iOS build.
+No built-in SMB/NAS/DLNA streaming client, casting, Android TV version, cloud synchronisation or online metadata catalogue. Aptura has no internet permission; files and folders must come from Android's local storage or a user-installed Storage Access Framework `DocumentsProvider` (third-party SMB/CIFS providers have not been tested on physical hardware by this project). There is no iOS build.
 
 The [device checklist](DEVICE_CHECKLIST.md) and [active audit](audits/CURRENT_AUDIT.md) distinguish tested behaviour from remaining hardware work. Bluetooth, TalkBack, HDR output and recent physical-device regression checks remain part of release readiness.

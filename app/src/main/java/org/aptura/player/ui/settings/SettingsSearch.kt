@@ -99,6 +99,7 @@ internal val SettingsEntries: List<SettingsEntry> = listOf(
     SettingsEntry(SettingsSection.ABOUT, "Welcome guide", "tutorial help onboarding intro"),
     SettingsEntry(SettingsSection.ABOUT, "Help & feedback", "support contact email bug question"),
     SettingsEntry(SettingsSection.ABOUT, "Codec support", "formats hevc av1 dolby"),
+    SettingsEntry(SettingsSection.ABOUT, "Network drives, casting and TV", "nas smb chromecast share stream"),
     SettingsEntry(SettingsSection.ABOUT, "Open-source licences", "license ffmpeg notices"),
     SettingsEntry(SettingsSection.ABOUT, "Source code", "github repository")
 )
