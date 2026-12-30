@@ -116,7 +116,7 @@ internal fun QuickAction(icon: ImageVector, label: String, onClick: () -> Unit, 
         modifier = modifier
             .clip(RoundedCornerShape(14.dp))
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(vertical = 8.dp),
+            .padding(horizontal = 4.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(

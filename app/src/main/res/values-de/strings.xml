@@ -845,7 +845,7 @@
     <string name="player_sound_processing">Tonverarbeitung</string>
     <string name="player_speed">Geschwindigkeit</string>
     <string name="player_speed_aspect_ratio_decoder_and_audio">Geschwindigkeit, Seitenverhältnis, Decoder sowie Ton- und Untertitelsynchronisierung gehen auf deine Standardwerte zurück</string>
-    <string name="player_speed_timer_loop_picture_and_more">Geschwindigkeit, Timer, Schleife, Bild und mehr</string>
+    <string name="player_speed_timer_loop_picture_and_more">Tempo, Timer, Schleife, Bild und mehr</string>
     <string name="player_start">"Anfang  %1$s"</string>
     <string name="player_start_over">Von vorn beginnen</string>
     <string name="player_start_set_at">Anfang bei %1$s gesetzt</string>
