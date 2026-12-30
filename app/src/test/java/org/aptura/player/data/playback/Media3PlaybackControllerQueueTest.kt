@@ -2,9 +2,15 @@
 
 package org.aptura.player.data.playback
 
+import android.content.ContentResolver
+import android.content.Context
 import android.os.Looper
 import androidx.media3.common.C
+import androidx.media3.datasource.DataSource
+import androidx.media3.datasource.DataSpec
+import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -33,6 +39,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import java.io.InterruptedIOException
+import java.util.concurrent.CountDownLatch
 
 /**
  * The queue lives inside a REAL [ExoPlayer] playlist (audit P0-07: Repeat All used to loop one file, Shuffle did
@@ -63,7 +71,29 @@ class Media3PlaybackControllerQueueTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
-        player = ExoPlayer.Builder(ApplicationProvider.getApplicationContext()).build()
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val files = DefaultDataSource.Factory(context)
+        player = ExoPlayer.Builder(context)
+            .setMediaSourceFactory(DefaultMediaSourceFactory(DataSource.Factory { NeverOpening(files.createDataSource()) }))
+            .build()
+    }
+
+    /**
+     * The videos of these tests (`content://media/1`) do not exist. Left alone, the player finds that out on its own
+     * thread some time later, and the controller then rightly skips to the next video: in the middle of a test that
+     * is looking at the queue. So their opening never finishes, as with a very slow disk, until the player cancels it.
+     * Everything else, such as [missingFiles], is opened for real.
+     */
+    private class NeverOpening(private val real: DataSource) : DataSource by real {
+        override fun open(dataSpec: DataSpec): Long {
+            if (dataSpec.uri.scheme != ContentResolver.SCHEME_CONTENT) return real.open(dataSpec)
+            try {
+                CountDownLatch(1).await()
+            } catch (_: InterruptedException) {
+                Thread.currentThread().interrupt()
+            }
+            throw InterruptedIOException("cancelled by the player")
+        }
     }
 
     @After
