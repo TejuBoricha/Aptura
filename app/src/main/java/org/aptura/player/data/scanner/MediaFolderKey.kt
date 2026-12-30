@@ -1,5 +1,7 @@
 package org.aptura.player.data.scanner
 
+import org.aptura.player.domain.model.UNPLACED_FOLDER
+
 /**
  * Which folder a video is in, as a key that tells two folders apart.
  *
@@ -31,7 +33,7 @@ object MediaFolderKey {
         fromRelativePath(volumeName, relativePath)
             ?: fromFilePath(filePath)
             ?: bucketName?.takeIf { it.isNotBlank() }
-            ?: "Internal Storage"
+            ?: UNPLACED_FOLDER
 
     /** `RELATIVE_PATH` ("DCIM/Camera/") on the volume `VOLUME_NAME` ("external_primary", or an SD card's id). */
     internal fun fromRelativePath(volumeName: String?, relativePath: String?): String? {

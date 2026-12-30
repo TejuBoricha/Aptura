@@ -10,6 +10,8 @@ import androidx.media3.extractor.metadata.id3.CommentFrame
 import androidx.media3.extractor.metadata.id3.TextInformationFrame
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.aptura.player.R
+import org.aptura.player.core.platform.AppText
 import org.aptura.player.domain.model.Chapter
 import java.io.BufferedInputStream
 import java.io.InputStream
@@ -96,7 +98,7 @@ object ChapterExtractor {
                 chapters.add(
                     Chapter(
                         id = entry.chapterId.ifBlank { "chap_${chapters.size + 1}" },
-                        title = title.ifBlank { "Chapter ${chapters.size + 1}" },
+                        title = title.ifBlank { AppText.get(R.string.media_chapter, chapters.size + 1) },
                         startTimeMs = entry.startTimeMs.toLong().coerceAtLeast(0L),
                         endTimeMs = entry.endTimeMs.toLong().takeIf { it > entry.startTimeMs }
                     )
@@ -217,7 +219,7 @@ object ChapterExtractor {
         outChapters.add(
             Chapter(
                 id = "mkv_ch_$chapterIndex",
-                title = title?.ifBlank { "Chapter $chapterIndex" } ?: "Chapter $chapterIndex",
+                title = title?.ifBlank { AppText.get(R.string.media_chapter, chapterIndex) } ?: AppText.get(R.string.media_chapter, chapterIndex),
                 startTimeMs = startMs,
                 endTimeMs = endMs
             )
@@ -394,7 +396,7 @@ object ChapterExtractor {
             outChapters.add(
                 Chapter(
                     id = "mp4_ch_$chapterNum",
-                    title = title.ifBlank { "Chapter $chapterNum" },
+                    title = title.ifBlank { AppText.get(R.string.media_chapter, chapterNum) },
                     startTimeMs = startMs.coerceAtLeast(0L),
                     endTimeMs = null
                 )

@@ -18,13 +18,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.aptura.player.R
 import org.aptura.player.core.media.CodecSupportEntry
 import org.aptura.player.core.media.CodecSupportReport
+import org.aptura.player.core.platform.AppText
 import org.aptura.player.theme.ApturaColors
 import org.aptura.player.theme.ApturaTypography
 import org.aptura.player.ui.components.ApturaDialog
@@ -41,21 +44,20 @@ internal fun CodecSupportDialog(report: CodecSupportReport?, onDismiss: () -> Un
     ApturaDialog(
         onDismissRequest = onDismiss,
         icon = Icons.Default.Memory,
-        title = "Codec support",
-        message = "Aptura plays video with this device's own decoders. If a format is missing below, the player " +
-            "offers to open the video in another app.",
-        confirmLabel = "Copy report",
+        title = stringResource(R.string.settings_codec_support),
+        message = stringResource(R.string.settings_aptura_plays_video_with_this_devices),
+        confirmLabel = stringResource(R.string.settings_copy_report),
         confirmEnabled = report != null,
         onConfirm = {
             report?.let {
                 clipboard.setText(AnnotatedString(it.toPlainText()))
-                Toast.makeText(context, "Codec report copied", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, AppText.get(R.string.settings_codec_report_copied), Toast.LENGTH_SHORT).show()
             }
         },
-        dismissLabel = "Close"
+        dismissLabel = stringResource(R.string.common_close)
     ) {
         Text(
-            text = report?.deviceLabel ?: "Reading decoder list\u2026",
+            text = report?.deviceLabel ?: stringResource(R.string.settings_reading_decoder_list),
             style = ApturaTypography.labelMedium,
             color = ApturaColors.TextLowEmphasis,
             maxLines = 2,
@@ -63,9 +65,9 @@ internal fun CodecSupportDialog(report: CodecSupportReport?, onDismiss: () -> Un
         )
         Spacer(modifier = Modifier.height(14.dp))
         if (report != null) {
-            CodecSection(title = "Video", entries = report.video)
+            CodecSection(title = stringResource(R.string.common_video), entries = report.video)
             Spacer(modifier = Modifier.height(16.dp))
-            CodecSection(title = "Audio", entries = report.audio)
+            CodecSection(title = stringResource(R.string.common_audio), entries = report.audio)
             Spacer(modifier = Modifier.height(14.dp))
             Text(
                 text = report.ffmpegStatusLine(),
@@ -92,7 +94,7 @@ private fun CodecSection(title: String, entries: List<CodecSupportEntry>) {
     Spacer(modifier = Modifier.height(6.dp))
     if (entries.isEmpty()) {
         Text(
-            text = "None reported",
+            text = stringResource(R.string.settings_none_reported),
             style = ApturaTypography.bodySmall,
             color = ApturaColors.TextLowEmphasis
         )
@@ -128,7 +130,7 @@ private fun CodecSection(title: String, entries: List<CodecSupportEntry>) {
                 }
             ) {
                 Text(
-                    text = if (entry.hardware) "Hardware" else "Software",
+                    text = if (entry.hardware) stringResource(R.string.common_hardware) else stringResource(R.string.common_software),
                     style = ApturaTypography.labelSmall.copy(fontSize = 9.sp, fontWeight = FontWeight.Bold),
                     color = if (entry.hardware) ApturaColors.StatusSuccess else ApturaColors.TextMediumEmphasis,
                     maxLines = 1,

@@ -2,12 +2,17 @@ package org.aptura.player.core.media
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /**
  * Audit QA-04: `MediaMetadataInspector` had no tests. These are its pure formatters, which build the codec, bitrate,
  * channel and sample-rate text in the details sheet. They pin what the person reads today, so a change to one of them is
  * a visible, reviewed change and not an accident.
  */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class MediaMetadataFormattersTest {
 
     // --- Video codec names ---

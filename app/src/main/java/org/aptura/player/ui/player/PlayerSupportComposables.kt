@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -41,6 +42,7 @@ import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.Replay10
 import androidx.compose.material.icons.filled.Replay30
 import androidx.compose.material.icons.filled.Replay5
+import org.aptura.player.R
 import org.aptura.player.theme.ApturaColors
 import org.aptura.player.theme.ApturaTypography
 
@@ -49,7 +51,7 @@ import org.aptura.player.theme.ApturaTypography
  */
 @Composable
 fun SeekStepIcon(forward: Boolean, seconds: Int, iconSize: Dp) {
-    val label = "${if (forward) "Forward" else "Rewind"} ${seconds}s"
+    val label = stringResource(if (forward) R.string.player_forward_short else R.string.player_rewind_short, seconds)
     val dedicated = when (seconds) {
         5 -> if (forward) Icons.Filled.Forward5 else Icons.Filled.Replay5
         10 -> if (forward) Icons.Filled.Forward10 else Icons.Filled.Replay10
@@ -144,7 +146,7 @@ fun AudioOnlyPanel(
                 ) {
                     Icon(Icons.Filled.Videocam, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.size(8.dp))
-                    Text("Show video")
+                    Text(stringResource(R.string.player_show_video))
                 }
             }
         }
@@ -179,7 +181,7 @@ fun AudioOnlyPanel(
         )
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = "Audio only · video is off to save battery",
+            text = stringResource(R.string.player_audio_only_video_is_off_to),
             style = ApturaTypography.bodyMedium,
             color = ApturaColors.TextMediumEmphasis,
             textAlign = TextAlign.Center
@@ -188,7 +190,7 @@ fun AudioOnlyPanel(
         Button(onClick = onShowVideo, colors = buttonColors) {
             Icon(Icons.Filled.Videocam, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.size(8.dp))
-            Text("Show video")
+            Text(stringResource(R.string.player_show_video))
         }
     }
 }

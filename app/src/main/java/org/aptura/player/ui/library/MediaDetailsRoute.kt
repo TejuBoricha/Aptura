@@ -18,7 +18,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import org.aptura.player.R
 import org.aptura.player.core.media.ThumbnailRepository
+import org.aptura.player.core.platform.AppText
 import org.aptura.player.domain.model.DomainMediaItem
 import org.aptura.player.theme.ApturaColors
 import org.aptura.player.ui.components.StableStatusBars
@@ -46,7 +48,7 @@ fun MediaDetailsRoute(
             val seg = currentVideoUri.substringAfterLast('/')
             DomainMediaItem(
                 uri = currentVideoUri,
-                title = if (seg.isNotBlank() && !seg.all { it.isDigit() }) seg else "External Video",
+                title = if (seg.isNotBlank() && !seg.all { it.isDigit() }) seg else AppText.get(R.string.common_external_video),
                 durationMs = 0L,
                 sizeBytes = 0L,
                 mimeType = "video/*"
@@ -101,11 +103,11 @@ fun MediaDetailsRoute(
         onRemoveMissingClick = { itemToRemoveMissing = item },
         onPlayNextClick = {
             onPlayNext(item)
-            Toast.makeText(context, "Will play next: ${item.title}", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, AppText.get(R.string.common_will_play_next, item.title), Toast.LENGTH_SHORT).show()
         },
         onAddToQueueClick = {
             onAddToQueue(item)
-            Toast.makeText(context, "Added to queue: ${item.title}", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, AppText.get(R.string.common_added_to_queue, item.title), Toast.LENGTH_SHORT).show()
         },
         onToggleFavoriteClick = {
             libraryViewModel.setVideoFavorite(item.uri, !item.isFavorite)

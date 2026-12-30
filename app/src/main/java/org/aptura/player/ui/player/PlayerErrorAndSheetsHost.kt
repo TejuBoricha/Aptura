@@ -56,12 +56,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
+import org.aptura.player.R
 import org.aptura.player.core.diagnostics.ApturaDiagnostics
 import org.aptura.player.core.diagnostics.ErrorTaxonomy
+import org.aptura.player.core.platform.AppText
 import org.aptura.player.core.platform.safeStartActivity
 import org.aptura.player.core.playback.PlaybackSpeedOptions
 import org.aptura.player.domain.model.PlaybackStatsInfo
@@ -115,7 +118,7 @@ internal fun BoxScope.PlayerErrorOverlay(
             }
             Spacer(modifier = Modifier.height(12.dp))
             Text(
-                text = "Can't play this video",
+                text = stringResource(R.string.player_cant_play_this_video),
                 style = ApturaTypography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = ApturaColors.TextHighEmphasis
@@ -138,7 +141,7 @@ internal fun BoxScope.PlayerErrorOverlay(
             }
             val isSoftwareAlreadyAttempted = uiState.isCompatibilityMode || uiState.decoderStrategy == 2
             val failureExplanation = if (isSoftwareAlreadyAttempted && uiState.errorTaxonomyCode == "UNSUPPORTED_PROFILE") {
-                "Neither hardware nor platform software decoders could play this video profile on this device. Open with an external player."
+                stringResource(R.string.player_neither_hardware_nor_platform_software_decoders)
             } else {
                 uiState.errorMessage.orEmpty()
             }
@@ -155,13 +158,13 @@ internal fun BoxScope.PlayerErrorOverlay(
             val openExternalVideo: () -> Unit = {
                 val uri = uiState.videoUri.toUri()
                 if (uri.scheme.equals("file", ignoreCase = true)) {
-                    Toast.makeText(context, "Direct file paths cannot be opened by external apps", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, AppText.get(R.string.common_direct_file_paths_cannot_be_opened), Toast.LENGTH_SHORT).show()
                 } else {
                     val intent = Intent(Intent.ACTION_VIEW).apply {
                         setDataAndType(uri, "video/*")
                         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     }
-                    context.safeStartActivity(intent, chooserTitle = "Open Video With", errorMessage = "No external video player found")
+                    context.safeStartActivity(intent, chooserTitle = AppText.get(R.string.player_open_video_with), errorMessage = AppText.get(R.string.player_no_external_video_player_found))
                 }
             }
 
@@ -183,7 +186,7 @@ internal fun BoxScope.PlayerErrorOverlay(
                     ) {
                         Icon(Icons.Filled.Tune, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Try software decoding", fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.player_try_software_decoding), fontWeight = FontWeight.SemiBold)
                     }
                 }
 
@@ -198,7 +201,7 @@ internal fun BoxScope.PlayerErrorOverlay(
                     ) {
                         Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Open in another app", fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.player_open_in_another_app), fontWeight = FontWeight.SemiBold)
                     }
                 }
 
@@ -210,7 +213,7 @@ internal fun BoxScope.PlayerErrorOverlay(
                     ) {
                         Icon(Icons.Filled.Replay, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Retry", fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.player_retry), fontWeight = FontWeight.SemiBold)
                     }
                 }
 
@@ -222,7 +225,7 @@ internal fun BoxScope.PlayerErrorOverlay(
                     ) {
                         Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Open in another app")
+                        Text(stringResource(R.string.player_open_in_another_app))
                     }
                 }
 
@@ -245,14 +248,14 @@ internal fun BoxScope.PlayerErrorOverlay(
                             val clip = ClipData.newPlainText("Aptura Diagnostics", diagText)
                             clipboard?.setPrimaryClip(clip)
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            Toast.makeText(context, "Diagnostics copied to clipboard", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, AppText.get(R.string.player_diagnostics_copied_to_clipboard), Toast.LENGTH_SHORT).show()
                         },
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = ApturaColors.TextMediumEmphasis),
                         modifier = Modifier.weight(1f)
                     ) {
                         Icon(Icons.Filled.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Diagnostics", style = ApturaTypography.labelMedium)
+                        Text(stringResource(R.string.player_diagnostics), style = ApturaTypography.labelMedium)
                     }
 
                     OutlinedButton(
@@ -260,7 +263,7 @@ internal fun BoxScope.PlayerErrorOverlay(
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = ApturaColors.TextMediumEmphasis),
                         modifier = Modifier.weight(1f)
                     ) {
-                        Text("Go back", style = ApturaTypography.labelMedium)
+                        Text(stringResource(R.string.player_go_back), style = ApturaTypography.labelMedium)
                     }
                 }
             }
@@ -290,7 +293,7 @@ internal fun PlayerModalSheetsHost(
     if (uiState.isEnded && uiState.autoAdvanceCountdownSeconds != null) {
         UpNextOverlay(
             countdownSeconds = uiState.autoAdvanceCountdownSeconds,
-            nextTitle = uiState.nextItemTitle ?: "Next Video",
+            nextTitle = uiState.nextItemTitle ?: stringResource(R.string.player_next_video),
             nextDurationMs = uiState.nextItemDurationMs,
             onPlayNow = { onEvent(PlayerEvent.PlayNextNow) },
             onReplay = { onEvent(PlayerEvent.Replay) },
@@ -332,8 +335,8 @@ internal fun PlayerModalSheetsHost(
             ) {
                 PlayerSheetHeader(
                     icon = Icons.Filled.Speed,
-                    title = "Playback speed",
-                    subtitle = if (uiState.playbackSpeed == 1f) "Normal" else "${uiState.playbackSpeed}x",
+                    title = stringResource(R.string.common_playback_speed),
+                    subtitle = if (uiState.playbackSpeed == 1f) stringResource(R.string.player_normal) else "${uiState.playbackSpeed}x",
                     subtitleIsActive = uiState.playbackSpeed != 1f,
                     onClose = { onEvent(PlayerEvent.ShowSheet(null)) },
                     modifier = Modifier.padding(bottom = 12.dp)
@@ -342,7 +345,7 @@ internal fun PlayerModalSheetsHost(
                     speeds = PlaybackSpeedOptions.all,
                     selectedSpeed = uiState.playbackSpeed,
                     onSelect = { onEvent(PlayerEvent.SetSpeed(it)) },
-                    label = "Playback speed"
+                    label = stringResource(R.string.common_playback_speed)
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 FineSpeedAdjustmentRow(
@@ -357,12 +360,12 @@ internal fun PlayerModalSheetsHost(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Set for this video",
+                            text = stringResource(R.string.player_set_for_this_video),
                             style = ApturaTypography.bodySmall,
                             color = ApturaColors.TextLowEmphasis
                         )
                         ApturaTextButton(
-                            text = "Use default",
+                            text = stringResource(R.string.player_use_default),
                             onClick = { onEvent(PlayerEvent.ResetSpeed) }
                         )
                     }
@@ -454,22 +457,22 @@ internal fun PlayerModalSheetsHost(
             ) {
                 PlayerSheetHeader(
                     icon = Icons.Filled.Tune,
-                    title = "Playback tools",
-                    subtitle = "Speed, timer, loop, picture and more",
+                    title = stringResource(R.string.player_playback_tools),
+                    subtitle = stringResource(R.string.player_speed_timer_loop_picture_and_more),
                     onClose = { onEvent(PlayerEvent.ShowSheet(null)) },
                     modifier = Modifier.padding(bottom = 14.dp)
                 )
 
                 val tabs = if (uiState.chapters.isNotEmpty()) {
                     listOf(
-                        "Playback" to Icons.Filled.Tune,
-                        "Picture" to Icons.Filled.AspectRatio,
-                        "Chapters" to Icons.AutoMirrored.Filled.List
+                        stringResource(R.string.common_playback) to Icons.Filled.Tune,
+                        stringResource(R.string.player_picture) to Icons.Filled.AspectRatio,
+                        stringResource(R.string.player_chapters) to Icons.AutoMirrored.Filled.List
                     )
                 } else {
                     listOf(
-                        "Playback" to Icons.Filled.Tune,
-                        "Picture" to Icons.Filled.AspectRatio
+                        stringResource(R.string.common_playback) to Icons.Filled.Tune,
+                        stringResource(R.string.player_picture) to Icons.Filled.AspectRatio
                     )
                 }
 

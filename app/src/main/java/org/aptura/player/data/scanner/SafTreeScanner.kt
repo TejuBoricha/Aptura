@@ -10,6 +10,8 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import org.aptura.player.R
+import org.aptura.player.core.platform.AppText
 import org.aptura.player.data.database.MediaItemEntity
 import java.util.ArrayDeque
 import kotlin.math.abs
@@ -235,7 +237,7 @@ class SafTreeScanner(
             }
             name?.takeIf { it.isNotBlank() } ?: rootDocId.substringAfterLast(':').substringAfterLast('/')
         } catch (_: Throwable) {
-            rootDocId.substringAfterLast(':').substringAfterLast('/').ifBlank { "Custom Folder" }
+            rootDocId.substringAfterLast(':').substringAfterLast('/').ifBlank { AppText.get(R.string.media_custom_folder) }
         }
     }
 

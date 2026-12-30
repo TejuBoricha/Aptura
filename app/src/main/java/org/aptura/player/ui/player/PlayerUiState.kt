@@ -1,6 +1,9 @@
 package org.aptura.player.ui.player
 
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
+import org.aptura.player.R
+import org.aptura.player.core.platform.AppText
 import org.aptura.player.domain.model.AbRepeatState
 import org.aptura.player.domain.model.AudioEnhancementState
 import org.aptura.player.domain.model.DetectedSidecarSubtitle
@@ -10,12 +13,14 @@ import org.aptura.player.domain.model.PlayMode
 /**
  * Aspect ratio display modes for the video surface (FR-CTRL-005, SCR-010).
  */
-enum class AspectRatioMode(val label: String) {
-    FIT("Fit"),
-    FILL("Fill"),
-    ZOOM("Zoom"),
-    FIXED_16_9("16:9"),
-    FIXED_4_3("4:3");
+enum class AspectRatioMode(@param:StringRes private val labelRes: Int) {
+    FIT(R.string.common_fit),
+    FILL(R.string.common_fill),
+    ZOOM(R.string.common_zoom),
+    FIXED_16_9(R.string.common_ratio_16_9),
+    FIXED_4_3(R.string.common_ratio_4_3);
+
+    val label: String get() = AppText.get(labelRes)
 
     fun next(): AspectRatioMode {
         val all = entries

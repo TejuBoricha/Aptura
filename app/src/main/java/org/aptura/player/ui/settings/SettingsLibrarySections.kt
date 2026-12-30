@@ -34,11 +34,15 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import org.aptura.player.R
+import org.aptura.player.core.platform.AppText
 import org.aptura.player.core.settings.ApturaSettings
 import org.aptura.player.theme.ApturaColors
 import org.aptura.player.theme.ApturaTypography
@@ -67,24 +71,24 @@ internal fun LibrarySection(
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        SectionLabel("Library & storage")
+        SectionLabel(stringResource(R.string.settings_library_storage))
         SettingsPanel {
             // Whether Aptura may list the videos on this device. It used to be answerable only in the first-run
             // dialog, so there was no way to look at it, give it later or take it back.
             ActionRow(
                 icon = Icons.Default.VideoLibrary,
-                title = "Video access",
+                title = stringResource(R.string.settings_video_access),
                 subtitle = when {
-                    isPartialVideoAccess -> "Selected videos only. You can pick more or allow all videos."
-                    hasVideoAccess -> "Allowed. Aptura can list the videos on this device."
-                    else -> "Not allowed. Aptura only sees videos you open or add."
+                    isPartialVideoAccess -> stringResource(R.string.settings_selected_videos_only_you_can_pick)
+                    hasVideoAccess -> stringResource(R.string.settings_allowed_aptura_can_list_the_videos)
+                    else -> stringResource(R.string.settings_not_allowed_aptura_only_sees_videos)
                 },
                 trailing = {
                     PillButton(
                         text = when {
-                            isPartialVideoAccess -> "Select more"
-                            hasVideoAccess -> "Manage"
-                            else -> "Allow"
+                            isPartialVideoAccess -> stringResource(R.string.common_select_more)
+                            hasVideoAccess -> stringResource(R.string.settings_manage)
+                            else -> stringResource(R.string.settings_allow)
                         },
                         onClick = if (isPartialVideoAccess) onSelectMoreVideosClick else onVideoAccessClick,
                         modifier = Modifier.testTag(VIDEO_ACCESS_BUTTON_TAG)
@@ -95,11 +99,11 @@ internal fun LibrarySection(
             // Custom Storage Folders (SAF - FR-LIB-005)
             ActionRow(
                 icon = Icons.Default.Folder,
-                title = "Extra folders",
-                subtitle = "Folders and SD cards Aptura can't find on its own",
+                title = stringResource(R.string.settings_extra_folders),
+                subtitle = stringResource(R.string.settings_folders_and_sd_cards_aptura_cant),
                 trailing = {
                     PillButton(
-                        text = "Add",
+                        text = stringResource(R.string.settings_add),
                         onClick = onAddFolderClick,
                         leading = {
                             Icon(Icons.Default.Add, contentDescription = null, tint = ApturaColors.AccentPrimary, modifier = Modifier.size(16.dp))
@@ -126,41 +130,41 @@ internal fun LibrarySection(
             PanelDivider()
             ActionRow(
                 icon = Icons.Default.Refresh,
-                title = "Rescan library",
-                subtitle = "Find new, renamed or moved videos",
+                title = stringResource(R.string.common_rescan_library),
+                subtitle = stringResource(R.string.settings_find_new_renamed_or_moved_videos),
                 onClick = {
                     onRescanClick()
-                    Toast.makeText(context, "Scanning library for changes…", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, AppText.get(R.string.settings_scanning_library_for_changes), Toast.LENGTH_SHORT).show()
                 }
             )
             if (hiddenVideoCount > 0) {
                 PanelDivider()
                 ActionRow(
                     icon = Icons.Default.VisibilityOff,
-                    title = "Hidden videos",
-                    subtitle = "$hiddenVideoCount hidden from your library",
-                    trailing = { PillButton("Show", onShowHiddenVideos) }
+                    title = stringResource(R.string.settings_hidden_videos),
+                    subtitle = pluralStringResource(R.plurals.settings_hidden_count, hiddenVideoCount, hiddenVideoCount),
+                    trailing = { PillButton(stringResource(R.string.settings_show), onShowHiddenVideos) }
                 )
             }
             if (missingVideoCount > 0) {
                 PanelDivider()
                 ActionRow(
                     icon = Icons.Default.DeleteOutline,
-                    title = "Missing videos",
-                    subtitle = "$missingVideoCount no longer found on this device",
-                    trailing = { PillButton("Remove all", onClick = { onDialog(SettingsDialog.CLEAR_MISSING) }, tint = ApturaColors.StatusError) }
+                    title = stringResource(R.string.settings_missing_videos),
+                    subtitle = pluralStringResource(R.plurals.settings_missing_count, missingVideoCount, missingVideoCount),
+                    trailing = { PillButton(stringResource(R.string.settings_remove_all), onClick = { onDialog(SettingsDialog.CLEAR_MISSING) }, tint = ApturaColors.StatusError) }
                 )
             }
             PanelDivider()
             // Thumbnail Cache Management (FR-LIB-022)
             ActionRow(
                 icon = Icons.Default.DeleteSweep,
-                title = "Thumbnail cache",
-                subtitle = "${MediaFormatters.formatFileSize(cacheSizeBytes)} of preview images",
+                title = stringResource(R.string.settings_thumbnail_cache),
+                subtitle = stringResource(R.string.settings_of_preview_images, MediaFormatters.formatFileSize(cacheSizeBytes)),
                 trailing = {
                     // Clearing a cache loses nothing (previews are rebuilt), so it is not painted as destructive.
                     PillButton(
-                        text = "Clear",
+                        text = stringResource(R.string.common_clear),
                         onClick = onClearCacheClick
                     )
                 }
@@ -177,16 +181,16 @@ internal fun HistorySection(
     onDialog: (SettingsDialog) -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        SectionLabel("History & backup")
+        SectionLabel(stringResource(R.string.settings_history_backup))
         SettingsPanel {
             // Watch History Management (audit DATA-09)
             ActionRow(
                 icon = Icons.Default.History,
-                title = "Watch history",
-                subtitle = "Playback progress and Continue Watching",
+                title = stringResource(R.string.settings_watch_history),
+                subtitle = stringResource(R.string.settings_playback_progress_and_continue_watching),
                 trailing = {
                     PillButton(
-                        text = "Clear",
+                        text = stringResource(R.string.common_clear),
                         onClick = { onDialog(SettingsDialog.CLEAR_HISTORY) },
                         tint = ApturaColors.StatusError
                     )
@@ -196,11 +200,11 @@ internal fun HistorySection(
             // Local Backup & Restore (FEAT-05)
             ActionRow(
                 icon = Icons.Default.Description,
-                title = "Back up data",
-                subtitle = "Save settings, progress, and bookmarks to a JSON file",
+                title = stringResource(R.string.settings_back_up_data),
+                subtitle = stringResource(R.string.settings_save_settings_progress_and_bookmarks_to),
                 trailing = {
                     PillButton(
-                        text = "Export",
+                        text = stringResource(R.string.settings_export),
                         onClick = onExportBackup
                     )
                 }
@@ -208,11 +212,11 @@ internal fun HistorySection(
             PanelDivider()
             ActionRow(
                 icon = Icons.Default.Refresh,
-                title = "Restore data",
-                subtitle = "Restore saved settings, progress, and bookmarks from a file",
+                title = stringResource(R.string.settings_restore_data),
+                subtitle = stringResource(R.string.settings_restore_saved_settings_progress_and_bookmarks),
                 trailing = {
                     PillButton(
-                        text = "Restore",
+                        text = stringResource(R.string.settings_restore),
                         onClick = onRestoreBackup
                     )
                 }
@@ -252,7 +256,7 @@ private fun FolderChip(name: String, onRemove: () -> Unit) {
             onClick = onRemove,
             modifier = Modifier
                 .size(48.dp)
-                .semantics { contentDescription = "Remove folder" }
+                .semantics { contentDescription = AppText.get(R.string.settings_remove_folder) }
         ) {
             Icon(
                 imageVector = Icons.Default.DeleteOutline,

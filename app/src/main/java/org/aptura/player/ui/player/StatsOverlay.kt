@@ -50,12 +50,15 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import org.aptura.player.R
+import org.aptura.player.core.platform.AppText
 import org.aptura.player.domain.model.PlaybackStatsInfo
 import org.aptura.player.theme.ApturaColors
 import org.aptura.player.theme.ApturaTypography
@@ -115,7 +118,7 @@ fun StatsOverlay(
                 )
                 // Named as the switch that opens it is ("Playback stats"), and short enough to stay on one line.
                 Text(
-                    text = "Playback stats",
+                    text = stringResource(R.string.player_playback_stats),
                     style = ApturaTypography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = ApturaColors.TextHighEmphasis,
@@ -132,13 +135,13 @@ fun StatsOverlay(
                             haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
                             val bundle = buildDiagnosticsString(stats)
                             clipboardManager.setText(AnnotatedString(bundle))
-                            android.widget.Toast.makeText(context, "Copied stats to clipboard", android.widget.Toast.LENGTH_SHORT).show()
+                            android.widget.Toast.makeText(context, AppText.get(R.string.player_copied_stats_to_clipboard), android.widget.Toast.LENGTH_SHORT).show()
                         },
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Filled.ContentCopy,
-                            contentDescription = "Copy stats",
+                            contentDescription = stringResource(R.string.player_copy_stats),
                             tint = ApturaColors.TextMediumEmphasis,
                             modifier = Modifier.size(18.dp)
                         )
@@ -151,7 +154,7 @@ fun StatsOverlay(
                     ) {
                         Icon(
                             imageVector = Icons.Filled.Close,
-                            contentDescription = "Close stats",
+                            contentDescription = stringResource(R.string.player_close_stats),
                             tint = ApturaColors.TextMediumEmphasis,
                             modifier = Modifier.size(18.dp)
                         )
@@ -206,7 +209,7 @@ fun StatsOverlay(
                                         )
                                 )
                                 Text(
-                                    text = if (stats.isHardwareAccelerated) "Hardware Accelerated" else "Compatibility Fallback",
+                                    text = if (stats.isHardwareAccelerated) stringResource(R.string.player_hardware_accelerated) else stringResource(R.string.player_compatibility_fallback),
                                     style = ApturaTypography.labelSmall,
                                     fontWeight = FontWeight.SemiBold,
                                     color = if (stats.isHardwareAccelerated) ApturaColors.AccentPrimary else ApturaColors.StatusWarning,
@@ -236,17 +239,17 @@ fun StatsOverlay(
                             verticalArrangement = Arrangement.spacedBy(if (largeFont) 8.dp else 6.dp)
                         ) {
                             // Decoder Section
-                            StatsRow(label = "Decode Path", value = stats.decoderPath)
-                            StatsRow(label = "Video Decoder", value = stats.videoDecoderName.ifBlank { "Auto" })
+                            StatsRow(label = stringResource(R.string.player_decode_path), value = stats.decoderPath)
+                            StatsRow(label = stringResource(R.string.player_video_decoder), value = stats.videoDecoderName.ifBlank { stringResource(R.string.player_auto) })
                             if (stats.videoCodec.isNotBlank()) {
-                                StatsRow(label = "Video Codec", value = stats.videoCodec)
+                                StatsRow(label = stringResource(R.string.player_video_codec), value = stats.videoCodec)
                             }
 
                             // Video Stream Section
                             if (stats.videoResolution.isNotBlank()) {
                                 val fpsStr = if (stats.frameRate > 0f) " @ %.1f fps".format(Locale.US, stats.frameRate) else ""
                                 StatsRow(
-                                    label = "Resolution / FPS",
+                                    label = stringResource(R.string.player_resolution_fps),
                                     value = "${stats.videoResolution}$fpsStr",
                                     isTabular = true
                                 )
@@ -258,12 +261,12 @@ fun StatsOverlay(
                                 } else {
                                     "${stats.videoBitrateKbps} kbps"
                                 }
-                            } else "Unknown"
-                            StatsRow(label = "Video Bitrate", value = bitrateStr, isTabular = true)
+                            } else stringResource(R.string.common_unknown)
+                            StatsRow(label = stringResource(R.string.player_video_bitrate), value = bitrateStr, isTabular = true)
 
                             val dropPctStr = "%.1f%%".format(Locale.US, stats.dropPercentage)
                             StatsRow(
-                                label = "Dropped Frames",
+                                label = stringResource(R.string.player_dropped_frames),
                                 value = "${stats.droppedFrames} ($dropPctStr)",
                                 isTabular = true,
                                 isWarning = stats.dropPercentage > 5f
@@ -277,18 +280,18 @@ fun StatsOverlay(
                             Spacer(modifier = Modifier.height(4.dp))
 
                             // Audio Section
-                            StatsRow(label = "Audio Decoder", value = stats.audioDecoderName.ifBlank { "Auto" })
+                            StatsRow(label = stringResource(R.string.player_audio_decoder), value = stats.audioDecoderName.ifBlank { stringResource(R.string.player_auto) })
                             if (stats.audioCodec.isNotBlank()) {
-                                StatsRow(label = "Audio Codec", value = stats.audioCodec)
+                                StatsRow(label = stringResource(R.string.player_audio_codec), value = stats.audioCodec)
                             }
                             StatsRow(
-                                label = "Audio Channels",
+                                label = stringResource(R.string.player_audio_channels),
                                 value = if (stats.audioSampleRateHz > 0) "${stats.audioChannels} · ${stats.audioSampleRateHz} Hz" else stats.audioChannels,
                                 isTabular = true
                             )
                             if (stats.audioBitrateKbps > 0) {
                                 StatsRow(
-                                    label = "Audio Bitrate",
+                                    label = stringResource(R.string.player_audio_bitrate),
                                     value = "${stats.audioBitrateKbps} kbps",
                                     isTabular = true
                                 )
@@ -298,12 +301,12 @@ fun StatsOverlay(
                             val avSign = if (stats.audioDelayMs > 0) "+" else ""
                             val subSign = if (stats.subtitleDelayMs > 0) "+" else ""
                             StatsRow(
-                                label = "A/V Sync Offset",
+                                label = stringResource(R.string.player_a_v_sync_offset),
                                 value = "$avSign${stats.audioDelayMs} ms",
                                 isTabular = true
                             )
                             StatsRow(
-                                label = "Subtitle Offset",
+                                label = stringResource(R.string.player_subtitle_offset),
                                 value = "$subSign${stats.subtitleDelayMs} ms",
                                 isTabular = true
                             )

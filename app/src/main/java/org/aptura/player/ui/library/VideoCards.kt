@@ -52,12 +52,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.aptura.player.R
 import org.aptura.player.domain.model.LibraryDensity
 import org.aptura.player.domain.model.LibraryDetail
 import org.aptura.player.theme.ApturaColors
@@ -384,7 +386,7 @@ private fun Modifier.clickableCard(card: VideoCardUiModel, actions: VideoCardAct
         combinedClickable(
             onClick = onClick,
             onLongClick = onLongClick,
-            onLongClickLabel = "Select video"
+            onLongClickLabel = stringResource(R.string.library_select_video)
         )
     } else {
         clickable(onClick = onClick)
@@ -448,14 +450,14 @@ internal fun VideoThumbnailFrame(
             ) {
                 Icon(
                     imageVector = Icons.Default.Check,
-                    contentDescription = "Selected",
+                    contentDescription = stringResource(R.string.common_selected),
                     tint = ApturaColors.TextOnAccent,
                     modifier = Modifier.padding(5.dp)
                 )
             }
         } else if (card.isCompleted && !card.isMissing && pillsFit) {
             ThumbnailPill(
-                text = "Watched",
+                text = stringResource(R.string.library_watched),
                 icon = Icons.Default.Check,
                 modifier = Modifier
                     .align(Alignment.TopStart)
@@ -474,7 +476,7 @@ internal fun VideoThumbnailFrame(
             ) {
                 Icon(
                     imageVector = Icons.Default.Star,
-                    contentDescription = "Favorite",
+                    contentDescription = stringResource(R.string.library_favorite),
                     tint = ApturaColors.AccentPrimary,
                     modifier = Modifier.size(14.dp)
                 )
@@ -513,7 +515,7 @@ internal fun VideoThumbnailFrame(
                 )
                 if (pillsFit) {
                     Spacer(Modifier.width(4.dp))
-                    Text(text = "Missing", style = ApturaTypography.labelSmall, color = Color.Black)
+                    Text(text = stringResource(R.string.library_missing), style = ApturaTypography.labelSmall, color = Color.Black)
                 }
             }
         }
@@ -559,7 +561,7 @@ internal fun VideoOverflowButton(card: VideoCardUiModel, actions: VideoCardActio
                         imageVector = Icons.Default.MoreVert,
                         // With a grid full of identical ellipses, "More actions" alone tells a screen-reader user
                         // nothing about which video will be changed.
-                        contentDescription = "More actions for ${card.title}",
+                        contentDescription = stringResource(R.string.common_more_actions_for, card.title),
                         tint = ApturaColors.TextOnScrim,
                         modifier = Modifier.size(18.dp)
                     )
@@ -567,7 +569,7 @@ internal fun VideoOverflowButton(card: VideoCardUiModel, actions: VideoCardActio
             } else {
                 Icon(
                     imageVector = Icons.Default.MoreVert,
-                    contentDescription = "More actions for ${card.title}",
+                    contentDescription = stringResource(R.string.common_more_actions_for, card.title),
                     tint = ApturaColors.TextMediumEmphasis,
                     modifier = Modifier.size(20.dp)
                 )
@@ -584,39 +586,39 @@ internal fun VideoOverflowButton(card: VideoCardUiModel, actions: VideoCardActio
                     expanded = false
                     action(card)
                 }
-                ApturaMenuItem("Video details", Icons.Outlined.Info, onClick = { pick(onMore) })
+                ApturaMenuItem(stringResource(R.string.library_video_details), Icons.Outlined.Info, onClick = { pick(onMore) })
                 if (card.isMissing) {
                     // A missing file cannot play, move, share or be deleted again. The only honest action is to
                     // remove its index row (and its saved progress).
                     actions.onRemoveMissing?.let { remove ->
                         MenuDivider()
                         ApturaMenuItem(
-                            "Remove from library",
+                            stringResource(R.string.library_remove_from_library),
                             Icons.Default.RemoveCircleOutline,
                             onClick = { pick(remove) },
                             tone = ApturaTone.Destructive
                         )
                     }
                 } else {
-                    actions.onPlayNext?.let { ApturaMenuItem("Play next", Icons.AutoMirrored.Filled.PlaylistPlay, onClick = { pick(it) }) }
-                    actions.onAddToQueue?.let { ApturaMenuItem("Add to queue", Icons.AutoMirrored.Filled.PlaylistAdd, onClick = { pick(it) }) }
-                    actions.onAddToPlaylist?.let { ApturaMenuItem("Add to playlist", Icons.Outlined.LibraryAdd, onClick = { pick(it) }) }
+                    actions.onPlayNext?.let { ApturaMenuItem(stringResource(R.string.library_play_next), Icons.AutoMirrored.Filled.PlaylistPlay, onClick = { pick(it) }) }
+                    actions.onAddToQueue?.let { ApturaMenuItem(stringResource(R.string.library_add_to_queue), Icons.AutoMirrored.Filled.PlaylistAdd, onClick = { pick(it) }) }
+                    actions.onAddToPlaylist?.let { ApturaMenuItem(stringResource(R.string.common_add_to_playlist), Icons.Outlined.LibraryAdd, onClick = { pick(it) }) }
                     actions.onToggleFavorite?.let {
                         ApturaMenuItem(
-                            if (card.isFavorite) "Remove from favorites" else "Add to favorites",
+                            if (card.isFavorite) stringResource(R.string.library_remove_from_favorites) else stringResource(R.string.library_add_to_favorites),
                             if (card.isFavorite) Icons.Default.Star else Icons.Outlined.StarOutline,
                             onClick = { pick(it) }
                         )
                     }
-                    actions.onSelect?.let { ApturaMenuItem("Select", Icons.Outlined.CheckCircle, onClick = { pick(it) }) }
+                    actions.onSelect?.let { ApturaMenuItem(stringResource(R.string.library_select), Icons.Outlined.CheckCircle, onClick = { pick(it) }) }
                     if (actions.onMove != null || actions.onShare != null || actions.onMoreFileActions != null) MenuDivider()
-                    actions.onMove?.let { ApturaMenuItem("Move to folder", Icons.AutoMirrored.Filled.DriveFileMove, onClick = { pick(it) }) }
-                    actions.onShare?.let { ApturaMenuItem("Share", Icons.Default.Share, onClick = { pick(it) }) }
-                    actions.onMoreFileActions?.let { ApturaMenuItem("More file actions", Icons.Default.DriveFileRenameOutline, onClick = { pick(it) }) }
+                    actions.onMove?.let { ApturaMenuItem(stringResource(R.string.library_move_to_folder), Icons.AutoMirrored.Filled.DriveFileMove, onClick = { pick(it) }) }
+                    actions.onShare?.let { ApturaMenuItem(stringResource(R.string.common_share), Icons.Default.Share, onClick = { pick(it) }) }
+                    actions.onMoreFileActions?.let { ApturaMenuItem(stringResource(R.string.library_more_file_actions), Icons.Default.DriveFileRenameOutline, onClick = { pick(it) }) }
                     if (actions.onHide != null || actions.onDelete != null) MenuDivider()
-                    actions.onHide?.let { ApturaMenuItem("Hide from library", Icons.Default.VisibilityOff, onClick = { pick(it) }) }
+                    actions.onHide?.let { ApturaMenuItem(stringResource(R.string.library_hide_from_library), Icons.Default.VisibilityOff, onClick = { pick(it) }) }
                     actions.onDelete?.let {
-                        ApturaMenuItem("Delete video", Icons.Default.DeleteOutline, onClick = { pick(it) }, tone = ApturaTone.Destructive)
+                        ApturaMenuItem(stringResource(R.string.library_delete_video), Icons.Default.DeleteOutline, onClick = { pick(it) }, tone = ApturaTone.Destructive)
                     }
                 }
             }

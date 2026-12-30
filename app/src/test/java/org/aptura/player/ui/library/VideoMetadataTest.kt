@@ -7,8 +7,13 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 import java.util.Calendar
 import java.util.Locale
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /** What each level of detail says under a video's title. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class VideoMetadataTest {
 
     private val now = Calendar.getInstance().apply { set(2026, Calendar.OCTOBER, 29, 12, 0, 0) }.timeInMillis

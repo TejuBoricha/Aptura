@@ -18,7 +18,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import org.aptura.player.R
+import org.aptura.player.core.platform.AppText
 import org.aptura.player.domain.model.DomainMediaItem
 import org.aptura.player.ui.components.ApturaDialog
 import org.aptura.player.ui.components.DialogOptionRow
@@ -168,7 +172,7 @@ internal fun LibraryModalSurfaces(
                     val prevCompleted = item.isCompleted
                     actions.onResetProgress(item.uri)
                     modals.active = LibraryActiveModal.Details(item.copy(playbackPositionMs = 0L, isCompleted = false))
-                    actions.onShowUndo("Progress reset for \"${MediaFormatters.cleanTitle(item.title)}\"") {
+                    actions.onShowUndo(AppText.get(R.string.library_progress_reset_for, MediaFormatters.cleanTitle(item.title))) {
                         actions.onRestoreProgress(item.uri, prevPos, prevCompleted)
                         if ((modals.active as? LibraryActiveModal.Details)?.item?.uri == item.uri) {
                             modals.active = LibraryActiveModal.Details(
@@ -209,23 +213,23 @@ internal fun LibraryModalSurfaces(
             val item = modal.item
             ApturaDialog(
                 onDismissRequest = { modals.active = null },
-                title = "More file actions",
+                title = stringResource(R.string.library_more_file_actions),
                 message = MediaFormatters.cleanTitle(item.title),
                 confirmLabel = null,
                 onConfirm = {},
-                dismissLabel = "Close"
+                dismissLabel = stringResource(R.string.common_close)
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     DialogOptionRow(
                         icon = Icons.Default.DriveFileRenameOutline,
-                        title = "Rename",
-                        subtitle = "Change the file name on your device",
+                        title = stringResource(R.string.common_rename),
+                        subtitle = stringResource(R.string.library_change_the_file_name_on_your),
                         onClick = { modals.active = LibraryActiveModal.Rename(item) }
                     )
                     DialogOptionRow(
                         icon = Icons.Outlined.ContentCopy,
-                        title = "Copy",
-                        subtitle = "Keep this file and paste a copy into another folder",
+                        title = stringResource(R.string.library_copy),
+                        subtitle = stringResource(R.string.library_keep_this_file_and_paste_a),
                         onClick = {
                             selection.putOnClipboard(listOf(item.uri), isCut = false)
                             modals.active = null
@@ -233,8 +237,8 @@ internal fun LibraryModalSurfaces(
                     )
                     DialogOptionRow(
                         icon = Icons.Outlined.ContentCut,
-                        title = "Cut",
-                        subtitle = "Move it to the folder you choose with Paste",
+                        title = stringResource(R.string.library_cut),
+                        subtitle = stringResource(R.string.library_move_it_to_the_folder_you),
                         onClick = {
                             selection.putOnClipboard(listOf(item.uri), isCut = true)
                             modals.active = null
@@ -320,15 +324,15 @@ internal fun LibraryModalSurfaces(
             ApturaDialog(
                 onDismissRequest = { modals.active = null },
                 icon = Icons.Default.VisibilityOff,
-                title = "Hide ${items.size} video${if (items.size == 1) "" else "s"}?",
-                message = "The files stay on your device. They will be hidden from Aptura, including after a rescan, and can be restored from Settings.",
-                confirmLabel = "Hide videos",
+                title = pluralStringResource(R.plurals.library_hide_question, items.size, items.size),
+                message = stringResource(R.string.library_the_files_stay_on_your_device),
+                confirmLabel = stringResource(R.string.library_hide_videos),
                 onConfirm = {
                     val hiddenUris = items.map { it.uri }
                     items.forEach { actions.onRemoveVideo(it.uri) }
                     selection.clear()
                     modals.active = null
-                    actions.onShowUndo("${items.size} ${if (items.size == 1) "video" else "videos"} hidden") {
+                    actions.onShowUndo(AppText.count(R.plurals.library_videos_hidden, items.size, items.size)) {
                         hiddenUris.forEach { actions.onUnhideVideo(it) }
                     }
                 }
@@ -397,7 +401,7 @@ private fun MoveToFolderSurface(
     val sourceFolders = remember(uris, state.videos) { state.foldersOf(uris) }
     val count = "${uris.size} ${if (uris.size == 1) "video" else "videos"}"
     FolderDestinationSheet(
-        title = if (modal.isMove) "Move $count to..." else "Copy $count to...",
+        title = if (modal.isMove) stringResource(R.string.library_move_to, count) else stringResource(R.string.library_copy_to, count),
         folders = state.folders,
         labels = labels,
         summaries = state.folderSummaries,

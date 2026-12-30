@@ -64,6 +64,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -76,6 +77,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.first
+import org.aptura.player.R
+import org.aptura.player.core.platform.AppText
 import org.aptura.player.domain.model.FolderLayout
 import org.aptura.player.theme.ApturaColors
 import org.aptura.player.theme.ApturaTypography
@@ -140,7 +143,7 @@ internal fun FolderStrip(
         IconButton(onClick = onBrowseFolders, modifier = Modifier.size(48.dp).testTag(BROWSE_FOLDERS_TAG)) {
             Icon(
                 imageVector = Icons.Outlined.FolderCopy,
-                contentDescription = "Browse all folders",
+                contentDescription = stringResource(R.string.library_browse_all_folders),
                 tint = ApturaColors.TextMediumEmphasis
             )
         }
@@ -154,7 +157,7 @@ internal fun FolderStrip(
             ) {
                 item(key = "all_videos", contentType = "folder_chip") {
                     FolderFilterChip(
-                        label = "All videos",
+                        label = stringResource(R.string.library_all_videos),
                         count = totalCount,
                         selected = selectedFolder == null,
                         onClick = { onFolderSelected(null) }
@@ -163,7 +166,7 @@ internal fun FolderStrip(
                 if (showFavorites) {
                     item(key = "favorites", contentType = "folder_chip") {
                         FolderFilterChip(
-                            label = "Favorites",
+                            label = stringResource(R.string.library_favorites),
                             count = favoriteCount,
                             selected = selectedFolder == FAVORITES_COLLECTION_KEY,
                             onClick = { onFolderSelected(FAVORITES_COLLECTION_KEY) }
@@ -190,7 +193,7 @@ internal fun FolderStrip(
         IconButton(onClick = onAddFolder, modifier = Modifier.size(48.dp).testTag(ADD_FOLDER_TAG)) {
             Icon(
                 imageVector = Icons.Outlined.CreateNewFolder,
-                contentDescription = "Add custom media folder",
+                contentDescription = stringResource(R.string.library_add_custom_media_folder),
                 tint = ApturaColors.AccentPrimary
             )
         }
@@ -225,7 +228,7 @@ private fun PlaylistsChip(onClick: () -> Unit) {
         },
         label = {
             Text(
-                text = "Playlists",
+                text = stringResource(R.string.common_playlists),
                 style = ApturaTypography.labelLarge.copy(fontFeatureSettings = "", fontWeight = FontWeight.Medium),
                 maxLines = 1
             )
@@ -344,7 +347,7 @@ internal fun FolderSwipeHintPill(hint: FolderSwipeHint?, modifier: Modifier = Mo
                 .padding(horizontal = 16.dp, vertical = 10.dp)
                 .semantics {
                     liveRegion = LiveRegionMode.Polite
-                    contentDescription = "${shown.label}, folder ${shown.position} of ${shown.total}"
+                    contentDescription = AppText.get(R.string.library_folder_of, shown.label, shown.position, shown.total)
                 },
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -360,7 +363,7 @@ internal fun FolderSwipeHintPill(hint: FolderSwipeHint?, modifier: Modifier = Mo
             )
             Spacer(Modifier.width(10.dp))
             Text(
-                text = "${shown.position} of ${shown.total}",
+                text = stringResource(R.string.common_of, shown.position, shown.total),
                 style = ApturaTypography.labelMedium.copy(fontFeatureSettings = "tnum"),
                 color = ApturaColors.TextOnScrim.copy(alpha = 0.75f)
             )
@@ -404,7 +407,7 @@ internal fun FolderBrowserSheet(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 Text(
-                    text = "Folders",
+                    text = stringResource(R.string.library_folders),
                     style = ApturaTypography.headlineSmall,
                     color = ApturaColors.TextHighEmphasis,
                     modifier = Modifier.weight(1f).semantics { heading() }
@@ -417,13 +420,13 @@ internal fun FolderBrowserSheet(
                 ) {
                     Icon(
                         imageVector = if (layout == FolderLayout.LIST) Icons.Outlined.GridView else Icons.AutoMirrored.Outlined.ViewList,
-                        contentDescription = if (layout == FolderLayout.LIST) "Show folders as a grid" else "Show folders as a list",
+                        contentDescription = if (layout == FolderLayout.LIST) stringResource(R.string.library_show_folders_as_a_grid) else stringResource(R.string.library_show_folders_as_a_list),
                         tint = ApturaColors.TextMediumEmphasis
                     )
                 }
             }
             ApturaOutlinedButton(
-                text = "Add folder",
+                text = stringResource(R.string.library_add_folder),
                 icon = Icons.Outlined.CreateNewFolder,
                 onClick = {
                     onDismiss()
@@ -435,7 +438,7 @@ internal fun FolderBrowserSheet(
 
             val allEntry = FolderEntry(
                 folder = null,
-                label = "All videos",
+                label = stringResource(R.string.library_all_videos),
                 summary = FolderSummary(libraryVideoCount, librarySizeBytes, libraryDurationMs)
             )
             val entries = listOf(allEntry) + folders.map { folder ->
@@ -479,7 +482,7 @@ internal fun FolderBrowserSheet(
 internal data class FolderEntry(val folder: String?, val label: String, val summary: FolderSummary?)
 
 private fun FolderSummary.describe(): String = buildString {
-    append(if (videoCount == 1) "1 video" else "$videoCount videos")
+    append(AppText.count(R.plurals.common_videos, videoCount, videoCount))
     if (totalBytes > 0L) append("  ·  ${MediaFormatters.formatFileSize(totalBytes)}")
     if (totalDurationMs > 0L) append("  ·  ${MediaFormatters.formatRuntime(totalDurationMs)}")
 }
@@ -544,7 +547,7 @@ private fun FolderRow(entry: FolderEntry, selected: Boolean, onClick: () -> Unit
         if (selected) {
             Icon(
                 imageVector = Icons.Filled.Check,
-                contentDescription = "Current folder",
+                contentDescription = stringResource(R.string.library_current_folder),
                 tint = ApturaColors.AccentPrimary,
                 modifier = Modifier.padding(end = 8.dp).size(22.dp)
             )
@@ -580,7 +583,7 @@ private fun FolderCard(entry: FolderEntry, selected: Boolean, onClick: () -> Uni
                 ) {
                     Icon(
                         Icons.Filled.Check,
-                        contentDescription = "Current folder",
+                        contentDescription = stringResource(R.string.library_current_folder),
                         tint = ApturaColors.TextOnAccent,
                         modifier = Modifier.size(16.dp)
                     )

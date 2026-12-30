@@ -1,5 +1,7 @@
 package org.aptura.player.core.backup
 
+import org.aptura.player.R
+import org.aptura.player.core.platform.AppText
 import org.aptura.player.data.database.BookmarkEntity
 import org.aptura.player.data.database.MediaItemEntity
 import org.aptura.player.data.scanner.SafTreeScanner
@@ -56,7 +58,7 @@ class BackupFile internal constructor(
         /** Far above a real backup (about 700 bytes per video); stops a wrong file from filling the memory. */
         internal const val MAX_BYTES = 16 * 1024 * 1024
 
-        private const val DAMAGED = "This file is not an Aptura backup, or it is damaged"
+        private val DAMAGED: String get() = AppText.get(R.string.settings_backup_damaged)
 
         /** Reads and checks the whole of [input]. Throws [InvalidBackupException] if any part cannot be used. */
         fun read(input: InputStream): BackupFile {
@@ -78,7 +80,7 @@ class BackupFile internal constructor(
                 val count = input.read(buffer)
                 if (count < 0) break
                 if (bytes.size() + count > MAX_BYTES) {
-                    throw InvalidBackupException("This file is too large to be an Aptura backup")
+                    throw InvalidBackupException(AppText.get(R.string.settings_this_file_is_too_large_to))
                 }
                 bytes.write(buffer, 0, count)
             }
@@ -89,7 +91,7 @@ class BackupFile internal constructor(
             if (root.optString("format") != ApturaBackupCoordinator.BACKUP_FORMAT) throw InvalidBackupException(DAMAGED)
             val version = root.int("version", 1)
             if (version > ApturaBackupCoordinator.BACKUP_VERSION) {
-                throw InvalidBackupException("This backup was made by a newer version of Aptura. Update the app first")
+                throw InvalidBackupException(AppText.get(R.string.settings_this_backup_was_made_by_a))
             }
 
             val settings = if (root.isNull("settings")) null else root.getJSONObject("settings")

@@ -11,6 +11,8 @@ import android.os.Build
 import android.provider.MediaStore
 import androidx.annotation.RequiresApi
 import androidx.core.net.toUri
+import org.aptura.player.R
+import org.aptura.player.core.platform.AppText
 
 /** Result of asking Android to move a video file to another MediaStore folder in-place. */
 sealed interface MoveOutcome {
@@ -127,20 +129,20 @@ class MediaMover(
             return cannotModify()
         }
         if (sdkInt == Build.VERSION_CODES.Q && isDownloadFolder(destinationPath)) {
-            return MoveOutcome.Failed("Videos cannot be moved directly to the Download folder on Android 10. Choose 'Browse device storage...' to select a folder.")
+            return MoveOutcome.Failed(AppText.get(R.string.media_videos_cannot_be_moved_directly_to))
         }
         val uri = try {
             uriString.toUri()
         } catch (_: Throwable) {
-            return MoveOutcome.Failed("Invalid file location.")
+            return MoveOutcome.Failed(AppText.get(R.string.media_invalid_file_location))
         }
         if (uri.scheme != "content" || uri.authority != MediaStore.AUTHORITY) {
-            return MoveOutcome.Failed("Only MediaStore files can be moved in-place.")
+            return MoveOutcome.Failed(AppText.get(R.string.media_only_mediastore_files_can_be_moved))
         }
         // Rewriting RELATIVE_PATH never changes the volume, so it would report "Moved" while the file stayed where it
         // was. The library sends such moves to the copy path; this keeps a direct call from lying too.
         if (!canMoveAllInPlace(listOf(uriString), destinationPath)) {
-            return MoveOutcome.Failed("That folder is on another storage, so the video has to be copied there instead of moved in place.")
+            return MoveOutcome.Failed(AppText.get(R.string.media_that_folder_is_on_another_storage))
         }
         val resolver = context.contentResolver
         val relativePath = MediaFileTransfer.relativePathFor(destinationPath)
@@ -150,11 +152,11 @@ class MediaMover(
 
         return try {
             val rows = resolver.update(uri, values, null, null)
-            if (rows > 0) MoveOutcome.Moved else MoveOutcome.Failed("Could not move video.")
+            if (rows > 0) MoveOutcome.Moved else MoveOutcome.Failed(AppText.get(R.string.media_could_not_move_video))
         } catch (e: SecurityException) {
             requestConsent(resolver, listOf(uri), e)
         } catch (error: Exception) {
-            MoveOutcome.Failed(error.message ?: "Move failed.")
+            MoveOutcome.Failed(error.message ?: AppText.get(R.string.media_move_failed))
         }
     }
 
@@ -199,7 +201,7 @@ class MediaMover(
         (e as? RecoverableSecurityException)?.userAction?.actionIntent?.intentSender
 
     private fun cannotModify() = MoveOutcome.Failed(
-        "This Android version does not allow moving this video directly. Choose 'Browse device storage...' to select a folder."
+        AppText.get(R.string.media_this_android_version_does_not_allow)
     )
 
     companion object {

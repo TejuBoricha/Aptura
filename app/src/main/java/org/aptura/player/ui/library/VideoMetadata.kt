@@ -1,5 +1,7 @@
 package org.aptura.player.ui.library
 
+import org.aptura.player.R
+import org.aptura.player.core.platform.AppText
 import org.aptura.player.domain.model.LibraryDetail
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -26,7 +28,7 @@ internal fun videoMetadataLines(
         val quality = MediaFormatters.qualityLabel(card.rawItem.width, card.rawItem.height)
         val first = listOfNotNull(quality, card.fileSizeFormatted).joinToString("  ·  ")
         val added = formatAddedDate(card.rawItem.dateAddedSec, nowMillis)
-        listOfNotNull(first, card.folderName, added?.let { "Added $it" })
+        listOfNotNull(first, card.folderName, added?.let { AppText.get(R.string.library_added_2, it) })
     }
 }
 

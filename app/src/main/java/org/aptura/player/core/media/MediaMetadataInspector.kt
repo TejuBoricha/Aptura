@@ -13,6 +13,8 @@ import androidx.media3.common.MediaItem
 import androidx.media3.inspector.MetadataRetriever
 import java.util.Locale
 import java.util.concurrent.TimeUnit
+import org.aptura.player.R
+import org.aptura.player.core.platform.AppText
 
 /**
  * Granular media metadata inspection using Android framework MediaExtractor and MediaMetadataRetriever.
@@ -153,7 +155,7 @@ object MediaMetadataInspector {
                             sampleRate = sampleRate,
                             bitrate = br,
                             language = lang,
-                            name = "Audio Track ${audioTracks.size + 1}",
+                            name = AppText.get(R.string.media_audio_track, audioTracks.size + 1),
                             mime = mime
                         )
                     )
@@ -166,7 +168,7 @@ object MediaMetadataInspector {
                             index = i,
                             format = formatMimeToSubtitleName(mime),
                             language = lang,
-                            name = "Subtitle ${subtitleTracks.size + 1}"
+                            name = AppText.get(R.string.media_subtitle, subtitleTracks.size + 1)
                         )
                     )
                 }
@@ -228,7 +230,7 @@ object MediaMetadataInspector {
                                 sampleRate = format.sampleRate.takeIf { it > 0 } ?: 0,
                                 bitrate = format.bitrate.takeIf { it > 0 }?.toLong(),
                                 language = format.language,
-                                name = format.label?.takeIf { it.isNotBlank() } ?: "Audio Track ${audioTracks.size + 1}",
+                                name = format.label?.takeIf { it.isNotBlank() } ?: AppText.get(R.string.media_audio_track, audioTracks.size + 1),
                                 mime = mime
                             )
                         )
@@ -243,7 +245,7 @@ object MediaMetadataInspector {
                                 index = i,
                                 format = formatMimeToSubtitleName(effectiveSubMime),
                                 language = format.language,
-                                name = format.label?.takeIf { it.isNotBlank() } ?: "Subtitle ${subtitleTracks.size + 1}"
+                                name = format.label?.takeIf { it.isNotBlank() } ?: AppText.get(R.string.media_subtitle, subtitleTracks.size + 1)
                             )
                         )
                     } else if (mime.equals("application/x-media3-cues", ignoreCase = true) && needSubtitles) {
@@ -252,7 +254,7 @@ object MediaMetadataInspector {
                                 index = i,
                                 format = formatMimeToSubtitleName(codeMime ?: "SubRip (SRT)"),
                                 language = format.language,
-                                name = format.label?.takeIf { it.isNotBlank() } ?: "Subtitle ${subtitleTracks.size + 1}"
+                                name = format.label?.takeIf { it.isNotBlank() } ?: AppText.get(R.string.media_subtitle, subtitleTracks.size + 1)
                             )
                         )
                     }
@@ -324,7 +326,7 @@ object MediaMetadataInspector {
     }
 
     fun formatBitrate(bps: Long): String {
-        if (bps <= 0L) return "Unknown"
+        if (bps <= 0L) return AppText.get(R.string.common_unknown)
         val kbps = bps / 1000.0
         val mbps = kbps / 1000.0
         return when {
@@ -351,16 +353,16 @@ object MediaMetadataInspector {
     }
 
     fun formatChannels(channelCount: Int): String = when {
-        channelCount <= 0 -> "Unknown"
-        channelCount == 1 -> "Mono (1.0 ch)"
-        channelCount == 2 -> "Stereo (2.0 ch)"
-        channelCount == 6 -> "5.1 Surround (6 ch)"
-        channelCount == 8 -> "7.1 Surround (8 ch)"
-        else -> "$channelCount channels"
+        channelCount <= 0 -> AppText.get(R.string.common_unknown)
+        channelCount == 1 -> AppText.get(R.string.media_mono_1_0_ch)
+        channelCount == 2 -> AppText.get(R.string.media_stereo_2_0_ch)
+        channelCount == 6 -> AppText.get(R.string.common_5_1_surround_6_ch)
+        channelCount == 8 -> AppText.get(R.string.common_7_1_surround_8_ch)
+        else -> AppText.count(R.plurals.media_channels, channelCount, channelCount)
     }
 
     fun formatSampleRate(sampleRateHz: Int): String {
-        if (sampleRateHz <= 0) return "Unknown"
+        if (sampleRateHz <= 0) return AppText.get(R.string.common_unknown)
         val khz = sampleRateHz / 1000.0
         return String.format(Locale.US, "%.1f kHz", khz)
     }

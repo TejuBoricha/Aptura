@@ -1,8 +1,11 @@
 package org.aptura.player.ui.settings
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import org.aptura.player.R
 import org.aptura.player.core.backup.ApturaBackupCoordinator
 import org.aptura.player.core.backup.InvalidBackupException
+import org.aptura.player.core.platform.AppText
 import org.aptura.player.ui.components.ApturaDialog
 import java.text.DateFormat
 import java.util.Date
@@ -19,11 +22,11 @@ fun RestoreBackupDialog(
 ) {
     ApturaDialog(
         onDismissRequest = onDismiss,
-        title = "Restore this backup?",
+        title = stringResource(R.string.settings_restore_this_backup),
         message = restoreQuestionText(videoCount, bookmarkCount, hasSettings, exportedAtMs),
-        confirmLabel = "Restore",
+        confirmLabel = stringResource(R.string.settings_restore),
         onConfirm = onConfirm,
-        dismissLabel = "Cancel",
+        dismissLabel = stringResource(R.string.common_cancel),
         onDismiss = onDismiss
     )
 }
@@ -34,29 +37,35 @@ internal fun restoreQuestionText(
     hasSettings: Boolean,
     exportedAtMs: Long
 ): String {
-    val date = if (exportedAtMs > 0L) {
-        " from " + DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(exportedAtMs))
+    val videos = videosCounted(videoCount)
+    val bookmarks = bookmarksCounted(bookmarkCount)
+    val contains = if (exportedAtMs > 0L) {
+        val date = DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(exportedAtMs))
+        AppText.get(R.string.settings_restore_contains_dated, videos, bookmarks, date)
     } else {
-        ""
+        AppText.get(R.string.settings_restore_contains, videos, bookmarks)
     }
-    val settings = if (hasSettings) " and your app settings" else ""
-    return "The backup$date has ${counted(videoCount, "video")} and ${counted(bookmarkCount, "bookmark")}. " +
-        "It replaces the saved progress and options of those videos$settings. Other videos stay as they are."
+    val replaces = AppText.get(
+        if (hasSettings) R.string.settings_restore_replaces_settings else R.string.settings_restore_replaces
+    )
+    return "$contains $replaces"
 }
 
-internal fun restoreSummaryText(summary: ApturaBackupCoordinator.RestoreSummary): String = buildString {
-    append("Restored: ${counted(summary.videosRestored, "video")}, ${counted(summary.bookmarksRestored, "bookmark")}")
-    if (summary.videosWaiting > 0) {
-        append(". ${counted(summary.videosWaiting, "video")} not found on this phone yet")
-    }
-    if (summary.bookmarksSkipped > 0) {
-        append(". ${counted(summary.bookmarksSkipped, "bookmark")} could not be matched to a video")
-    }
-}
+internal fun restoreSummaryText(summary: ApturaBackupCoordinator.RestoreSummary): String = listOfNotNull(
+    AppText.get(
+        R.string.settings_restored_summary,
+        videosCounted(summary.videosRestored),
+        bookmarksCounted(summary.bookmarksRestored)
+    ),
+    summary.videosWaiting.takeIf { it > 0 }?.let { AppText.count(R.plurals.settings_restored_waiting, it, it) },
+    summary.bookmarksSkipped.takeIf { it > 0 }?.let { AppText.count(R.plurals.settings_restored_skipped, it, it) }
+).joinToString(". ")
 
 internal fun restoreFailureText(error: Exception): String {
-    val reason = (error as? InvalidBackupException)?.message ?: "Restore failed"
-    return "$reason. Nothing was changed."
+    val reason = (error as? InvalidBackupException)?.message ?: AppText.get(R.string.settings_restore_failed)
+    return AppText.get(R.string.settings_nothing_was_changed, reason)
 }
 
-private fun counted(count: Int, noun: String): String = if (count == 1) "1 $noun" else "$count ${noun}s"
+private fun videosCounted(count: Int) = AppText.count(R.plurals.common_videos, count, count)
+
+private fun bookmarksCounted(count: Int) = AppText.count(R.plurals.settings_bookmarks_count, count, count)

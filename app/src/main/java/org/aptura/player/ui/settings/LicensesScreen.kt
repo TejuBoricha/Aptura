@@ -3,6 +3,9 @@ package org.aptura.player.ui.settings
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.widget.Toast
+import androidx.compose.ui.res.stringResource
+import org.aptura.player.R
+import org.aptura.player.core.platform.AppText
 import org.aptura.player.core.platform.safeStartActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -68,7 +71,7 @@ internal fun licenseDocumentTag(id: String) = "license_document_$id"
 /** The list starts with the notice panel and the "Licence texts" label, then one row per document. */
 private const val LEADING_ITEMS = 2
 
-private const val UNREADABLE = "This text could not be read from the app. The same texts are in the project repository."
+private val UNREADABLE: String get() = AppText.get(R.string.settings_licence_unreadable)
 
 /**
  * Settings > Open-source licences. The notice that FFmpeg is used (LGPL-2.1 section 6) sits above the list, where nobody has to
@@ -147,7 +150,7 @@ fun LicensesScreen(
                         )
                         Row {
                             PillButton(
-                                text = "View FFmpeg source",
+                                text = stringResource(R.string.settings_view_ffmpeg_source),
                                 onClick = { openUrl(context, LicenseDocuments.FFMPEG_SOURCE_URL) },
                                 modifier = Modifier.testTag(LICENSES_SOURCE_TAG),
                                 leading = {
@@ -165,7 +168,7 @@ fun LicensesScreen(
             }
 
             item(key = "label", contentType = "label") {
-                SectionLabel("Licence texts", modifier = Modifier.padding(top = 8.dp))
+                SectionLabel(stringResource(R.string.settings_licence_texts), modifier = Modifier.padding(top = 8.dp))
             }
 
             LicenseDocuments.all.forEach { document ->
@@ -182,7 +185,7 @@ fun LicensesScreen(
                     if (paragraphs == null) {
                         item(key = "document-${document.id}-loading", contentType = "paragraph") {
                             Text(
-                                text = "Reading…",
+                                text = stringResource(R.string.common_reading),
                                 style = ApturaTypography.bodySmall,
                                 color = ApturaColors.TextLowEmphasis,
                                 modifier = Modifier.padding(horizontal = 8.dp)
@@ -229,12 +232,12 @@ fun LicensesScreen(
         ) {
             CircleIconButton(
                 icon = Icons.AutoMirrored.Filled.ArrowBack,
-                description = "Back",
+                description = stringResource(R.string.common_back),
                 onClick = onBackClick,
                 modifier = Modifier.align(Alignment.CenterStart).testTag(LICENSES_BACK_TAG)
             )
             Text(
-                text = "Open-source licences",
+                text = stringResource(R.string.settings_open_source_licences),
                 style = ApturaTypography.headlineMedium,
                 color = ApturaColors.TextHighEmphasis,
                 maxLines = 1,
@@ -257,7 +260,7 @@ private fun DocumentHeader(document: LicenseDocument, expanded: Boolean, onClick
             title = document.title,
             subtitle = document.summary,
             onClick = onClick,
-            modifier = Modifier.semantics { stateDescription = if (expanded) "Expanded" else "Collapsed" },
+            modifier = Modifier.semantics { stateDescription = if (expanded) AppText.get(R.string.settings_expanded) else AppText.get(R.string.settings_collapsed) },
             trailing = {
                 Icon(
                     imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
@@ -272,6 +275,6 @@ private fun DocumentHeader(document: LicenseDocument, expanded: Boolean, onClick
 private fun openUrl(context: android.content.Context, url: String) {
     context.safeStartActivity(
         Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)),
-        errorMessage = "No app can open this link"
+        errorMessage = AppText.get(R.string.settings_no_app_can_open_this_link)
     )
 }

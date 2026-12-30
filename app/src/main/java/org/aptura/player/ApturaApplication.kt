@@ -7,6 +7,7 @@ import android.os.Looper
 import android.provider.MediaStore
 import androidx.core.content.ContextCompat
 import androidx.work.Configuration
+import org.aptura.player.core.platform.AppText
 import org.aptura.player.data.scanner.MediaScanScheduler
 import org.aptura.player.data.transfer.MediaTransferScheduler
 import org.aptura.player.widget.ContinueWatchingWidgets
@@ -23,6 +24,7 @@ open class ApturaApplication : Application(), Configuration.Provider {
 
     override fun onCreate() {
         super.onCreate()
+        AppText.init(this)
         // Persistent local diagnostics + crash handler first, so a crash in anything below is captured.
         org.aptura.player.core.diagnostics.ApturaDiagnostics.initialize(this)
         org.aptura.player.core.diagnostics.ApturaStrictMode.installIfDebug(applicationInfo.flags)

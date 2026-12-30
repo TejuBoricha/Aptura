@@ -11,6 +11,8 @@ import android.provider.DocumentsContract
 import android.provider.MediaStore
 import androidx.annotation.RequiresApi
 import java.io.File
+import org.aptura.player.R
+import org.aptura.player.core.platform.AppText
 
 /** Result of asking Android to delete a video file. */
 sealed interface DeleteOutcome {
@@ -52,7 +54,7 @@ class MediaDeleter(
         val uri = try {
             uriString.toUri()
         } catch (_: Throwable) {
-            return DeleteOutcome.Failed("Invalid file location.")
+            return DeleteOutcome.Failed(AppText.get(R.string.media_invalid_file_location))
         }
         val resolver = context.contentResolver
 
@@ -69,7 +71,7 @@ class MediaDeleter(
         return if (file.delete()) {
             DeleteOutcome.Deleted
         } else {
-            DeleteOutcome.Failed("Android did not allow Aptura to delete this file. Delete it from your Files app instead.")
+            DeleteOutcome.Failed(AppText.get(R.string.media_android_did_not_allow_aptura_to))
         }
     }
 
@@ -78,10 +80,10 @@ class MediaDeleter(
             if (DocumentsContract.deleteDocument(resolver, uri)) {
                 DeleteOutcome.Deleted
             } else {
-                DeleteOutcome.Failed("The storage provider refused to delete this file.")
+                DeleteOutcome.Failed(AppText.get(R.string.media_the_storage_provider_refused_to_delete))
             }
         } catch (_: Throwable) {
-            DeleteOutcome.Failed("The storage provider refused to delete this file.")
+            DeleteOutcome.Failed(AppText.get(R.string.media_the_storage_provider_refused_to_delete))
         }
     }
 
@@ -93,7 +95,7 @@ class MediaDeleter(
         } catch (e: SecurityException) {
             requestConsent(resolver, uri, e)
         } catch (_: Throwable) {
-            DeleteOutcome.Failed("Could not delete this file.")
+            DeleteOutcome.Failed(AppText.get(R.string.media_could_not_delete_this_file))
         }
     }
 
@@ -118,6 +120,6 @@ class MediaDeleter(
         (e as? RecoverableSecurityException)?.userAction?.actionIntent?.intentSender
 
     private fun cannotDelete() = DeleteOutcome.Failed(
-        "This Android version does not let Aptura delete this file. Delete it from your Files app instead."
+        AppText.get(R.string.media_this_android_version_does_not_let)
     )
 }

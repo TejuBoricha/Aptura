@@ -15,9 +15,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import org.aptura.player.R
+import org.aptura.player.core.platform.AppText
 import org.aptura.player.domain.model.LibraryLayout
 
 /** The videos, in the folder a sideways swipe moves through. */
@@ -55,7 +58,7 @@ internal fun LibraryVideoArea(
         if (target != null) actions.onFolderSelected(landed)
         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         swipeHint = FolderSwipeHint(
-            label = landed?.let { labels[it] ?: friendlyFolderName(it) } ?: "All videos",
+            label = landed?.let { labels[it] ?: friendlyFolderName(it) } ?: AppText.get(R.string.library_all_videos),
             position = position,
             total = order.size,
             token = (swipeHint?.token ?: 0L) + 1L
@@ -116,9 +119,9 @@ internal fun LibraryVideoArea(
                 state = paneState,
                 prefs = viewPrefs,
                 scopeTitle = when {
-                    paneState.searchQuery.isNotBlank() -> "Results"
+                    paneState.searchQuery.isNotBlank() -> stringResource(R.string.library_results)
                     paneState.selectedFolder != null -> labels[paneState.selectedFolder] ?: friendlyFolderName(paneState.selectedFolder)
-                    else -> "Library"
+                    else -> stringResource(R.string.library_library)
                 },
                 isWideScreen = isWideScreen,
                 containerWidth = effectivePaneWidth,

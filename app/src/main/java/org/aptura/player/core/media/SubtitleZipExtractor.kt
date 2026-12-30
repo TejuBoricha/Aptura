@@ -9,6 +9,8 @@ import java.io.InputStream
 import java.util.Locale
 import java.util.UUID
 import java.util.zip.ZipInputStream
+import org.aptura.player.R
+import org.aptura.player.core.platform.AppText
 
 sealed class ZipExtractionResult {
     data class Success(
@@ -49,11 +51,9 @@ object SubtitleZipExtractor {
     /** Folder under the app's cache that holds the per-import folders. */
     const val EXTRACT_DIR_NAME = "subtitles_extracted"
 
-    private const val TOO_MANY_ENTRIES =
-        "This zip has too many files (more than 1000) to import safely. Extract the subtitle file from it first."
-    private const val TOO_LARGE_UNPACKED =
-        "This zip unpacks to more than 64 MB, which is too large to import safely. Extract the subtitle file from it first."
-    private const val ENTRY_TOO_LARGE = "Security error: Subtitle file exceeds maximum allowed size (20 MB)"
+    private val TOO_MANY_ENTRIES: String get() = AppText.get(R.string.subtitle_zip_too_many_entries)
+    private val TOO_LARGE_UNPACKED: String get() = AppText.get(R.string.subtitle_zip_too_large_unpacked)
+    private val ENTRY_TOO_LARGE: String get() = AppText.get(R.string.subtitle_zip_entry_too_large)
 
     private val SUPPORTED_SUBTITLE_EXTENSIONS = mapOf(
         "srt" to "application/x-subrip",
@@ -97,9 +97,9 @@ object SubtitleZipExtractor {
     ): ZipExtractionResult {
         val inputStream: InputStream = try {
             context.contentResolver.openInputStream(zipUri)
-                ?: return ZipExtractionResult.Failure("Cannot open input stream for zip file")
+                ?: return ZipExtractionResult.Failure(AppText.get(R.string.subtitle_cannot_open_input_stream_for_zip))
         } catch (e: Throwable) {
-            return ZipExtractionResult.Failure("Failed to read zip archive: ${e.message}")
+            return ZipExtractionResult.Failure(AppText.get(R.string.subtitle_failed_to_read_zip_archive, e.message))
         }
 
         return extractSubtitleFromStream(context, inputStream, preferredVideoTitle, preferredLanguage)
@@ -121,7 +121,7 @@ object SubtitleZipExtractor {
                 scan(zis, importDir, preferredVideoTitle, preferredLanguage)
             }
         } catch (e: Throwable) {
-            ZipExtractionResult.Failure("Corrupted zip archive: ${e.message}")
+            ZipExtractionResult.Failure(AppText.get(R.string.subtitle_corrupted_zip_archive, e.message))
         }
 
         // A refused import must not leave files, or even an empty folder, in the cache.
@@ -163,7 +163,7 @@ object SubtitleZipExtractor {
                 val safeFileName = "${entries}_$fileName"
                 destination = File(importDir, safeFileName)
                 if (!destination.canonicalPath.startsWith(canonicalImportDir)) {
-                    return ZipExtractionResult.Failure("Security error: Zip entry path escapes output directory")
+                    return ZipExtractionResult.Failure(AppText.get(R.string.subtitle_security_error_zip_entry_path_escapes))
                 }
             }
 
@@ -230,12 +230,10 @@ object SubtitleZipExtractor {
                 ZipExtractionResult.Success(extractedFile = chosen.file, entryName = chosen.name, mimeType = chosen.mimeType)
             sawBitmapSubtitle ->
                 ZipExtractionResult.Failure(
-                    "Zip archive contains Blu-ray PGS or DVD VobSub image subtitles (.sup / .idx / .sub), which " +
-                        "cannot be imported as standalone external files. Embedded PGS and VobSub tracks inside " +
-                        "MKV or MP4 containers play automatically, or choose a text subtitle (.srt, .vtt, .ass)."
+                    AppText.get(R.string.subtitle_zip_archive_contains_blu_ray_pgs)
                 )
             else ->
-                ZipExtractionResult.Failure("Zip archive contains no recognized subtitle files (.srt, .vtt, .ass)")
+                ZipExtractionResult.Failure(AppText.get(R.string.subtitle_zip_archive_contains_no_recognized_subtitle))
         }
     }
 

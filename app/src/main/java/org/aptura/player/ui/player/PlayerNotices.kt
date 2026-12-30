@@ -39,11 +39,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import org.aptura.player.R
 import org.aptura.player.theme.ApturaColors
 import org.aptura.player.theme.ApturaTypography
 
@@ -112,7 +114,7 @@ internal fun BoxScope.PlayerNotices(
                                 modifier = Modifier.padding(horizontal = 8.dp)
                             ) {
                                 Text(
-                                    text = "Why?",
+                                    text = stringResource(R.string.player_why),
                                     style = ApturaTypography.labelSmall,
                                     fontWeight = FontWeight.Bold,
                                     color = ApturaColors.AccentPrimary
@@ -126,7 +128,7 @@ internal fun BoxScope.PlayerNotices(
                         ) {
                             Icon(
                                 imageVector = Icons.Filled.Close,
-                                contentDescription = "Dismiss",
+                                contentDescription = stringResource(R.string.common_dismiss),
                                 tint = ApturaColors.TextLowEmphasis,
                                 modifier = Modifier.size(16.dp)
                             )
@@ -158,7 +160,7 @@ internal fun BoxScope.PlayerNotices(
                             modifier = Modifier.size(18.dp)
                         )
                         Text(
-                            text = "2.0x Fast-Forward",
+                            text = stringResource(R.string.player_2_0x_fast_forward),
                             style = ApturaTypography.labelMedium,
                             color = ApturaColors.AccentPrimary,
                             fontWeight = FontWeight.Bold
@@ -233,7 +235,7 @@ internal fun BoxScope.PlayerNotices(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Close,
-                                contentDescription = "Dismiss auto-pair notification",
+                                contentDescription = stringResource(R.string.player_dismiss_auto_pair_notification),
                                 tint = ApturaColors.TextLowEmphasis,
                                 modifier = Modifier.size(16.dp)
                             )

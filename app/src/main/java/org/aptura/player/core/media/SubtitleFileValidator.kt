@@ -5,6 +5,8 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import java.net.URLDecoder
 import java.nio.charset.Charset
+import org.aptura.player.R
+import org.aptura.player.core.platform.AppText
 
 sealed class SubtitleValidationResult {
     data class Valid(
@@ -29,26 +31,26 @@ object SubtitleFileValidator {
     private const val MAX_SUBTITLE_BYTES = 20 * 1024 * 1024 // 20 MB ceiling prevents OOM on mislabeled huge files
 
     private val REJECTED_EXTENSIONS = mapOf(
-        "png" to "Image file",
-        "jpg" to "Image file",
-        "jpeg" to "Image file",
-        "webp" to "Image file",
-        "gif" to "Image file",
-        "bmp" to "Image file",
-        "mp4" to "Video file",
-        "mkv" to "Video file",
-        "avi" to "Video file",
-        "mov" to "Video file",
-        "webm" to "Video file",
-        "mp3" to "Audio file",
-        "wav" to "Audio file",
-        "flac" to "Audio file",
-        "m4a" to "Audio file",
-        "pdf" to "PDF document",
-        "apk" to "Android package",
-        "rar" to "Rar archive (please extract to .srt first)",
-        "7z" to "7-Zip archive (please extract to .srt first)",
-        "tar" to "Tar archive"
+        "png" to R.string.subtitle_type_image_file,
+        "jpg" to R.string.subtitle_type_image_file,
+        "jpeg" to R.string.subtitle_type_image_file,
+        "webp" to R.string.subtitle_type_image_file,
+        "gif" to R.string.subtitle_type_image_file,
+        "bmp" to R.string.subtitle_type_image_file,
+        "mp4" to R.string.subtitle_type_video_file,
+        "mkv" to R.string.subtitle_type_video_file,
+        "avi" to R.string.subtitle_type_video_file,
+        "mov" to R.string.subtitle_type_video_file,
+        "webm" to R.string.subtitle_type_video_file,
+        "mp3" to R.string.subtitle_type_audio_file,
+        "wav" to R.string.subtitle_type_audio_file,
+        "flac" to R.string.subtitle_type_audio_file,
+        "m4a" to R.string.subtitle_type_audio_file,
+        "pdf" to R.string.subtitle_type_pdf_document,
+        "apk" to R.string.subtitle_type_android_package,
+        "rar" to R.string.subtitle_type_rar_archive,
+        "7z" to R.string.subtitle_type_7_zip_archive,
+        "tar" to R.string.subtitle_type_tar_archive
     )
 
     @JvmOverloads
@@ -75,7 +77,7 @@ object SubtitleFileValidator {
                 is ZipExtractionResult.Success -> {
                     val extracted = zipResult.extractedFile
                     if (!extracted.exists() || extracted.length() == 0L) {
-                        return SubtitleValidationResult.Invalid("Extracted subtitle file from zip is empty.")
+                        return SubtitleValidationResult.Invalid(AppText.get(R.string.subtitle_extracted_subtitle_file_from_zip_is))
                     }
                     val rawCheckBytes = try {
                         val buf = ByteArray(minOf(extracted.length().toInt(), 512))
@@ -85,18 +87,18 @@ object SubtitleFileValidator {
                         ByteArray(0)
                     }
                     if (rawCheckBytes.isNotEmpty() && isBinaryOrImage(rawCheckBytes, rawCheckBytes.size)) {
-                        return SubtitleValidationResult.Invalid("Extracted file (${zipResult.entryName}) contains binary data, not valid subtitle text.")
+                        return SubtitleValidationResult.Invalid(AppText.get(R.string.subtitle_extracted_file_contains_binary_data_not, zipResult.entryName))
                     }
                     val normalizedFile = SubtitleCharsetNormalizer.normalizeToUtf8(zipResult.extractedFile, context.cacheDir, overrideCharset)
                     if (zipResult.entryName.endsWith(".sub", ignoreCase = true) && !hasSubripCues(normalizedFile)) {
                         return SubtitleValidationResult.Invalid(
-                            "Unsupported .sub format (${zipResult.entryName}). Only MicroDVD text .sub subtitles are supported."
+                            AppText.get(R.string.subtitle_unsupported_sub_format_only_microdvd_text, zipResult.entryName)
                         )
                     }
                     SubtitleValidationResult.Valid(
                         displayName = zipResult.entryName,
                         mimeType = zipResult.mimeType,
-                        formatDescription = "Extracted from Zip",
+                        formatDescription = AppText.get(R.string.subtitle_extracted_from_zip),
                         validatedUri = Uri.fromFile(normalizedFile)
                     )
                 }
@@ -109,30 +111,30 @@ object SubtitleFileValidator {
         if (contentMime != null) {
             when {
                 contentMime.startsWith("image/") -> {
-                    return SubtitleValidationResult.Invalid("Selected file is an image ($resolvedName). Please choose a valid .srt, .vtt, or .ass subtitle file.")
+                    return SubtitleValidationResult.Invalid(AppText.get(R.string.subtitle_selected_file_is_an_image_please, resolvedName))
                 }
                 contentMime.startsWith("video/") -> {
-                    return SubtitleValidationResult.Invalid("Selected file is a video ($resolvedName). Please choose a subtitle file.")
+                    return SubtitleValidationResult.Invalid(AppText.get(R.string.subtitle_selected_file_is_a_video_please, resolvedName))
                 }
                 contentMime.startsWith("audio/") -> {
-                    return SubtitleValidationResult.Invalid("Selected file is an audio track ($resolvedName). Please choose a subtitle file.")
+                    return SubtitleValidationResult.Invalid(AppText.get(R.string.subtitle_selected_file_is_an_audio_track, resolvedName))
                 }
                 contentMime == "application/pdf" -> {
-                    return SubtitleValidationResult.Invalid("Selected file is a PDF document ($resolvedName).")
+                    return SubtitleValidationResult.Invalid(AppText.get(R.string.subtitle_selected_file_is_a_pdf_document, resolvedName))
                 }
             }
         }
 
         // 3. Check Extension
-        if (REJECTED_EXTENSIONS.containsKey(extension)) {
-            val typeDesc = REJECTED_EXTENSIONS[extension]
-            return SubtitleValidationResult.Invalid("Cannot import $typeDesc ($resolvedName). Please select a .srt, .vtt, or .ass subtitle file.")
+        REJECTED_EXTENSIONS[extension]?.let { typeId ->
+            val typeDesc = AppText.get(typeId)
+            return SubtitleValidationResult.Invalid(AppText.get(R.string.subtitle_cannot_import_please_select_a_srt, typeDesc, resolvedName))
         }
 
         // 4. Inspect file header / magic bytes (detect binary files masquerading as text)
         val rawBytes: ByteArray = try {
             val stream = context.contentResolver.openInputStream(uri)
-                ?: return SubtitleValidationResult.Invalid("Cannot open file stream for $resolvedName.")
+                ?: return SubtitleValidationResult.Invalid(AppText.get(R.string.subtitle_cannot_open_file_stream_for, resolvedName))
             stream.use { s ->
                 val out = java.io.ByteArrayOutputStream()
                 val buf = ByteArray(8192)
@@ -142,25 +144,25 @@ object SubtitleFileValidator {
                     if (read == -1) break
                     totalRead += read
                     if (totalRead > MAX_SUBTITLE_BYTES) {
-                        return SubtitleValidationResult.Invalid("Selected file ($resolvedName) exceeds the 20 MB maximum subtitle size.")
+                        return SubtitleValidationResult.Invalid(AppText.get(R.string.subtitle_selected_file_exceeds_the_20_mb, resolvedName))
                     }
                     out.write(buf, 0, read)
                 }
                 val bytes = out.toByteArray()
                 if (bytes.isEmpty()) {
-                    return SubtitleValidationResult.Invalid("Selected subtitle file ($resolvedName) is empty.")
+                    return SubtitleValidationResult.Invalid(AppText.get(R.string.subtitle_selected_subtitle_file_is_empty, resolvedName))
                 }
                 val checkLen = minOf(bytes.size, 512)
                 bitmapSubtitleImportNotice(bytes, checkLen, extension, resolvedName)?.let { notice ->
                     return SubtitleValidationResult.Invalid(notice)
                 }
                 if (isBinaryOrImage(bytes, checkLen)) {
-                    return SubtitleValidationResult.Invalid("Selected file ($resolvedName) contains binary or image data, not valid subtitle text.")
+                    return SubtitleValidationResult.Invalid(AppText.get(R.string.subtitle_selected_file_contains_binary_or_image, resolvedName))
                 }
                 bytes
             }
         } catch (e: Exception) {
-            return SubtitleValidationResult.Invalid("Unable to read file: ${e.message ?: "Access denied"}")
+            return SubtitleValidationResult.Invalid(AppText.get(R.string.subtitle_unable_to_read_file, e.message ?: AppText.get(R.string.subtitle_access_denied)))
         }
 
         // 5. Normalize non-UTF-8 / BOM-prefixed subtitle files so Media3 parsers receive clean UTF-8
@@ -179,7 +181,7 @@ object SubtitleFileValidator {
             "sub" -> {
                 if (normalizedFile == null || !hasSubripCues(normalizedFile)) {
                     return SubtitleValidationResult.Invalid(
-                        "Unsupported .sub format ($resolvedName). Only MicroDVD text .sub subtitles are supported."
+                        AppText.get(R.string.subtitle_unsupported_sub_format_only_microdvd_text, resolvedName)
                     )
                 }
                 Pair("application/x-subrip", "MicroDVD")
@@ -189,7 +191,7 @@ object SubtitleFileValidator {
                 // If extension is not explicitly one of .srt/.vtt/.ass/.ssa/.sub/.ttml/.dfxp
                 // sniff content from the already-read buffer (or normalized UTF-8 file) without re-opening SAF (audit SHT-23).
                 sniffSubtitleFormat(rawBytes, normalizedFile) ?: return SubtitleValidationResult.Invalid(
-                    "Unsupported file extension '.$extension'. Supported subtitle formats are .srt, .vtt, .ass, .ssa, .sub, and .ttml."
+                    AppText.get(R.string.subtitle_unsupported_file_extension_supported_subtitle, extension)
                 )
             }
         }
@@ -230,7 +232,7 @@ object SubtitleFileValidator {
             }
         }
 
-        return "External Subtitle"
+        return AppText.get(R.string.common_external_subtitle)
     }
 
     internal fun isPgsSupData(buffer: ByteArray, length: Int, extension: String = ""): Boolean {
@@ -264,11 +266,9 @@ object SubtitleFileValidator {
         displayName: String
     ): String? = when {
         isPgsSupData(buffer, length, extension) ->
-            "Blu-ray PGS ($displayName) is an image-based subtitle format and cannot be imported as a standalone file. " +
-                "Embedded PGS tracks inside MKV containers play automatically, or choose a text subtitle (.srt, .vtt, .ass)."
+            AppText.get(R.string.subtitle_blu_ray_pgs_is_an_image, displayName)
         isVobSubIdxData(buffer, length, extension) || (extension == "sub" && isVobSubMpegPack(buffer, length)) ->
-            "DVD VobSub ($displayName) is an image-based subtitle format (.idx/.sub) and cannot be imported as a standalone file. " +
-                "Embedded VobSub tracks inside MKV or MP4 containers play automatically, or choose a text subtitle (.srt, .vtt, .ass)."
+            AppText.get(R.string.subtitle_dvd_vobsub_is_an_image_based, displayName)
         else -> null
     }
 

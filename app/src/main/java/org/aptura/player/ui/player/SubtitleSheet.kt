@@ -2,8 +2,11 @@
 
 package org.aptura.player.ui.player
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.selection.selectable
+import org.aptura.player.R
+import org.aptura.player.core.platform.AppText
 import org.aptura.player.ui.components.ApturaTextButton
 import org.aptura.player.ui.components.ApturaOutlinedButton
 import org.aptura.player.ui.components.ApturaButton
@@ -120,12 +123,12 @@ fun SubtitleSheet(
         ) {
             val activeTrackLabel = remember(uiState.selectedSubtitleTrackIndex, uiState.subtitleTracks) {
                 val active = uiState.subtitleTracks.firstOrNull { it.index == uiState.selectedSubtitleTrackIndex }
-                active?.label ?: if (uiState.selectedSubtitleTrackIndex == null) "Off" else "Default"
+                active?.label ?: if (uiState.selectedSubtitleTrackIndex == null) AppText.get(R.string.common_off) else AppText.get(R.string.player_default)
             }
             PlayerSheetHeader(
                 icon = Icons.Default.Subtitles,
-                title = "Subtitles",
-                subtitle = "Showing: $activeTrackLabel",
+                title = stringResource(R.string.common_subtitles),
+                subtitle = stringResource(R.string.player_showing, activeTrackLabel),
                 subtitleIsActive = uiState.selectedSubtitleTrackIndex != null,
                 onClose = onDismissRequest
             )
@@ -134,9 +137,9 @@ fun SubtitleSheet(
 
             PlayerSheetTabs(
                 tabs = listOf(
-                    "Tracks" to Icons.Default.Subtitles,
-                    "Timing" to Icons.Default.Sync,
-                    "Style" to Icons.Default.Palette
+                    stringResource(R.string.player_tracks) to Icons.Default.Subtitles,
+                    stringResource(R.string.player_timing) to Icons.Default.Sync,
+                    stringResource(R.string.player_style) to Icons.Default.Palette
                 ),
                 selectedIndex = selectedTab,
                 onSelect = { selectedTab = it }
@@ -214,20 +217,20 @@ private fun SubtitleSyncTab(
 ) {
     val haptic = LocalHapticFeedback.current
     Column(verticalArrangement = Arrangement.spacedBy(22.dp)) {
-        SheetSection("Subtitle timing") {
+        SheetSection(stringResource(R.string.player_subtitle_timing)) {
             TimingOffsetControl(
                 offsetMs = subtitleDelayMs,
                 onOffsetChange = onSubtitleDelayChanged,
                 rangeMs = 5_000L,
                 stepMs = 50L,
-                earlierLabel = "Text earlier",
-                laterLabel = "Text later",
-                label = "Subtitle timing",
+                earlierLabel = stringResource(R.string.player_text_earlier),
+                laterLabel = stringResource(R.string.player_text_later),
+                label = stringResource(R.string.player_subtitle_timing),
                 describe = { ms ->
                     when {
-                        ms == 0L -> "Subtitles follow the file's own timing"
-                        ms > 0L -> "Text appears ${formatOffset(ms).drop(1)} later"
-                        else -> "Text appears ${formatOffset(ms).drop(1)} earlier"
+                        ms == 0L -> AppText.get(R.string.player_subtitles_follow_the_files_own_timing)
+                        ms > 0L -> AppText.get(R.string.player_text_appears_later, formatOffset(ms).drop(1))
+                        else -> AppText.get(R.string.player_text_appears_earlier, formatOffset(ms).drop(1))
                     }
                 }
             )
@@ -236,10 +239,10 @@ private fun SubtitleSyncTab(
         var speechTimestamp by remember { mutableStateOf<Long?>(null) }
         var subtitleTimestamp by remember { mutableStateOf<Long?>(null) }
         SheetSection(
-            "Tap to sync",
+            stringResource(R.string.player_tap_to_sync),
             trailing = if (speechTimestamp != null || subtitleTimestamp != null) {
                 {
-                    ApturaTextButton(text = "Start over", onClick = {
+                    ApturaTextButton(text = AppText.get(R.string.player_start_over), onClick = {
                         speechTimestamp = null
                         subtitleTimestamp = null
                     })
@@ -247,14 +250,13 @@ private fun SubtitleSyncTab(
             } else null
         ) {
             Text(
-                text = "Play the video. Tap the first button when you hear a line and the second when its subtitle " +
-                    "appears, in whichever order they happen.",
+                text = stringResource(R.string.player_play_the_video_tap_the_first),
                 style = ApturaTypography.bodyMedium,
                 color = ApturaColors.TextMediumEmphasis
             )
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 TapMarkButton(
-                    text = if (speechTimestamp != null) "Line heard" else "I heard it",
+                    text = if (speechTimestamp != null) stringResource(R.string.player_line_heard) else stringResource(R.string.player_i_heard_it),
                     marked = speechTimestamp != null,
                     modifier = Modifier.weight(1f)
                 ) {
@@ -274,7 +276,7 @@ private fun SubtitleSyncTab(
                     }
                 }
                 TapMarkButton(
-                    text = if (subtitleTimestamp != null) "Text seen" else "I saw it",
+                    text = if (subtitleTimestamp != null) stringResource(R.string.player_text_seen) else stringResource(R.string.player_i_saw_it),
                     marked = subtitleTimestamp != null,
                     modifier = Modifier.weight(1f)
                 ) {
@@ -340,12 +342,11 @@ private fun SubtitleStyleTab(
 
     Column(verticalArrangement = Arrangement.spacedBy(22.dp)) {
         if (isActiveTrackImageSubtitle) {
-            val formatName = activeImageSubtitleFormatLabel ?: "Image"
+            val formatName = activeImageSubtitleFormatLabel ?: stringResource(R.string.player_image)
             NoticeBanner(
                 icon = Icons.Default.Info,
-                title = "Image subtitles active",
-                message = "$formatName tracks contain pre-rendered bitmap images. Font size, colors, background, and " +
-                    "character set apply only to text subtitles.",
+                title = stringResource(R.string.player_image_subtitles_active),
+                message = stringResource(R.string.player_tracks_contain_pre_rendered_bitmap_images, formatName),
                 tint = ApturaColors.StatusInfo
             ) {}
         }
@@ -359,7 +360,7 @@ private fun SubtitleStyleTab(
                     Brush.verticalGradient(listOf(Color(0xFF2A3442), Color(0xFF151A22), Color(0xFF0A0C10)))
                 )
                 .border(1.dp, ApturaColors.BorderSubtle, RoundedCornerShape(16.dp))
-                .semantics(mergeDescendants = true) { contentDescription = "Subtitle preview" },
+                .semantics(mergeDescendants = true) { contentDescription = AppText.get(R.string.player_subtitle_preview) },
             contentAlignment = Alignment.BottomCenter
         ) {
             Box(
@@ -377,7 +378,7 @@ private fun SubtitleStyleTab(
                     )
             ) {
                 Text(
-                    text = "Where are you taking me?",
+                    text = stringResource(R.string.player_where_are_you_taking_me),
                     style = TextStyle(
                         fontSize = fontSizeSp.sp,
                         fontWeight = FontWeight.Medium,
@@ -389,16 +390,16 @@ private fun SubtitleStyleTab(
             }
         }
 
-        SheetSection("Style source") {
+        SheetSection(stringResource(R.string.player_style_source)) {
             SheetSwitchRow(
-                title = "Use system caption style",
-                subtitle = "Follow Android accessibility settings",
+                title = stringResource(R.string.player_use_system_caption_style),
+                subtitle = stringResource(R.string.player_follow_android_accessibility_settings),
                 checked = useSystemStyle,
                 onCheckedChange = onUseSystemStyleChanged
             )
         }
 
-        SheetSection("Text", modifier = Modifier.alpha(if (useSystemStyle) 0.45f else 1f)) {
+        SheetSection(stringResource(R.string.player_text), modifier = Modifier.alpha(if (useSystemStyle) 0.45f else 1f)) {
             if (useSystemStyle) {
                 Surface(
                     shape = RoundedCornerShape(10.dp),
@@ -409,7 +410,7 @@ private fun SubtitleStyleTab(
                         .padding(bottom = 8.dp)
                 ) {
                     Text(
-                        text = "Custom font size and color are disabled while following system caption settings.",
+                        text = stringResource(R.string.player_custom_font_size_and_color_are),
                         style = ApturaTypography.labelSmall,
                         color = ApturaColors.TextMediumEmphasis,
                         modifier = Modifier.padding(10.dp)
@@ -417,15 +418,15 @@ private fun SubtitleStyleTab(
                 }
             }
             val sizes = listOf(14, 18, 22, 26)
-            SheetRowText("Size", null)
+            SheetRowText(stringResource(R.string.common_size), null)
             org.aptura.player.ui.settings.SegmentedPicker(
-                options = listOf("Small", "Medium", "Large", "Huge"),
+                options = listOf(stringResource(R.string.player_small), stringResource(R.string.player_medium), stringResource(R.string.common_large), stringResource(R.string.player_huge)),
                 selectedIndex = sizes.indexOf(fontSizeSp),
                 onSelect = { if (!useSystemStyle) onFontSizeChanged(sizes[it]) },
-                label = "Subtitle size"
+                label = stringResource(R.string.player_subtitle_size)
             )
-            SheetRowText("Color", null)
-            val palette = listOf("White" to "#FFFFFF", "Yellow" to "#FFEB3B", "Cyan" to "#00E5FF", "Green" to "#00E676")
+            SheetRowText(stringResource(R.string.player_color), null)
+            val palette = listOf(stringResource(R.string.player_white) to "#FFFFFF", stringResource(R.string.player_yellow) to "#FFEB3B", stringResource(R.string.settings_cyan) to "#00E5FF", stringResource(R.string.player_green) to "#00E676")
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 palette.forEach { (name, hex) ->
                     val selected = textColorHex.equals(hex, ignoreCase = true)
@@ -466,18 +467,18 @@ private fun SubtitleStyleTab(
             }
         }
 
-        SheetSection("Readability", modifier = Modifier.alpha(if (useSystemStyle) 0.45f else 1f)) {
-            SheetRowText("Background", "A box is easiest to read over bright scenes")
+        SheetSection(stringResource(R.string.player_readability), modifier = Modifier.alpha(if (useSystemStyle) 0.45f else 1f)) {
+            SheetRowText(stringResource(R.string.player_background), stringResource(R.string.player_a_box_is_easiest_to_read))
             org.aptura.player.ui.settings.SegmentedPicker(
-                options = listOf("Shadow", "Box"),
+                options = listOf(stringResource(R.string.player_shadow), stringResource(R.string.player_box)),
                 selectedIndex = if (backgroundEnabled) 1 else 0,
                 onSelect = { if (!useSystemStyle) onBackgroundChanged(it == 1) },
-                label = "Subtitle background"
+                label = stringResource(R.string.player_subtitle_background)
             )
             if (backgroundEnabled) {
                 SheetSliderRow(
-                    title = "Box opacity",
-                    subtitle = "How solid the backdrop sits behind text",
+                    title = stringResource(R.string.player_box_opacity),
+                    subtitle = stringResource(R.string.player_how_solid_the_backdrop_sits_behind),
                     valueText = "${backgroundOpacityPercent.coerceIn(25, 100)}%",
                     value = backgroundOpacityPercent.coerceIn(25, 100).toFloat(),
                     onValueChange = { raw ->
@@ -490,10 +491,10 @@ private fun SubtitleStyleTab(
             }
         }
 
-        SheetSection("Position") {
+        SheetSection(stringResource(R.string.player_position)) {
             SheetSliderRow(
-                title = "Bottom offset",
-                subtitle = "Raise captions to clear burned-in text or letterbox bars",
+                title = stringResource(R.string.player_bottom_offset),
+                subtitle = stringResource(R.string.player_raise_captions_to_clear_burned_in),
                 valueText = "${bottomOffsetPercent.coerceIn(2, 25)}%",
                 value = bottomOffsetPercent.coerceIn(2, 25).toFloat(),
                 onValueChange = { raw -> onBottomOffsetChanged(raw.roundToInt().coerceIn(2, 25)) },
@@ -501,10 +502,10 @@ private fun SubtitleStyleTab(
             )
         }
 
-        SheetSection("Encoding") {
-            SheetRowText("Character set", "Override encoding if non-English subtitle characters display corrupted")
-            val group1 = listOf(null to "Auto", "UTF-8" to "UTF-8", "windows-1252" to "Western", "windows-1256" to "Arabic")
-            val group2 = listOf("GB18030" to "Chinese", "Shift_JIS" to "Japanese", "windows-1251" to "Cyrillic")
+        SheetSection(stringResource(R.string.player_encoding)) {
+            SheetRowText(stringResource(R.string.player_character_set), stringResource(R.string.player_override_encoding_if_non_english_subtitle))
+            val group1 = listOf(null to stringResource(R.string.player_auto), "UTF-8" to "UTF-8", "windows-1252" to stringResource(R.string.player_western), "windows-1256" to stringResource(R.string.player_arabic))
+            val group2 = listOf("GB18030" to stringResource(R.string.player_chinese), "Shift_JIS" to stringResource(R.string.player_japanese), "windows-1251" to stringResource(R.string.player_cyrillic))
 
             val selectedInGroup1 = group1.indexOfFirst { it.first.equals(subtitleEncoding, ignoreCase = true) }
             val selectedInGroup2 = group2.indexOfFirst { it.first.equals(subtitleEncoding, ignoreCase = true) }
@@ -513,14 +514,14 @@ private fun SubtitleStyleTab(
                 options = group1.map { it.second },
                 selectedIndex = if (selectedInGroup2 >= 0) -1 else if (selectedInGroup1 >= 0) selectedInGroup1 else 0,
                 onSelect = { onSubtitleEncodingChanged(group1[it].first) },
-                label = "Common character encodings"
+                label = stringResource(R.string.player_common_character_encodings)
             )
             Spacer(Modifier.height(8.dp))
             org.aptura.player.ui.settings.SegmentedPicker(
                 options = group2.map { it.second },
                 selectedIndex = selectedInGroup2,
                 onSelect = { onSubtitleEncodingChanged(group2[it].first) },
-                label = "Regional character encodings"
+                label = stringResource(R.string.player_regional_character_encodings)
             )
         }
     }

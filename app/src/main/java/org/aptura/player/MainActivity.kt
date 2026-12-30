@@ -28,6 +28,8 @@ import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionParameters
 import androidx.media3.common.VideoSize
 import kotlinx.coroutines.launch
+import org.aptura.player.R
+import org.aptura.player.core.platform.AppText
 import org.aptura.player.core.platform.DeviceCapabilities
 import org.aptura.player.core.platform.FirstFrameGate
 import org.aptura.player.core.platform.holdFirstFrameUntil
@@ -354,7 +356,7 @@ class MainActivity : ComponentActivity() {
     fun enterPictureInPicture(showToastOnDisabled: Boolean = true) {
         if (!supportsPictureInPicture()) {
             if (showToastOnDisabled) {
-                Toast.makeText(this, "Picture-in-Picture is not supported on this device", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, AppText.get(R.string.app_picture_in_picture_is_not_supported), Toast.LENGTH_SHORT).show()
             }
             return
         }
@@ -366,18 +368,18 @@ class MainActivity : ComponentActivity() {
         )
         if (mode != null && mode != AppOpsManager.MODE_ALLOWED) {
             if (showToastOnDisabled) {
-                Toast.makeText(this, "Picture-in-Picture is disabled in Android settings", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, AppText.get(R.string.app_picture_in_picture_is_disabled_in), Toast.LENGTH_LONG).show()
             }
             return
         }
         try {
             val entered = enterPictureInPictureMode(buildPictureInPictureParams(autoEnter = isPlayingVideo()))
             if (!entered && showToastOnDisabled) {
-                Toast.makeText(this, "Could not enter Picture-in-Picture mode", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, AppText.get(R.string.app_could_not_enter_picture_in_picture), Toast.LENGTH_SHORT).show()
             }
         } catch (_: IllegalStateException) {
             if (showToastOnDisabled) {
-                Toast.makeText(this, "Picture-in-Picture is disabled in Android settings", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, AppText.get(R.string.app_picture_in_picture_is_disabled_in), Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -455,6 +457,6 @@ class MainActivity : ComponentActivity() {
         }
 
         private const val STATE_LAUNCH_CONSUMED = "aptura.launch_consumed"
-        internal const val REFUSED_VIEW_URI_MESSAGE = "This link or file cannot be opened by Aptura"
+        internal val REFUSED_VIEW_URI_MESSAGE: String get() = AppText.get(R.string.app_link_refused)
     }
 }

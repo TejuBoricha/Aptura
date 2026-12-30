@@ -35,11 +35,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import org.aptura.player.R
+import org.aptura.player.core.platform.AppText
 import org.aptura.player.theme.ApturaColors
 import org.aptura.player.theme.ApturaTypography
 import org.aptura.player.ui.components.ApturaDialog
@@ -77,7 +80,7 @@ internal fun PlaylistPage(
                     .padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                CircleIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onBackClick)
+                CircleIconButton(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.common_back), onBackClick)
                 Text(
                     text = title,
                     style = ApturaTypography.headlineMedium,
@@ -153,10 +156,10 @@ internal fun PlaylistNameDialog(
             value = text,
             onValueChange = { text = it.take(MAX_NAME_LENGTH) },
             singleLine = true,
-            label = { Text("Playlist name") },
+            label = { Text(stringResource(R.string.playlist_playlist_name)) },
             isError = isTaken,
             supportingText = if (isTaken) {
-                { Text("You already have a playlist with this name", color = ApturaColors.StatusError) }
+                { Text(AppText.get(R.string.playlist_you_already_have_a_playlist_with), color = ApturaColors.StatusError) }
             } else {
                 null
             },

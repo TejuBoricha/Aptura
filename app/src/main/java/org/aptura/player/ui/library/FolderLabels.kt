@@ -1,5 +1,8 @@
 package org.aptura.player.ui.library
 
+import org.aptura.player.R
+import org.aptura.player.core.platform.AppText
+
 /**
  * The names a person sees for folders.
  *
@@ -17,7 +20,7 @@ internal fun folderLabels(folders: Collection<String>): Map<String, String> {
     val sharedWithParent = withParent.values.groupingBy { it }.eachCount().filterValues { it > 1 }.keys
     val withStorage = withParent.mapValues { (folder, label) ->
         if (label in sharedWithParent) {
-            "${names.getValue(folder)} (${parentFolderName(folder)}, ${folderPlace(folder).storageSuffix ?: "Internal Storage"})"
+            "${names.getValue(folder)} (${parentFolderName(folder)}, ${folderPlace(folder).storageSuffix ?: INTERNAL_STORAGE})"
         } else {
             label
         }
@@ -32,16 +35,16 @@ internal fun folderLabels(folders: Collection<String>): Map<String, String> {
 /** The folder one level up, or the storage the folder is on when it is at the top. */
 internal fun parentFolderName(folder: String): String {
     val place = folderPlace(folder)
-    return if (place.segments.size >= 2) place.segments[place.segments.size - 2] else place.storageSuffix ?: "Internal Storage"
+    return if (place.segments.size >= 2) place.segments[place.segments.size - 2] else place.storageSuffix ?: INTERNAL_STORAGE
 }
 
-private const val INTERNAL_STORAGE = "Internal Storage"
-private const val SD_CARD = "SD card"
+private val INTERNAL_STORAGE: String get() = AppText.get(R.string.common_internal_storage)
+private val SD_CARD: String get() = AppText.get(R.string.library_sd_card)
 
 /** A folder key split into the storage it is on (when the key says) and the folders below that storage. */
 internal class FolderPlace(val storage: String?, val segments: List<String>) {
     /** The storage's name as the end of a label, where room is short: "Camera (DCIM, Internal)" still fits a sidebar row. */
-    val storageSuffix: String? get() = if (storage == INTERNAL_STORAGE) "Internal" else storage
+    val storageSuffix: String? get() = if (storage == INTERNAL_STORAGE) AppText.get(R.string.library_internal) else storage
 }
 
 /**

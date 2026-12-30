@@ -2,6 +2,7 @@
 
 package org.aptura.player.ui.player
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -42,6 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.aptura.player.R
 import org.aptura.player.core.media.MediaLanguageLabels
 import org.aptura.player.theme.ApturaColors
 import org.aptura.player.theme.ApturaTypography
@@ -105,7 +107,7 @@ internal fun SubtitleTracksTab(
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Text(
-                                text = "Found in Downloads",
+                                text = stringResource(R.string.player_found_in_downloads),
                                 style = ApturaTypography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                                 color = ApturaColors.StatusSuccess
                             )
@@ -114,7 +116,7 @@ internal fun SubtitleTracksTab(
                                 color = ApturaColors.StatusSuccess.copy(alpha = 0.2f)
                             ) {
                                 Text(
-                                    text = "RECENT",
+                                    text = stringResource(R.string.player_recent),
                                     style = ApturaTypography.labelSmall.copy(
                                         fontSize = 9.sp,
                                         fontWeight = FontWeight.Bold
@@ -151,7 +153,7 @@ internal fun SubtitleTracksTab(
                             contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                         ) {
                             Text(
-                                text = "Attach",
+                                text = stringResource(R.string.player_attach),
                                 style = ApturaTypography.labelSmall.copy(
                                     fontWeight = FontWeight.Bold,
                                     color = Color(0xFF003915)
@@ -165,7 +167,7 @@ internal fun SubtitleTracksTab(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Close,
-                                contentDescription = "Dismiss recent subtitle",
+                                contentDescription = stringResource(R.string.player_dismiss_recent_subtitle),
                                 tint = ApturaColors.TextLowEmphasis,
                                 modifier = Modifier.size(16.dp)
                             )
@@ -177,7 +179,7 @@ internal fun SubtitleTracksTab(
 
         // Caption track list: one card per option keeps long sidecar names readable.
         Text(
-            text = "TRACK",
+            text = stringResource(R.string.player_track_3),
             style = ApturaTypography.labelSmall.copy(fontWeight = FontWeight.Bold, letterSpacing = 1.sp),
             color = ApturaColors.TextMediumEmphasis
         )
@@ -190,8 +192,8 @@ internal fun SubtitleTracksTab(
             TrackOptionCard(
                 selected = isOffSelected,
                 icon = Icons.Default.SubtitlesOff,
-                title = "Off",
-                subtitle = "Hide all on-screen captions",
+                title = stringResource(R.string.common_off),
+                subtitle = stringResource(R.string.player_hide_all_on_screen_captions),
                 onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     onSubtitleTrackSelected(null)
@@ -209,21 +211,21 @@ internal fun SubtitleTracksTab(
                 val isSupported = track.isSupported
                 val imageFormat = track.imageSubtitleFormatLabel
                 val baseSubtitle = when {
-                    !isSupported -> "Not supported on this device"
+                    !isSupported -> stringResource(R.string.player_not_supported_on_this_device)
                     fileHint != null -> fileHint
-                    track.isExternal -> "Imported file"
-                    language != null -> "Embedded - $language"
-                    else -> "Embedded"
+                    track.isExternal -> stringResource(R.string.player_imported_file)
+                    language != null -> stringResource(R.string.player_embedded, language)
+                    else -> stringResource(R.string.common_embedded)
                 }
                 val subtitle = if (isSupported && imageFormat != null) {
-                    "$baseSubtitle · $imageFormat (Image)"
+                    stringResource(R.string.player_image_2, baseSubtitle, imageFormat)
                 } else {
                     baseSubtitle
                 }
                 val badge = when {
-                    !isSupported -> "Unsupported"
-                    track.isExternal -> "External"
-                    imageFormat != null -> "Image"
+                    !isSupported -> stringResource(R.string.player_unsupported)
+                    track.isExternal -> stringResource(R.string.player_external)
+                    imageFormat != null -> stringResource(R.string.player_image)
                     else -> null
                 }
                 TrackOptionCard(
@@ -277,12 +279,12 @@ internal fun SubtitleTracksTab(
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Import Subtitle File",
+                        text = stringResource(R.string.player_import_subtitle_file),
                         style = ApturaTypography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                         color = ApturaColors.TextHighEmphasis
                     )
                     Text(
-                        text = "Supports .srt, .vtt, .ass, .ssa, .ttml, .sub, .zip",
+                        text = stringResource(R.string.player_supports_srt_vtt_ass_ssa_ttml),
                         style = ApturaTypography.labelSmall,
                         color = ApturaColors.TextMediumEmphasis
                     )
@@ -332,7 +334,7 @@ internal fun SubtitleTracksTab(
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Text(
-                            text = "Search Subtitles on Web",
+                            text = stringResource(R.string.player_search_subtitles_on_web),
                             style = ApturaTypography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                             color = ApturaColors.TextHighEmphasis
                         )
@@ -341,7 +343,7 @@ internal fun SubtitleTracksTab(
                             color = ApturaColors.AccentSubtle
                         ) {
                             Text(
-                                text = "ONLINE",
+                                text = stringResource(R.string.player_online),
                                 style = ApturaTypography.labelSmall.copy(
                                     fontSize = 9.sp,
                                     fontWeight = FontWeight.Bold
@@ -353,7 +355,7 @@ internal fun SubtitleTracksTab(
                     }
                     val querySnippet = uiState.cleanSearchQuery.ifBlank { uiState.videoTitle }
                     Text(
-                        text = "Subdl & OpenSubtitles for \"$querySnippet\"",
+                        text = stringResource(R.string.player_subdl_opensubtitles_for, querySnippet),
                         style = ApturaTypography.labelSmall,
                         color = ApturaColors.TextMediumEmphasis,
                         maxLines = 1,
@@ -458,7 +460,7 @@ private fun TrackOptionCard(
                 IconButton(onClick = onRemove, modifier = Modifier.size(48.dp)) {
                     Icon(
                         imageVector = Icons.Default.Close,
-                        contentDescription = "Remove external subtitle",
+                        contentDescription = stringResource(R.string.player_remove_external_subtitle),
                         tint = ApturaColors.StatusError.copy(alpha = 0.85f),
                         modifier = Modifier.size(18.dp)
                     )
@@ -468,7 +470,7 @@ private fun TrackOptionCard(
             if (selected) {
                 Icon(
                     imageVector = Icons.Filled.Check,
-                    contentDescription = "Selected",
+                    contentDescription = stringResource(R.string.common_selected),
                     tint = ApturaColors.AccentPrimary,
                     modifier = Modifier.size(20.dp)
                 )

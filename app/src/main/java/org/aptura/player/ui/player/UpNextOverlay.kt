@@ -41,12 +41,14 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.aptura.player.R
 import org.aptura.player.theme.ApturaColors
 import org.aptura.player.theme.ApturaTypography
 import org.aptura.player.ui.library.MediaFormatters
@@ -130,7 +132,7 @@ fun UpNextOverlay(
                             )
                         )
                         Text(
-                            text = "SEC",
+                            text = stringResource(R.string.player_sec),
                             color = ApturaColors.TextLowEmphasis,
                             fontSize = 9.sp,
                             fontWeight = FontWeight.SemiBold
@@ -147,7 +149,7 @@ fun UpNextOverlay(
                     border = BorderStroke(1.dp, ApturaColors.AccentPrimary)
                 ) {
                     Text(
-                        text = "UP NEXT",
+                        text = stringResource(R.string.player_up_next),
                         color = ApturaColors.AccentPrimary,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
@@ -248,7 +250,7 @@ fun UpNextOverlay(
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text(text = "Replay", fontSize = 13.sp)
+                        Text(text = stringResource(R.string.player_replay), fontSize = 13.sp)
                     }
 
                     // Play Now Primary Button
@@ -271,7 +273,7 @@ fun UpNextOverlay(
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = "Play now",
+                            text = stringResource(R.string.player_play_now),
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -288,7 +290,7 @@ fun UpNextOverlay(
                     }
                 ) {
                     Text(
-                        text = "Stop countdown",
+                        text = stringResource(R.string.player_stop_countdown),
                         color = ApturaColors.TextMediumEmphasis,
                         fontSize = 12.sp
                     )

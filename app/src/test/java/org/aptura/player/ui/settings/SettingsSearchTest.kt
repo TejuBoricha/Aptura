@@ -18,6 +18,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 /** Settings has about 40 rows: a person can type what they want instead of scrolling (launch audit IMP-10). */
@@ -67,9 +68,15 @@ class SettingsSearchTest {
             val path = "src/main/java/org/aptura/player/ui/settings/Settings${it}Sections.kt"
             listOf(path, "app/$path").map(::File).first { file -> file.isFile }.readText()
         }
-        val onScreen = Regex("""\btitle = "([^"]+)"""").findAll(sections).map { it.groupValues[1] }.toSet() + "Default speed"
+        val onScreen = Regex("""\btitle = stringResource\(R\.string\.(\w+)\)""").findAll(sections)
+            .map { text(it.groupValues[1]) }.toSet() + "Default speed"
         assertTrue("the source was not read", onScreen.size > 30)
         assertEquals(onScreen, SettingsEntries.map { it.title }.toSet())
+    }
+
+    private fun text(name: String): String {
+        val resources = RuntimeEnvironment.getApplication().resources
+        return resources.getString(resources.getIdentifier(name, "string", "org.aptura.player"))
     }
 
     @Test

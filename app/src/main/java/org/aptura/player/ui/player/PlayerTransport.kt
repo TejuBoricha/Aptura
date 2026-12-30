@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.unit.Dp
@@ -71,7 +72,7 @@ internal fun PlayerTransport(
         ) {
             Icon(
                 imageVector = Icons.Filled.SkipPrevious,
-                contentDescription = "Previous video",
+                contentDescription = stringResource(R.string.player_previous_video),
                 tint = if (uiState.hasPrevious) ApturaColors.TextHighEmphasis else ApturaColors.TextLowEmphasis.copy(alpha = 0.38f),
                 modifier = Modifier.size(sizing.skipIcon)
             )
@@ -109,9 +110,9 @@ internal fun PlayerTransport(
                     else -> Icons.Filled.PlayArrow
                 },
                 contentDescription = when {
-                    uiState.isEnded -> "Replay"
-                    uiState.isPlaying -> "Pause"
-                    else -> "Play"
+                    uiState.isEnded -> stringResource(R.string.player_replay)
+                    uiState.isPlaying -> stringResource(R.string.common_pause)
+                    else -> stringResource(R.string.common_play)
                 },
                 tint = ApturaColors.TextOnAccent,
                 modifier = Modifier.size(sizing.playIcon)
@@ -146,7 +147,7 @@ internal fun PlayerTransport(
         ) {
             Icon(
                 imageVector = Icons.Filled.SkipNext,
-                contentDescription = "Next video",
+                contentDescription = stringResource(R.string.player_next_video_2),
                 tint = if (uiState.hasNext) ApturaColors.TextHighEmphasis else ApturaColors.TextLowEmphasis.copy(alpha = 0.38f),
                 modifier = Modifier.size(sizing.skipIcon)
             )

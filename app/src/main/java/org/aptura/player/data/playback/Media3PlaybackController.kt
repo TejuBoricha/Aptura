@@ -16,7 +16,9 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.SeekParameters
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.source.ShuffleOrder.DefaultShuffleOrder
+import org.aptura.player.R
 import org.aptura.player.core.diagnostics.ApturaErrorHandler
+import org.aptura.player.core.platform.AppText
 import org.aptura.player.domain.model.TrackLanguages
 import org.aptura.player.domain.model.PlaybackStatsInfo
 import kotlinx.coroutines.CancellationException
@@ -120,7 +122,7 @@ class Media3PlaybackController(
     override val isCompatibilityMode: StateFlow<Boolean> = _isCompatibilityMode.asStateFlow()
 
     private val _compatibilityNotice = MutableStateFlow<String?>(
-        if (initialDecoderStrategy == 2) "Playing in compatibility mode (Software Decoder)" else null
+        if (initialDecoderStrategy == 2) AppText.get(R.string.player_playing_in_compatibility_mode_software_decoder) else null
     )
     override val compatibilityNotice: StateFlow<String?> = _compatibilityNotice.asStateFlow()
 
@@ -154,12 +156,12 @@ class Media3PlaybackController(
     override val playbackStats: StateFlow<PlaybackStatsInfo> = _playbackStats.asStateFlow()
 
     private val _failedCodecName = MutableStateFlow<String?>(
-        if (initialDecoderStrategy == 2) "Hardware Decoder (Manual Override)" else null
+        if (initialDecoderStrategy == 2) AppText.get(R.string.player_hardware_decoder_manual_override) else null
     )
     override val failedCodecName: StateFlow<String?> = _failedCodecName.asStateFlow()
 
     private val _failureReason = MutableStateFlow<String?>(
-        if (initialDecoderStrategy == 2) "Software decoding explicitly enabled via advanced playback settings." else null
+        if (initialDecoderStrategy == 2) AppText.get(R.string.player_software_decoding_explicitly_enabled_via) else null
     )
     override val failureReason: StateFlow<String?> = _failureReason.asStateFlow()
 
@@ -360,7 +362,7 @@ class Media3PlaybackController(
                 }
                 if (altTrack != null) {
                     hasAttemptedAudioTrackFallback = true
-                    _compatibilityNotice.value = "Switched to alternate audio track (${altTrack.label})"
+                    _compatibilityNotice.value = AppText.get(R.string.player_switched_to_alternate_audio_track, altTrack.label)
                     applyAudioTrackSelection(altTrack.index)
                     player.stop()
                     player.prepare()
@@ -398,9 +400,9 @@ class Media3PlaybackController(
                 currentDecoderStrategy = 2
                 _decoderStrategy.value = 2
                 _isCompatibilityMode.value = true
-                _failedCodecName.value = currentVideoDecoderName.ifBlank { "Hardware Decoder" }
-                _failureReason.value = "${error.errorCodeName}: Hardware decoder initialization or capability failed for media profile. Automatically engaged software fallback."
-                _compatibilityNotice.value = "Playing in compatibility mode (Software Decoder)"
+                _failedCodecName.value = currentVideoDecoderName.ifBlank { AppText.get(R.string.player_hardware_decoder) }
+                _failureReason.value = AppText.get(R.string.player_hardware_decoder_initialization_or_capability, error.errorCodeName)
+                _compatibilityNotice.value = AppText.get(R.string.player_playing_in_compatibility_mode_software_decoder)
                 updatePlaybackStats()
 
                 ApturaDiagnostics.logEvent(
@@ -624,11 +626,11 @@ class Media3PlaybackController(
         val videoBitrateKbps = if (videoFormat != null && videoFormat.bitrate > 0) videoFormat.bitrate / 1000 else 0
 
         val audioChannels = when (audioFormat?.channelCount) {
-            1 -> "Mono (1 ch)"
-            2 -> "Stereo (2 ch)"
-            6 -> "5.1 Surround (6 ch)"
-            8 -> "7.1 Surround (8 ch)"
-            null -> "Unknown"
+            1 -> AppText.get(R.string.player_mono_1_ch)
+            2 -> AppText.get(R.string.player_stereo_2_ch)
+            6 -> AppText.get(R.string.common_5_1_surround_6_ch)
+            8 -> AppText.get(R.string.common_7_1_surround_8_ch)
+            null -> AppText.get(R.string.common_unknown)
             else -> "${audioFormat.channelCount} ch"
         }
         val audioSampleRateHz = audioFormat?.sampleRate?.takeIf { it > 0 } ?: 0
@@ -644,10 +646,10 @@ class Media3PlaybackController(
         }
 
         val decoderPath = when {
-            currentDecoderStrategy == 2 -> "Software Override"
-            !isVideoHardware -> "Software Fallback"
-            currentDecoderStrategy == 1 -> "Hardware Forced"
-            else -> "Auto (Hardware)"
+            currentDecoderStrategy == 2 -> AppText.get(R.string.player_software_override)
+            !isVideoHardware -> AppText.get(R.string.player_software_fallback)
+            currentDecoderStrategy == 1 -> AppText.get(R.string.player_hardware_forced)
+            else -> AppText.get(R.string.player_auto_hardware)
         }
 
         val dropPct = dropPercentage(totalDroppedFrames, renderedFramesNow())
@@ -781,9 +783,9 @@ class Media3PlaybackController(
             currentDecoderStrategy = 2
             _decoderStrategy.value = 2
             _isCompatibilityMode.value = true
-            _failedCodecName.value = currentVideoDecoderName.ifBlank { "Hardware Decoder" }
-            _failureReason.value = "Playback did not start within ${PLAYBACK_START_TIMEOUT_MS / 1000} s ($facts). Automatically engaged software fallback."
-            _compatibilityNotice.value = "Playing in compatibility mode (Software Decoder)"
+            _failedCodecName.value = currentVideoDecoderName.ifBlank { AppText.get(R.string.player_hardware_decoder) }
+            _failureReason.value = AppText.get(R.string.player_playback_did_not_start_within_s, PLAYBACK_START_TIMEOUT_MS / 1000, facts)
+            _compatibilityNotice.value = AppText.get(R.string.player_playing_in_compatibility_mode_software_decoder)
             updatePlaybackStats()
             // Keeps the playlist and the position; prepare() re-creates the codecs with the new strategy.
             player.stop()
@@ -1006,10 +1008,10 @@ class Media3PlaybackController(
         videoCountersBaseline = videoCounters?.let { it.ensureUpdated(); it.renderedOutputBufferCount } ?: 0
         _decoderStrategy.value = currentDecoderStrategy
         _isCompatibilityMode.value = (currentDecoderStrategy == 2)
-        _compatibilityNotice.value = if (currentDecoderStrategy == 2) "Playing in compatibility mode (Software Decoder)" else null
+        _compatibilityNotice.value = if (currentDecoderStrategy == 2) AppText.get(R.string.player_playing_in_compatibility_mode_software_decoder) else null
         if (currentDecoderStrategy == 2) {
-            _failedCodecName.value = "Hardware Decoder (Manual Override)"
-            _failureReason.value = "Software decoding explicitly selected in playback settings."
+            _failedCodecName.value = AppText.get(R.string.player_hardware_decoder_manual_override)
+            _failureReason.value = AppText.get(R.string.player_software_decoding_explicitly_selected_in)
         } else {
             _failedCodecName.value = null
             _failureReason.value = null
@@ -1565,10 +1567,10 @@ class Media3PlaybackController(
                 val resolvedLanguage = MediaLanguageLabels.displayName(language)
 
                 val channelDesc = when (format.channelCount) {
-                    1 -> "Mono"
-                    2 -> "Stereo"
-                    6 -> "5.1 Surround"
-                    8 -> "7.1 Surround"
+                    1 -> AppText.get(R.string.player_mono)
+                    2 -> AppText.get(R.string.player_stereo)
+                    6 -> AppText.get(R.string.player_5_1_surround)
+                    8 -> AppText.get(R.string.player_7_1_surround)
                     else -> null
                 }
 
@@ -1581,7 +1583,7 @@ class Media3PlaybackController(
                 val label = when {
                     !format.label.isNullOrBlank() && !format.label.equals("und", ignoreCase = true) -> format.label!!
                     resolvedLanguage != null -> if (channelDesc != null) "$resolvedLanguage ($channelDesc)" else resolvedLanguage
-                    else -> if (channelDesc != null) "Track $trackOrdinal ($channelDesc)" else "Track $trackOrdinal"
+                    else -> if (channelDesc != null) AppText.get(R.string.player_track_2, trackOrdinal, channelDesc) else AppText.get(R.string.player_track, trackOrdinal)
                 }
 
                 when (trackType) {
@@ -1657,10 +1659,10 @@ class Media3PlaybackController(
         _decoderStrategy.value = strategy
         hasAttemptedSoftwareFallback = (strategy == 2)
         _isCompatibilityMode.value = (strategy == 2)
-        _compatibilityNotice.value = if (strategy == 2) "Playing in compatibility mode (Software Decoder)" else null
+        _compatibilityNotice.value = if (strategy == 2) AppText.get(R.string.player_playing_in_compatibility_mode_software_decoder) else null
         if (strategy == 2) {
-            _failedCodecName.value = "Hardware Decoder (Manual Override)"
-            _failureReason.value = "Software decoding explicitly enabled via advanced playback settings."
+            _failedCodecName.value = AppText.get(R.string.player_hardware_decoder_manual_override)
+            _failureReason.value = AppText.get(R.string.player_software_decoding_explicitly_enabled_via)
         } else {
             _failedCodecName.value = null
             _failureReason.value = null

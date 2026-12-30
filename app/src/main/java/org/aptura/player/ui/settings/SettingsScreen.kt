@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.res.stringResource
+import org.aptura.player.R
 import org.aptura.player.ui.components.StableNavigationBars
 import org.aptura.player.ui.components.StableStatusBars
 import androidx.compose.foundation.layout.widthIn
@@ -164,7 +166,7 @@ fun SettingsScreen(
 
     // Not saved with the screen, and closed when the app is left: only the phone's own lock may open this list.
     var hiddenVideosShown by remember { mutableStateOf(false) }
-    val showHiddenVideos = rememberDeviceUnlock("Show hidden videos") { hiddenVideosShown = true }
+    val showHiddenVideos = rememberDeviceUnlock(stringResource(R.string.settings_show_hidden_videos)) { hiddenVideosShown = true }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { hiddenVideosShown = false }
     if (hiddenVideosShown && hiddenVideos.isNotEmpty()) {
         HiddenVideosDialog(
@@ -238,10 +240,10 @@ fun SettingsScreen(
         if (searching) {
             // Rows that are not on the screen right now can't be found either.
             val entries = SettingsEntries.filter {
-                when (it.title) {
-                    "True black" -> settings.themeMode != ThemeMode.LIGHT
-                    "Hidden videos" -> hiddenVideoCount > 0
-                    "Missing videos" -> missingVideoCount > 0
+                when {
+                    it.isAbout(R.string.settings_true_black) -> settings.themeMode != ThemeMode.LIGHT
+                    it.isAbout(R.string.settings_hidden_videos) -> hiddenVideoCount > 0
+                    it.isAbout(R.string.settings_missing_videos) -> missingVideoCount > 0
                     else -> true
                 }
             }
@@ -276,7 +278,7 @@ fun SettingsScreen(
             if (!shortWindow) {
                 item(key = "title", contentType = "title") {
                     Text(
-                        text = "Settings",
+                        text = stringResource(R.string.common_settings),
                         style = ApturaTypography.displayLarge.copy(fontSize = 36.sp, lineHeight = 42.sp),
                         color = ApturaColors.TextHighEmphasis,
                         modifier = Modifier
@@ -292,11 +294,11 @@ fun SettingsScreen(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        ReadoutCell("${libraryStats.totalVideos}", "Videos", Modifier.weight(1f))
+                        ReadoutCell("${libraryStats.totalVideos}", stringResource(R.string.common_videos), Modifier.weight(1f))
                         ReadoutDivider()
-                        ReadoutCell(MediaFormatters.formatRuntime(libraryStats.totalDurationMs), "Runtime", Modifier.weight(1f))
+                        ReadoutCell(MediaFormatters.formatRuntime(libraryStats.totalDurationMs), stringResource(R.string.settings_runtime), Modifier.weight(1f))
                         ReadoutDivider()
-                        ReadoutCell(MediaFormatters.formatFileSize(libraryStats.totalSizeBytes), "Storage", Modifier.weight(1f))
+                        ReadoutCell(MediaFormatters.formatFileSize(libraryStats.totalSizeBytes), stringResource(R.string.settings_storage), Modifier.weight(1f))
                     }
                 }
             }
@@ -462,12 +464,12 @@ fun SettingsScreen(
         ) {
             CircleIconButton(
                 icon = Icons.AutoMirrored.Filled.ArrowBack,
-                description = "Back",
+                description = stringResource(R.string.common_back),
                 onClick = onBackClick,
                 modifier = Modifier.align(Alignment.CenterStart)
             )
             Text(
-                text = "Settings",
+                text = stringResource(R.string.common_settings),
                 style = ApturaTypography.headlineMedium,
                 color = ApturaColors.TextHighEmphasis,
                 modifier = Modifier
@@ -479,7 +481,7 @@ fun SettingsScreen(
             )
             CircleIconButton(
                 icon = Icons.Default.Search,
-                description = "Search settings",
+                description = stringResource(R.string.settings_search_settings),
                 onClick = { searching = true },
                 modifier = Modifier.align(Alignment.CenterEnd)
             )

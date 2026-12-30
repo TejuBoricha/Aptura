@@ -4,6 +4,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /**
  * WCAG contrast measured on the real palettes and on the surfaces each text level really sits on (A11Y-03, A11Y-04).
@@ -14,6 +17,8 @@ import org.junit.Test
  * - Text needs 4.5:1 (WCAG 1.4.3).
  * - A control's boundary or an icon needs 3:1 (WCAG 1.4.11).
  */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class ApturaContrastTest {
 
     private fun contrast(a: Color, b: Color): Double {

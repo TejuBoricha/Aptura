@@ -1,6 +1,9 @@
 package org.aptura.player.ui.settings
 
 import android.content.Intent
+import androidx.compose.ui.res.stringResource
+import org.aptura.player.R
+import org.aptura.player.core.platform.AppText
 import org.aptura.player.core.platform.safeStartActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -38,6 +41,8 @@ import org.aptura.player.core.settings.ApturaSettings
 import org.aptura.player.theme.ApturaColors
 import org.aptura.player.theme.ApturaTypography
 
+private const val SOURCE_CODE_URL = "https://github.com/TejuBoricha/Aptura"
+
 /** The one public support address: here, in the privacy policy and on the store listing. */
 internal const val SUPPORT_EMAIL = "tejasboricha225@gmail.com"
 
@@ -49,7 +54,7 @@ internal fun PrivacySection(
     onDialog: (SettingsDialog) -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        SectionLabel("Privacy")
+        SectionLabel(stringResource(R.string.settings_privacy))
         SettingsPanel {
             // The one place the offline guarantee is stated. The build enforces it: the merged-manifest and
             // dependency invariant tests fail if INTERNET or a telemetry SDK ever appears.
@@ -66,13 +71,13 @@ internal fun PrivacySection(
                 Spacer(Modifier.width(16.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "100% offline and private",
+                        text = stringResource(R.string.settings_100_offline_and_private),
                         style = ApturaTypography.titleMedium,
                         color = ApturaColors.TextHighEmphasis,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "No internet permission and no analytics. The build fails if either ever appears.",
+                        text = stringResource(R.string.settings_no_internet_permission_and_no_analytics),
                         style = ApturaTypography.bodyMedium,
                         color = ApturaColors.TextMediumEmphasis
                     )
@@ -81,24 +86,24 @@ internal fun PrivacySection(
             PanelDivider()
             // Screen Security / Private Mode (audit SEC-11)
             ToggleRow(
-                title = "Screen security",
-                subtitle = "Block screenshots and hide app preview in Recent Apps",
+                title = stringResource(R.string.settings_screen_security),
+                subtitle = stringResource(R.string.settings_block_screenshots_and_hide_app_preview),
                 checked = settings.isPrivateMode,
                 onCheckedChange = onUpdatePrivateMode
             )
             PanelDivider()
             ActionRow(
                 icon = Icons.Default.Security,
-                title = "Privacy policy",
-                subtitle = "Zero data collection, 100% offline guarantee",
+                title = stringResource(R.string.settings_privacy_policy),
+                subtitle = stringResource(R.string.settings_zero_data_collection_100_offline_guarantee),
                 onClick = { onDialog(SettingsDialog.PRIVACY_POLICY) },
                 trailing = { NavigationChevron() }
             )
             PanelDivider()
             ActionRow(
                 icon = Icons.Default.Share,
-                title = "Share diagnostic report",
-                subtitle = "Review and export an error log with file names and personal details removed",
+                title = stringResource(R.string.settings_share_diagnostic_report),
+                subtitle = stringResource(R.string.settings_review_and_export_an_error_log),
                 onClick = {
                     onDialog(SettingsDialog.DIAGNOSTIC_REPORT)
                 },
@@ -108,8 +113,8 @@ internal fun PrivacySection(
             // Delete Diagnostic Data (spec/14 §2): removes the on-device event log and crash reports.
             ActionRow(
                 icon = Icons.Default.DeleteForever,
-                title = "Delete diagnostic data",
-                subtitle = "Erase the error log and crash reports kept on this device",
+                title = stringResource(R.string.settings_delete_diagnostic_data),
+                subtitle = stringResource(R.string.settings_erase_the_error_log_and_crash),
                 tint = ApturaColors.StatusError,
                 onClick = { onDialog(SettingsDialog.DELETE_DIAGNOSTICS) }
             )
@@ -126,20 +131,20 @@ internal fun AboutSection(
 ) {
     val context = LocalContext.current
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        SectionLabel("Help & about")
+        SectionLabel(stringResource(R.string.settings_help_about))
         SettingsPanel {
             ActionRow(
                 icon = Icons.Default.Info,
-                title = "Welcome guide",
-                subtitle = "Gestures, tools and what stays private",
+                title = stringResource(R.string.settings_welcome_guide),
+                subtitle = stringResource(R.string.settings_gestures_tools_and_what_stays_private),
                 onClick = onReplayOnboardingClick,
                 trailing = { NavigationChevron() }
             )
             PanelDivider()
             ActionRow(
                 icon = Icons.AutoMirrored.Filled.HelpOutline,
-                title = "Help & feedback",
-                subtitle = "Questions, suggestions or bug reports directly to the developer",
+                title = stringResource(R.string.settings_help_feedback),
+                subtitle = stringResource(R.string.settings_questions_suggestions_or_bug_reports_directly),
                 onClick = {
                     val subject = "[Aptura Feedback] Query / Report - v${AppVersion.versionName(context)} (build ${AppVersion.versionCode(context)})"
                     val body = """
@@ -166,8 +171,8 @@ internal fun AboutSection(
                     }
                     context.safeStartActivity(
                         mailIntent,
-                        chooserTitle = "Contact Developer",
-                        errorMessage = "Contact: $SUPPORT_EMAIL"
+                        chooserTitle = AppText.get(R.string.settings_contact_developer),
+                        errorMessage = AppText.get(R.string.settings_contact, SUPPORT_EMAIL)
                     )
                 },
                 trailing = { NavigationChevron() }
@@ -175,16 +180,16 @@ internal fun AboutSection(
             PanelDivider()
             ActionRow(
                 icon = Icons.Default.Memory,
-                title = "Codec support",
-                subtitle = "Which video and audio formats this device can decode",
+                title = stringResource(R.string.settings_codec_support),
+                subtitle = stringResource(R.string.settings_which_video_and_audio_formats_this),
                 onClick = { onDialog(SettingsDialog.CODEC_SUPPORT) },
                 trailing = { NavigationChevron() }
             )
             PanelDivider()
             ActionRow(
                 icon = Icons.Default.Cast,
-                title = "Network drives, casting and TV",
-                subtitle = "What Aptura leaves out, and what to do instead",
+                title = stringResource(R.string.settings_network_drives_casting_and_tv),
+                subtitle = stringResource(R.string.settings_what_aptura_leaves_out_and_what),
                 onClick = { onDialog(SettingsDialog.NOT_INCLUDED) },
                 trailing = { NavigationChevron() }
             )
@@ -192,19 +197,19 @@ internal fun AboutSection(
             // LGPL-2.1 section 6: the notice that FFmpeg is used and its licence text, inside the app.
             ActionRow(
                 icon = Icons.Default.Description,
-                title = "Open-source licences",
-                subtitle = "FFmpeg (LGPL), AndroidX Media and the libraries Aptura is built on",
+                title = stringResource(R.string.settings_open_source_licences),
+                subtitle = stringResource(R.string.settings_ffmpeg_lgpl_androidx_media_and_the),
                 onClick = onOpenLicensesClick,
                 trailing = { NavigationChevron() }
             )
             PanelDivider()
             ActionRow(
                 icon = Icons.Default.Code,
-                title = "Source code",
-                subtitle = "Public Apache-2.0 repository on GitHub",
+                title = stringResource(R.string.settings_source_code),
+                subtitle = stringResource(R.string.settings_public_apache_2_0_repository_on),
                 onClick = {
-                    val intent = Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/TejuBoricha/Aptura"))
-                    context.safeStartActivity(intent, errorMessage = "No web browser found to open link")
+                    val intent = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(SOURCE_CODE_URL))
+                    context.safeStartActivity(intent, errorMessage = AppText.get(R.string.common_no_web_browser_found_to_open))
                 },
                 trailing = {
                     Icon(
@@ -224,7 +229,7 @@ internal fun AboutSection(
 internal fun SupportSection() {
     val context = LocalContext.current
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        SectionLabel("Support Aptura")
+        SectionLabel(stringResource(R.string.settings_support_aptura))
         SettingsPanel {
             Column(
                 modifier = Modifier
@@ -242,7 +247,7 @@ internal fun SupportSection() {
                     )
                     Spacer(Modifier.width(12.dp))
                     Text(
-                        text = "Support Independent Development",
+                        text = stringResource(R.string.settings_support_independent_development),
                         style = ApturaTypography.titleMedium,
                         color = ApturaColors.TextHighEmphasis,
                         fontWeight = FontWeight.Bold
@@ -250,7 +255,7 @@ internal fun SupportSection() {
                 }
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    text = "Aptura is 100% free, offline, and private with zero ads or tracking. Support independent development by starring the repository on GitHub or sharing the app with friends.",
+                    text = stringResource(R.string.settings_aptura_is_100_free_offline_and),
                     style = ApturaTypography.bodyMedium,
                     color = ApturaColors.TextMediumEmphasis
                 )
@@ -260,10 +265,10 @@ internal fun SupportSection() {
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     PillButton(
-                        text = "Star on GitHub",
+                        text = stringResource(R.string.settings_star_on_github),
                         onClick = {
-                            val intent = Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/TejuBoricha/Aptura"))
-                            context.safeStartActivity(intent, errorMessage = "No web browser found to open link")
+                            val intent = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(SOURCE_CODE_URL))
+                            context.safeStartActivity(intent, errorMessage = AppText.get(R.string.common_no_web_browser_found_to_open))
                         },
                         leading = {
                             Icon(
@@ -275,17 +280,17 @@ internal fun SupportSection() {
                         }
                     )
                     PillButton(
-                        text = "Share app",
+                        text = stringResource(R.string.settings_share_app),
                         onClick = {
                             val sendIntent = Intent().apply {
                                 action = Intent.ACTION_SEND
-                                putExtra(Intent.EXTRA_TEXT, "Check out Aptura - a 100% offline, privacy-first Android video player with no internet permission: https://github.com/TejuBoricha/Aptura")
+                                putExtra(Intent.EXTRA_TEXT, AppText.get(R.string.settings_share_message, SOURCE_CODE_URL))
                                 type = "text/plain"
                             }
                             context.safeStartActivity(
                                 sendIntent,
-                                chooserTitle = "Share Aptura",
-                                errorMessage = "No app found to share link"
+                                chooserTitle = AppText.get(R.string.settings_share_aptura),
+                                errorMessage = AppText.get(R.string.settings_no_app_found_to_share_link)
                             )
                         },
                         leading = {

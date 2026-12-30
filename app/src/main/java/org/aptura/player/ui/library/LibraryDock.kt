@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
@@ -37,7 +38,9 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
+import org.aptura.player.R
 import org.aptura.player.core.media.MediaTransferProgress
+import org.aptura.player.core.platform.AppText
 import org.aptura.player.theme.ApturaColors
 import org.aptura.player.theme.ApturaTypography
 import org.aptura.player.ui.components.StableSystemBars
@@ -114,7 +117,7 @@ private fun NowPlayingBar(nowPlaying: NowPlaying, progress: () -> Float, actions
             Row(
                 modifier = Modifier
                     .weight(1f)
-                    .clickable(onClickLabel = "Open the player", role = Role.Button, onClick = actions.onOpen)
+                    .clickable(onClickLabel = stringResource(R.string.library_open_the_player), role = Role.Button, onClick = actions.onOpen)
                     .heightIn(min = 60.dp)
                     .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -138,10 +141,10 @@ private fun NowPlayingBar(nowPlaying: NowPlaying, progress: () -> Float, actions
                     )
                     Text(
                         text = when {
-                            nowPlaying.isPlaying && nowPlaying.isAudioOnly -> "Playing, sound only"
-                            nowPlaying.isPlaying -> "Playing"
-                            nowPlaying.isAudioOnly -> "Paused, sound only"
-                            else -> "Paused"
+                            nowPlaying.isPlaying && nowPlaying.isAudioOnly -> stringResource(R.string.library_playing_sound_only)
+                            nowPlaying.isPlaying -> stringResource(R.string.library_playing)
+                            nowPlaying.isAudioOnly -> stringResource(R.string.library_paused_sound_only)
+                            else -> stringResource(R.string.library_paused)
                         },
                         style = ApturaTypography.bodySmall,
                         color = ApturaColors.TextMediumEmphasis,
@@ -153,14 +156,14 @@ private fun NowPlayingBar(nowPlaying: NowPlaying, progress: () -> Float, actions
             IconButton(onClick = actions.onTogglePlay, modifier = Modifier.size(48.dp)) {
                 Icon(
                     imageVector = if (nowPlaying.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                    contentDescription = if (nowPlaying.isPlaying) "Pause" else "Play",
+                    contentDescription = if (nowPlaying.isPlaying) stringResource(R.string.common_pause) else stringResource(R.string.common_play),
                     tint = ApturaColors.TextHighEmphasis
                 )
             }
             IconButton(onClick = actions.onClose, modifier = Modifier.size(48.dp)) {
                 Icon(
                     imageVector = Icons.Rounded.Close,
-                    contentDescription = "Close the player",
+                    contentDescription = stringResource(R.string.library_close_the_player),
                     tint = ApturaColors.TextMediumEmphasis
                 )
             }
@@ -176,7 +179,7 @@ private fun TransferBar(transfer: TransferStatus, onOpen: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClickLabel = "Show details", role = Role.Button, onClick = onOpen)
+            .clickable(onClickLabel = stringResource(R.string.library_show_details), role = Role.Button, onClick = onOpen)
             .semantics(mergeDescendants = true) { stateDescription = percent }
     ) {
         Row(
@@ -189,14 +192,14 @@ private fun TransferBar(transfer: TransferStatus, onOpen: () -> Unit) {
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = if (transfer.isCancelling) "Cancelling…" else transferTitle(progress, transfer.isMove),
+                    text = if (transfer.isCancelling) stringResource(R.string.library_cancelling) else transferTitle(progress, transfer.isMove),
                     style = ApturaTypography.titleSmall,
                     color = ApturaColors.TextHighEmphasis,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = progress.currentName.ifBlank { "Preparing…" },
+                    text = progress.currentName.ifBlank { stringResource(R.string.library_preparing) },
                     style = ApturaTypography.bodySmall,
                     color = ApturaColors.TextMediumEmphasis,
                     maxLines = 1,
@@ -216,11 +219,8 @@ private fun TransferBar(transfer: TransferStatus, onOpen: () -> Unit) {
 }
 
 /** "Copying 3 videos", in the dock and in the dialog it opens. */
-internal fun transferTitle(progress: MediaTransferProgress, isMove: Boolean): String {
-    val verb = if (isMove) "Moving" else "Copying"
-    val noun = if (progress.totalFiles == 1) "video" else "videos"
-    return "$verb ${progress.totalFiles} $noun"
-}
+internal fun transferTitle(progress: MediaTransferProgress, isMove: Boolean): String =
+    AppText.count(if (isMove) R.plurals.library_moving else R.plurals.library_copying, progress.totalFiles, progress.totalFiles)
 
 /** Only drawing: the text beside it says the same to a screen reader. */
 @Composable

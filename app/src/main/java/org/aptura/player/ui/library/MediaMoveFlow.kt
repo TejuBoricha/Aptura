@@ -23,8 +23,10 @@ import androidx.core.net.toUri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.aptura.player.R
 import org.aptura.player.core.media.MediaMover
 import org.aptura.player.core.media.MoveOutcome
+import org.aptura.player.core.platform.AppText
 
 /** Starts user-consented in-place media moving; [onMoved] fires after the file is relocated. */
 data class MoveBatchResult(
@@ -107,7 +109,7 @@ internal fun rememberMediaMoveFlow(onMoved: (uri: String) -> Unit, mover: InPlac
                                 val outcome = try {
                                     mover.moveInPlace(uri, destination)
                                 } catch (e: Exception) {
-                                    MoveOutcome.Failed(e.message ?: "Could not move this video.")
+                                    MoveOutcome.Failed(e.message ?: AppText.get(R.string.library_could_not_move_this_video))
                                 }
                                 when (outcome) {
                                     MoveOutcome.Moved -> {
@@ -123,7 +125,7 @@ internal fun rememberMediaMoveFlow(onMoved: (uri: String) -> Unit, mover: InPlac
                         movedUris = movedUris + newlyMoved
                         failedUris = failedUris + newlyFailed
                         if (newlyMoved.isEmpty() && newlyFailed.isNotEmpty()) {
-                            showMainThreadToast(context, "Could not move files to destination.", Toast.LENGTH_SHORT)
+                            showMainThreadToast(context, AppText.get(R.string.library_could_not_move_files_to_destination), Toast.LENGTH_SHORT)
                         }
                     } finally {
                         // Keep awaitingBatchConsent set while moveQueue drains, then clear it in finally so even an
@@ -135,7 +137,7 @@ internal fun rememberMediaMoveFlow(onMoved: (uri: String) -> Unit, mover: InPlac
             } else {
                 awaitingBatchConsent = emptyList()
                 failedUris = failedUris + batch
-                showMainThreadToast(context, "Move cancelled. No files were modified.", Toast.LENGTH_SHORT)
+                showMainThreadToast(context, AppText.get(R.string.library_move_cancelled_no_files_were_modified), Toast.LENGTH_SHORT)
                 moveQueue = moveQueue.filterNot(batch.toSet()::contains)
             }
             return@rememberLauncherForActivityResult
@@ -145,7 +147,7 @@ internal fun rememberMediaMoveFlow(onMoved: (uri: String) -> Unit, mover: InPlac
         if (uri == null) return@rememberLauncherForActivityResult
         if (result.resultCode != Activity.RESULT_OK) {
             failedUris = failedUris + uri
-            showMainThreadToast(context, "Move cancelled. The file was not modified.", Toast.LENGTH_SHORT)
+            showMainThreadToast(context, AppText.get(R.string.library_move_cancelled_the_file_was_not), Toast.LENGTH_SHORT)
             awaitingConsentUri = null
             moveQueue = moveQueue.dropWhile { it != uri }.drop(1)
         } else {
@@ -161,7 +163,7 @@ internal fun rememberMediaMoveFlow(onMoved: (uri: String) -> Unit, mover: InPlac
                     }
                     is MoveOutcome.NeedsConsent -> {
                         failedUris = failedUris + uri
-                        showMainThreadToast(context, "Android did not allow modifying this video.", Toast.LENGTH_LONG)
+                        showMainThreadToast(context, AppText.get(R.string.library_android_did_not_allow_modifying_this), Toast.LENGTH_LONG)
                     }
                 }
                 awaitingConsentUri = null
@@ -196,7 +198,7 @@ internal fun rememberMediaMoveFlow(onMoved: (uri: String) -> Unit, mover: InPlac
                     awaitingConsentUri = null
                     val newFailed = failedUris + uri
                     failedUris = newFailed
-                    showMainThreadToast(context, "Could not request Android's move confirmation.", Toast.LENGTH_LONG)
+                    showMainThreadToast(context, AppText.get(R.string.library_could_not_request_androids_move_confirmation), Toast.LENGTH_LONG)
                     val remaining = moveQueue.dropWhile { it != uri }.drop(1)
                     moveQueue = remaining
                     if (remaining.isEmpty()) {
@@ -217,7 +219,7 @@ internal fun rememberMediaMoveFlow(onMoved: (uri: String) -> Unit, mover: InPlac
     return remember(mover, consentLauncher) {
         MediaMoveFlow { uris, destinationFolder, onFinished ->
             if (moveQueue.isNotEmpty() || awaitingConsentUri != null || awaitingBatchConsent.isNotEmpty()) {
-                showMainThreadToast(context, "A move operation is already in progress.", Toast.LENGTH_SHORT)
+                showMainThreadToast(context, AppText.get(R.string.library_a_move_operation_is_already_in), Toast.LENGTH_SHORT)
                 onFinished?.invoke(MoveBatchResult(emptyList(), uris.distinct(), destinationFolder))
             } else {
                 val uniqueUris = uris.distinct()
@@ -248,7 +250,7 @@ internal fun rememberMediaMoveFlow(onMoved: (uri: String) -> Unit, mover: InPlac
                             val callback = completionCallback
                             completionCallback = null
                             callback?.invoke(MoveBatchResult(emptyList(), uniqueUris, destinationFolder))
-                            showMainThreadToast(context, "Could not request Android's move confirmation.", Toast.LENGTH_LONG)
+                            showMainThreadToast(context, AppText.get(R.string.library_could_not_request_androids_move_confirmation), Toast.LENGTH_LONG)
                             return@MediaMoveFlow
                         }
                     }

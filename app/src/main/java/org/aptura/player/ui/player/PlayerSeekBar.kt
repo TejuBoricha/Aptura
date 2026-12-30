@@ -52,6 +52,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import org.aptura.player.R
+import org.aptura.player.core.platform.AppText
 import org.aptura.player.domain.model.AbRepeatState
 import org.aptura.player.domain.model.Bookmark
 import org.aptura.player.domain.model.Chapter
@@ -138,14 +140,13 @@ internal fun PlayerSeekBar(
             // TalkBack: an adjustable seek bar (it used to be an unlabelled drawing).
             .semantics {
                 val effectiveMs = if (isScrubbing) scrubPositionMs else positionProvider().currentPositionMs
-                contentDescription = "Seek bar"
-                stateDescription = "${MediaFormatters.formatDuration(effectiveMs)} of " +
-                    MediaFormatters.formatDuration(durationMs)
+                contentDescription = AppText.get(R.string.player_seek_bar)
+                stateDescription = AppText.get(R.string.common_of, MediaFormatters.formatDuration(effectiveMs), MediaFormatters.formatDuration(durationMs))
                 progressBarRangeInfo = ProgressBarRangeInfo(
                     current = effectiveMs.toFloat().coerceIn(0f, durationMs.toFloat().coerceAtLeast(0f)),
                     range = 0f..durationMs.toFloat().coerceAtLeast(0f)
                 )
-                setProgress(label = "Seek") { targetMs ->
+                setProgress(label = AppText.get(R.string.player_seek)) { targetMs ->
                     if (durationMs <= 0L) {
                         false
                     } else {
@@ -157,11 +158,11 @@ internal fun PlayerSeekBar(
                     }
                 }
                 customActions = listOf(
-                    CustomAccessibilityAction("Rewind ${seekStepMs / 1000} seconds") {
+                    CustomAccessibilityAction(AppText.get(R.string.player_rewind_seconds, seekStepMs / 1000)) {
                         onSeekRelative(-seekStepMs)
                         true
                     },
-                    CustomAccessibilityAction("Forward ${seekStepMs / 1000} seconds") {
+                    CustomAccessibilityAction(AppText.get(R.string.player_forward_seconds, seekStepMs / 1000)) {
                         onSeekRelative(seekStepMs)
                         true
                     }

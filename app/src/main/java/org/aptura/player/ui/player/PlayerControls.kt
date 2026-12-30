@@ -50,6 +50,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -60,6 +61,7 @@ import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import org.aptura.player.R
 import org.aptura.player.theme.ApturaColors
 import org.aptura.player.theme.ApturaTypography
 import org.aptura.player.ui.components.ApturaTextButton
@@ -291,7 +293,8 @@ internal fun formatOffset(ms: Long): String {
     return if (magnitude >= 1000L) {
         val seconds = magnitude / 1000.0
         // Locale.ROOT: a French phone must not show "+1,2 s" inside an English sentence.
-        "$sign${String.format(Locale.ROOT, "%.2f", seconds).trimEnd('0').trimEnd('.')} s"
+        val rounded = String.format(Locale.ROOT, "%.2f", seconds).trimEnd('0').trimEnd('.')
+        "$sign$rounded s"
     } else {
         "$sign$magnitude ms"
     }
@@ -362,7 +365,7 @@ internal fun TimingOffsetControl(
                 )
             }
             if (offsetMs != 0L) {
-                ApturaTextButton(text = "Reset", onClick = { set(0L) }, tone = ApturaTone.Accent)
+                ApturaTextButton(text = stringResource(R.string.common_reset), onClick = { set(0L) }, tone = ApturaTone.Accent)
             }
         }
         Spacer(Modifier.height(8.dp))
@@ -473,7 +476,7 @@ internal fun SheetOptionRow(
             Spacer(Modifier.width(12.dp))
             Icon(
                 imageVector = Icons.Default.Check,
-                contentDescription = "Selected",
+                contentDescription = stringResource(R.string.common_selected),
                 tint = ApturaColors.AccentPrimary,
                 modifier = Modifier.size(22.dp)
             )
@@ -550,7 +553,7 @@ internal fun FineSpeedAdjustmentRow(
         ) {
             StepButton(
                 icon = Icons.Default.Remove,
-                description = "Decrease speed by 0.05x",
+                description = stringResource(R.string.player_decrease_speed),
                 onStep = { stepBy(-0.05f) }
             )
             Column(
@@ -563,14 +566,14 @@ internal fun FineSpeedAdjustmentRow(
                     color = if (currentSpeed != 1.0f) ApturaColors.AccentPrimary else ApturaColors.TextHighEmphasis
                 )
                 Text(
-                    text = "Fine step (±0.05x)",
+                    text = stringResource(R.string.player_fine_step),
                     style = ApturaTypography.bodySmall,
                     color = ApturaColors.TextLowEmphasis
                 )
             }
             StepButton(
                 icon = Icons.Default.Add,
-                description = "Increase speed by 0.05x",
+                description = stringResource(R.string.player_increase_speed),
                 onStep = { stepBy(0.05f) }
             )
         }

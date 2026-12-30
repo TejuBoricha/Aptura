@@ -35,12 +35,17 @@ import org.junit.Test
 import java.lang.reflect.InvocationHandler
 import java.lang.reflect.Method
 import java.lang.reflect.Proxy
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /**
  * Unit tests for Media3PlaybackController.
  * Verifies Media3 event mapping into domain states, seek navigation rules, and track selections.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class Media3PlaybackControllerTest {
 
     private val testDispatcher = StandardTestDispatcher()

@@ -8,6 +8,8 @@ import java.nio.charset.Charset
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.aptura.player.R
+import org.aptura.player.core.platform.AppText
 
 /**
  * Coordinates external subtitle file validation and importation.
@@ -66,7 +68,7 @@ class DefaultSubtitleImportCoordinator(
                 val targetUri = validation.validatedUri ?: uri
                 onExternalSubtitleSelected(targetUri, validation.mimeType, validation.displayName)
                 performHaptic(HapticFeedbackType.TextHandleMove)
-                showToast("Loaded subtitle: ${validation.displayName}", android.widget.Toast.LENGTH_SHORT)
+                showToast(AppText.get(R.string.subtitle_loaded_subtitle, validation.displayName), android.widget.Toast.LENGTH_SHORT)
             }
             is SubtitleValidationResult.Invalid -> {
                 performHaptic(HapticFeedbackType.LongPress)

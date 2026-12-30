@@ -6,11 +6,16 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /**
  * A move has two independent outcomes: the copy and Android's deletion decision. The dialog must never hide a
  * successful copy just because deletion was denied, or the user will retry the move and duplicate every file.
  */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class MediaTransferResultMessagesTest {
 
     private fun uri(index: Int) = "content://source/$index"

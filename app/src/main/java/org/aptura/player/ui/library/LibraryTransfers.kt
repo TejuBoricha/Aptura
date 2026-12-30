@@ -17,16 +17,20 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.aptura.player.R
 import org.aptura.player.core.media.MediaMover
 import org.aptura.player.core.media.MediaTransferFailure
 import org.aptura.player.core.media.MediaTransferJob
 import org.aptura.player.core.media.MediaTransferProgress
 import org.aptura.player.core.media.VideoTransfers
+import org.aptura.player.core.platform.AppText
 import org.aptura.player.ui.components.ApturaDialog
 
 /** What the transfers need from the screen, read when it is used, so that it is never out of date. */
@@ -119,9 +123,9 @@ internal class LibraryTransfers(
             when (transfers.start(next)) {
                 VideoTransfers.Start.STARTED -> job = next
                 VideoTransfers.Start.ALREADY_RUNNING ->
-                    refuse("Another transfer is already running. Wait for it to finish.", Toast.LENGTH_SHORT)
+                    refuse(AppText.get(R.string.library_another_transfer_is_already_running_wait), Toast.LENGTH_SHORT)
                 VideoTransfers.Start.UNFINISHED ->
-                    refuse("Finish or cancel the previous transfer before starting another.", Toast.LENGTH_LONG)
+                    refuse(AppText.get(R.string.library_finish_or_cancel_the_previous_transfer), Toast.LENGTH_LONG)
             }
         }
     }
@@ -259,7 +263,7 @@ internal fun rememberFolderPickerForTransfer(
         val uris = waitingUris.distinct()
         waitingUris = emptyList()
         if (destination == null) {
-            Toast.makeText(context, "Folder selection cancelled. Source files were kept.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, AppText.get(R.string.library_folder_selection_cancelled_source_files), Toast.LENGTH_SHORT).show()
         } else {
             transfers.start(uris, destination.toString(), waitingIsMove, waitingFromClipboard)
         }
@@ -290,20 +294,19 @@ internal fun LibraryTransferDialogs(transfers: LibraryTransfers, detailsOpen: Bo
             onDismissRequest = { transfers.result = null },
             title = result.title,
             message = result.message,
-            confirmLabel = "OK",
+            confirmLabel = stringResource(R.string.library_ok),
             onConfirm = { transfers.result = null },
             dismissLabel = null
         )
     }
     transfers.askAboutOriginalsOf?.let { job ->
-        val copies = if (job.copiedUris.size == 1) "video was" else "videos were"
         ApturaDialog(
             onDismissRequest = { transfers.keepOriginals(job) },
-            title = "Remove original from device?",
-            message = "The $copies copied to the selected folder. Android will now ask for permission to remove the original from your device to finish the move.",
-            confirmLabel = "Continue",
+            title = stringResource(R.string.library_remove_original_from_device),
+            message = pluralStringResource(R.plurals.library_remove_originals_message, job.copiedUris.size),
+            confirmLabel = stringResource(R.string.common_continue),
             onConfirm = { transfers.removeOriginals(job) },
-            dismissLabel = "Keep original",
+            dismissLabel = stringResource(R.string.library_keep_original),
             onDismiss = { transfers.keepOriginals(job) }
         )
     }

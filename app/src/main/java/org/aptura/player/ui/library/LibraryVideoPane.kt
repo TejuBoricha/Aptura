@@ -17,6 +17,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.background
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.geometry.Size
@@ -88,6 +89,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import org.aptura.player.R
+import org.aptura.player.core.platform.AppText
 import org.aptura.player.domain.model.LibraryDensity
 import org.aptura.player.domain.model.LibraryDetail
 import org.aptura.player.domain.model.LibraryLayout
@@ -142,11 +145,11 @@ internal fun LibraryHeader(
         OutlinedTextField(
             value = query,
             onValueChange = onQueryChange,
-            placeholder = { SearchHint(if (scopeName != null) "Search $scopeName" else "Search videos") },
+            placeholder = { SearchHint(if (scopeName != null) stringResource(R.string.library_search_2, scopeName) else stringResource(R.string.library_search_videos)) },
             leadingIcon = {
                 Icon(
                     imageVector = Icons.Default.Search,
-                    contentDescription = "Search",
+                    contentDescription = stringResource(R.string.library_search),
                     tint = ApturaColors.TextMediumEmphasis
                 )
             },
@@ -155,7 +158,7 @@ internal fun LibraryHeader(
                     IconButton(onClick = { onQueryChange("") }) {
                         Icon(
                             imageVector = Icons.Default.Clear,
-                            contentDescription = "Clear search",
+                            contentDescription = stringResource(R.string.library_clear_search),
                             tint = ApturaColors.TextMediumEmphasis
                         )
                     }
@@ -186,7 +189,7 @@ internal fun LibraryHeader(
         IconButton(onClick = onViewOptions, modifier = Modifier.size(48.dp).testTag(VIEW_OPTIONS_TAG)) {
             Icon(
                 imageVector = Icons.Outlined.Tune,
-                contentDescription = "View options",
+                contentDescription = stringResource(R.string.library_view_options),
                 tint = ApturaColors.TextMediumEmphasis
             )
         }
@@ -201,14 +204,14 @@ internal fun LibraryHeader(
                     CircularProgressIndicator(
                         modifier = Modifier
                             .size(20.dp)
-                            .semantics { contentDescription = "Rescanning library" },
+                            .semantics { contentDescription = AppText.get(R.string.library_rescanning_library) },
                         strokeWidth = 2.dp,
                         color = ApturaColors.AccentPrimary
                     )
                 } else {
                     Icon(
                         imageVector = Icons.Default.Refresh,
-                        contentDescription = "Rescan library",
+                        contentDescription = stringResource(R.string.common_rescan_library),
                         tint = ApturaColors.TextMediumEmphasis
                     )
                 }
@@ -216,7 +219,7 @@ internal fun LibraryHeader(
             IconButton(onClick = onSettingsClick, modifier = Modifier.size(48.dp)) {
                 Icon(
                     imageVector = Icons.Outlined.Settings,
-                    contentDescription = "Settings",
+                    contentDescription = stringResource(R.string.common_settings),
                     tint = ApturaColors.TextMediumEmphasis
                 )
             }
@@ -224,7 +227,7 @@ internal fun LibraryHeader(
     }
 }
 
-internal const val SEARCH_HINT_SHORT = "Search"
+internal val SEARCH_HINT_SHORT: String get() = AppText.get(R.string.library_search)
 
 /**
  * The search field's hint. On a narrow phone the field shares its row with three buttons, and "Search videos" or
@@ -458,7 +461,7 @@ internal fun LibraryVideoPane(
                         IconButton(onClick = onToggleLayout, modifier = Modifier.size(48.dp).testTag(LAYOUT_TOGGLE_TAG)) {
                             Icon(
                                 imageVector = if (isList) Icons.Outlined.GridView else Icons.AutoMirrored.Outlined.ViewList,
-                                contentDescription = if (isList) "Show videos as a grid" else "Show videos as a list",
+                                contentDescription = if (isList) stringResource(R.string.library_show_videos_as_a_grid) else stringResource(R.string.library_show_videos_as_a_list),
                                 tint = ApturaColors.TextMediumEmphasis
                             )
                         }
@@ -546,19 +549,19 @@ internal fun LibraryViewSheetContent(
         verticalArrangement = Arrangement.spacedBy(22.dp)
     ) {
         Text(
-            text = "View",
+            text = stringResource(R.string.library_view),
             style = ApturaTypography.headlineSmall,
             color = ApturaColors.TextHighEmphasis
         )
 
-        ViewSection("Layout") {
+        ViewSection(stringResource(R.string.library_layout)) {
             Row(
-                modifier = Modifier.fillMaxWidth().selectableGroup().semantics { contentDescription = "Layout" },
+                modifier = Modifier.fillMaxWidth().selectableGroup().semantics { contentDescription = AppText.get(R.string.library_layout) },
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 LibraryLayout.entries.forEach { layout ->
                     ChoiceCard(
-                        label = if (layout == LibraryLayout.GRID) "Grid" else "List",
+                        label = if (layout == LibraryLayout.GRID) stringResource(R.string.common_grid) else stringResource(R.string.common_list),
                         selected = prefs.layout == layout,
                         onClick = { onPrefsChange(prefs.copy(layout = layout)) },
                         modifier = Modifier.weight(1f)
@@ -566,33 +569,33 @@ internal fun LibraryViewSheetContent(
                 }
             }
         }
-        ViewSection("Size") {
+        ViewSection(stringResource(R.string.common_size)) {
             TonalSegmentedPicker(
-                options = listOf("Compact", "Comfortable", "Large"),
+                options = listOf(stringResource(R.string.library_compact), stringResource(R.string.library_comfortable), stringResource(R.string.common_large)),
                 selectedIndex = prefs.density.ordinal,
                 onSelect = { onPrefsChange(prefs.copy(density = LibraryDensity.entries[it])) },
-                label = "Size"
+                label = stringResource(R.string.common_size)
             )
         }
-        ViewSection("Details") {
+        ViewSection(stringResource(R.string.library_details)) {
             TonalSegmentedPicker(
-                options = listOf("Title only", "Standard", "Detailed"),
+                options = listOf(stringResource(R.string.library_title_only), stringResource(R.string.library_standard), stringResource(R.string.library_detailed)),
                 selectedIndex = prefs.detail.ordinal,
                 onSelect = { onPrefsChange(prefs.copy(detail = LibraryDetail.entries[it])) },
-                label = "Details"
+                label = stringResource(R.string.library_details)
             )
             Text(
                 text = when (prefs.detail) {
-                    LibraryDetail.TITLE_ONLY -> "Just the title."
-                    LibraryDetail.STANDARD -> "Title, size and folder."
-                    LibraryDetail.DETAILED -> "Adds the picture quality and when it was added."
+                    LibraryDetail.TITLE_ONLY -> stringResource(R.string.library_just_the_title)
+                    LibraryDetail.STANDARD -> stringResource(R.string.library_title_size_and_folder)
+                    LibraryDetail.DETAILED -> stringResource(R.string.library_adds_the_picture_quality_and_when)
                 },
                 style = ApturaTypography.bodySmall,
                 color = ApturaColors.TextMediumEmphasis,
                 modifier = Modifier.padding(start = 4.dp, top = 8.dp)
             )
         }
-        ViewSection("Sort by") {
+        ViewSection(stringResource(R.string.library_sort_by)) {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 LibrarySortOrder.entries.forEach { order ->
                     SortOptionRow(order.displayName, selected = order == sortOrder) { onSortChange(order) }
