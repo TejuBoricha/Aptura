@@ -56,6 +56,7 @@
     <string name="common_playback_speed">سرعة التشغيل</string>
     <string name="common_playlists">قوائم التشغيل</string>
     <string name="common_queue">قائمة الانتظار</string>
+    <string name="common_quoted">«%1$s»</string>
     <string name="common_reading">جارٍ القراءة…</string>
     <string name="common_remove">إزالة</string>
     <string name="common_rename">إعادة تسمية</string>
@@ -350,7 +351,7 @@
     <string name="library_frame_rate">معدل الإطارات</string>
     <string name="library_h_left">بقي %1$s س</string>
     <string name="library_h_min_left">بقي %1$s س %2$s د</string>
-    <string name="library_hidden_from_library">أُخفي \"%1$s\" من المكتبة</string>
+    <string name="library_hidden_from_library">أُخفي «%1$s» من المكتبة</string>
     <string name="library_hide">إخفاء</string>
     <string name="library_hide_from_library">إخفاء من المكتبة</string>
     <string name="library_hide_from_library_2">الإخفاء من المكتبة؟</string>
@@ -421,7 +422,7 @@
     <string name="library_preparing">جارٍ التحضير…</string>
     <string name="library_progress">التقدم</string>
     <string name="library_progress_reset">أُعيد ضبط التقدم</string>
-    <string name="library_progress_reset_for">أُعيد ضبط تقدم \"%1$s\"</string>
+    <string name="library_progress_reset_for">أُعيد ضبط تقدم «%1$s»</string>
     <string name="library_quick_play_next">تشغيل تاليًا</string>
     <string name="library_quick_queue">قائمة الانتظار</string>
     <string name="library_quick_rename">إعادة تسمية</string>
@@ -434,7 +435,7 @@
     <string name="library_remove_original_from_device">إزالة الأصل من الجهاز؟</string>
     <string name="library_rename_cancelled_the_file_name_was">أُلغيت إعادة التسمية. لم يتغير اسم الملف.</string>
     <string name="library_rename_video">إعادة تسمية الفيديو</string>
-    <string name="library_renamed_to">أصبح الاسم \"%1$s\"</string>
+    <string name="library_renamed_to">أصبح الاسم «%1$s»</string>
     <string name="library_rescan">إعادة الفحص</string>
     <string name="library_rescanning">جارٍ إعادة الفحص…</string>
     <string name="library_rescanning_library">جارٍ إعادة فحص المكتبة</string>
@@ -886,7 +887,7 @@
     <string name="player_show_playback_controls">إظهار أدوات التشغيل</string>
     <string name="player_show_video">إظهار الفيديو</string>
     <string name="player_showing">يظهر الآن: %1$s</string>
-    <string name="player_skipped_file_unavailable">جرى تخطي \"%1$s\": الملف غير متاح</string>
+    <string name="player_skipped_file_unavailable">جرى تخطي «%1$s»: الملف غير متاح</string>
     <string name="player_sleep_at_end">إيقاف عند النهاية</string>
     <string name="player_sleep_ended_5_min">انتهى المؤقت · \u200E+5 د</string>
     <string name="player_sleep_in">يتوقف بعد %1$s</string>
@@ -920,7 +921,7 @@
     <string name="player_stops_when_this_video_ends">يتوقف عند انتهاء هذا الفيديو</string>
     <string name="player_style">النمط</string>
     <string name="player_style_source">مصدر النمط</string>
-    <string name="player_subdl_opensubtitles_for">Subdl وOpenSubtitles لـ \"%1$s\"</string>
+    <string name="player_subdl_opensubtitles_for">Subdl وOpenSubtitles لـ «%1$s»</string>
     <string name="player_subtitle_background">خلفية الترجمة</string>
     <string name="player_subtitle_files_in_many_languages">ملفات ترجمة بلغات كثيرة</string>
     <string name="player_subtitle_offset">فرق توقيت الترجمة</string>
@@ -1001,7 +1002,7 @@
     </plurals>
 
     <!-- Playlists -->
-    <string name="playlist_already_in">موجود في \"%1$s\"</string>
+    <string name="playlist_already_in">موجود في «%1$s»</string>
     <string name="playlist_create">إنشاء</string>
     <string name="playlist_delete_playlist">حذف قائمة التشغيل</string>
     <string name="playlist_delete_playlist_2">حذف قائمة التشغيل؟</string>
@@ -1010,7 +1011,7 @@
     <string name="playlist_file_could_not_be_read">تعذّرت قراءة هذا الملف كقائمة تشغيل</string>
     <string name="playlist_import_a_file">استيراد ملف</string>
     <string name="playlist_in_the_library_choose_add_to">في المكتبة، اختر «إضافة إلى قائمة تشغيل» من قائمة أي فيديو، أو حدد عدة فيديوهات أولًا.</string>
-    <string name="playlist_is_deleted_its_videos_stay_on">ستُحذف \"%1$s\". وتبقى فيديوهاتها على جهازك وفي المكتبة.</string>
+    <string name="playlist_is_deleted_its_videos_stay_on">ستُحذف «%1$s». وتبقى فيديوهاتها على جهازك وفي المكتبة.</string>
     <string name="playlist_make_one_here_or_choose_add">أنشئ واحدة هنا، أو اختر «إضافة إلى قائمة تشغيل» من قائمة أي فيديو. ويمكنك أيضًا استيراد ملف M3U.</string>
     <string name="playlist_move_down">نقل لأسفل</string>
     <string name="playlist_move_up">نقل لأعلى</string>
@@ -1034,20 +1035,20 @@
         <item quantity="other">إضافة %1$d فيديو إلى قائمة تشغيل</item>
     </plurals>
     <plurals name="playlist_added">
-        <item quantity="zero">أُضيف %1$d فيديو إلى \"%2$s\"</item>
-        <item quantity="one">أُضيف فيديو واحد إلى \"%2$s\"</item>
-        <item quantity="two">أُضيف فيديوهان إلى \"%2$s\"</item>
-        <item quantity="few">أُضيف %1$d فيديوهات إلى \"%2$s\"</item>
-        <item quantity="many">أُضيف %1$d فيديو إلى \"%2$s\"</item>
-        <item quantity="other">أُضيف %1$d فيديو إلى \"%2$s\"</item>
+        <item quantity="zero">أُضيف %1$d فيديو إلى «%2$s»</item>
+        <item quantity="one">أُضيف فيديو واحد إلى «%2$s»</item>
+        <item quantity="two">أُضيف فيديوهان إلى «%2$s»</item>
+        <item quantity="few">أُضيف %1$d فيديوهات إلى «%2$s»</item>
+        <item quantity="many">أُضيف %1$d فيديو إلى «%2$s»</item>
+        <item quantity="other">أُضيف %1$d فيديو إلى «%2$s»</item>
     </plurals>
     <plurals name="playlist_imported">
-        <item quantity="zero">استُوردت \"%2$s\" وفيها %1$d فيديو</item>
-        <item quantity="one">استُوردت \"%2$s\" وفيها فيديو واحد</item>
-        <item quantity="two">استُوردت \"%2$s\" وفيها فيديوهان</item>
-        <item quantity="few">استُوردت \"%2$s\" وفيها %1$d فيديوهات</item>
-        <item quantity="many">استُوردت \"%2$s\" وفيها %1$d فيديو</item>
-        <item quantity="other">استُوردت \"%2$s\" وفيها %1$d فيديو</item>
+        <item quantity="zero">استُوردت «%2$s» وفيها %1$d فيديو</item>
+        <item quantity="one">استُوردت «%2$s» وفيها فيديو واحد</item>
+        <item quantity="two">استُوردت «%2$s» وفيها فيديوهان</item>
+        <item quantity="few">استُوردت «%2$s» وفيها %1$d فيديوهات</item>
+        <item quantity="many">استُوردت «%2$s» وفيها %1$d فيديو</item>
+        <item quantity="other">استُوردت «%2$s» وفيها %1$d فيديو</item>
     </plurals>
     <plurals name="playlist_not_in_library">
         <item quantity="zero">ليس في مكتبتك: %1$d فيديو.</item>
@@ -1113,6 +1114,9 @@
     <string name="settings_export_diagnostic_report">تصدير تقرير التشخيص</string>
     <string name="settings_extra_folders">مجلدات إضافية</string>
     <string name="settings_ffmpeg_lgpl_androidx_media_and_the">FFmpeg (LGPL) وAndroidX Media والمكتبات التي بُني عليها Aptura</string>
+    <string name="settings_ffmpeg_loaded">إضافة الصوت FFmpeg: محمّلة (libavcodec %1$s)</string>
+    <string name="settings_ffmpeg_not_loaded">إضافة الصوت FFmpeg: غير محمّلة</string>
+    <string name="settings_ffmpeg_note">إضافة FFmpeg المضمّنة: للصوت فقط، ولتنسيقات ALAC وAC-3 وG.711 A-law وmu-law فقط، وتُستخدم عندما لا يملك الجهاز فكّ ترميز خاصًا بها. كل تنسيق آخر، ومنه AAC وE-AC-3 وDTS وTrueHD وFLAC وMP3، يفكّ الجهاز ترميزه بنفسه. لا تتضمن الإضافة أي برامج لفك ترميز الفيديو، والفيديوهات التي لا يستطيع الجهاز فك ترميزها يمكن فتحها في مشغّل خارجي.</string>
     <string name="settings_find_new_renamed_or_moved_videos">العثور على الفيديوهات الجديدة أو المنقولة أو التي تغيّر اسمها</string>
     <string name="settings_folder_removed_from_library">أُزيل المجلد من المكتبة</string>
     <string name="settings_folders_and_sd_cards_aptura_cant">مجلدات وبطاقات SD لا يستطيع Aptura العثور عليها وحده</string>
@@ -1147,7 +1151,7 @@
     <string name="settings_no_app_found_to_share_link">لا يوجد تطبيق لمشاركة الرابط</string>
     <string name="settings_no_events_logged_yet">لا توجد أحداث مسجّلة بعد.</string>
     <string name="settings_no_internet_permission_and_no_analytics">لا إذن للإنترنت ولا تحليلات. يفشل بناء التطبيق إذا ظهر أي منهما.</string>
-    <string name="settings_no_setting_matches">لا يوجد إعداد يطابق \"%1$s\"</string>
+    <string name="settings_no_setting_matches">لا يوجد إعداد يطابق «%1$s»</string>
     <string name="settings_none_reported">لم يُبلّغ عن أي منها</string>
     <string name="settings_not_allowed_aptura_only_sees_videos">غير مسموح. لا يرى Aptura إلا الفيديوهات التي تفتحها أو تضيفها.</string>
     <string name="settings_not_included_text">ليس لدى Aptura إذن للإنترنت، لذلك لا يستطيع وحده الاتصال بمحرك شبكة أو البث إلى التلفزيون.\n\nمحرك الشبكة: ثبّت تطبيقًا يضيف المحرك إلى منتقي الملفات في Android. ثم استخدم «فتح ملف» في Aptura واختر الفيديو من هناك. تعتمد سلاسة التشغيل على ذلك التطبيق وعلى شبكتك.\n\nالتلفزيون: استخدم مشاركة الشاشة في هاتفك، أو كابل USB-C إلى HDMI إذا كان هاتفك يدعم إخراج الفيديو. لا يوجد إصدار لنظام Android TV.</string>

@@ -91,7 +91,7 @@ fun DeleteFromDeviceDialog(
     onTrashClick: () -> Unit = {},
     onDismiss: () -> Unit
 ) {
-    val subject = if (itemCount > 1) pluralStringResource(R.plurals.common_videos, itemCount, itemCount) else "“$itemTitle”"
+    val subject = if (itemCount > 1) pluralStringResource(R.plurals.common_videos, itemCount, itemCount) else stringResource(R.string.common_quoted, itemTitle)
     ApturaDialog(
         onDismissRequest = onDismiss,
         icon = Icons.Default.DeleteOutline,

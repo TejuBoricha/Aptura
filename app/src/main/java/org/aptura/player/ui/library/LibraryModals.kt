@@ -399,7 +399,7 @@ private fun MoveToFolderSurface(
         return
     }
     val sourceFolders = remember(uris, state.videos) { state.foldersOf(uris) }
-    val count = "${uris.size} ${if (uris.size == 1) "video" else "videos"}"
+    val count = pluralStringResource(R.plurals.common_videos, uris.size, uris.size)
     FolderDestinationSheet(
         title = if (modal.isMove) stringResource(R.string.library_move_to, count) else stringResource(R.string.library_copy_to, count),
         folders = state.folders,

@@ -1,5 +1,6 @@
 package org.aptura.player
 
+import android.graphics.Point
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -28,6 +29,7 @@ class WelcomeGuideJourneyTest {
     private val device = UiDevice.getInstance(instrumentation)
     private val settings = ApturaSettingsRepository(context)
     private val thisBuild = AppVersion.versionCode(context)
+    private var lastPress: Point? = null
 
     @Before
     fun setUp() = grantMediaAccess()
@@ -53,8 +55,13 @@ class WelcomeGuideJourneyTest {
     }
 
     private fun goThroughTheGuide() {
-        ActivityScenario.launch(MainActivity::class.java).use {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            // Android drops a press that arrives before the window takes touches, and nobody can press that early.
+            waitFor("the app's window to take touches") { scenario.windowHasFocus() }
             tap("Skip")
+            // One press must be enough. Looking for the last page here, and not only for its button in the next step,
+            // makes a failure say that Skip was pressed and where, in place of "Start watching" not being there.
+            waitFor("the last page after one press on Skip at $lastPress") { device.hasObject(By.text("Start watching")) }
             tap("Start watching")
             waitFor("the guide to close") { !device.hasObject(By.text("Start watching")) }
             waitFor("the library") {
@@ -70,10 +77,16 @@ class WelcomeGuideJourneyTest {
      */
     private fun tap(text: String) = waitFor("the button \"$text\"") {
         try {
-            device.findObject(By.text(text))?.click() != null
+            device.findObject(By.text(text))?.also { lastPress = it.visibleCenter }?.click() != null
         } catch (_: StaleObjectException) {
             false
         }
+    }
+
+    private fun ActivityScenario<MainActivity>.windowHasFocus(): Boolean {
+        var focused = false
+        onActivity { focused = it.hasWindowFocus() }
+        return focused
     }
 
     private fun waitFor(what: String, condition: () -> Boolean) {

@@ -56,6 +56,7 @@
     <string name="common_playback_speed">Velocidad de reproducción</string>
     <string name="common_playlists">Listas de reproducción</string>
     <string name="common_queue">Cola</string>
+    <string name="common_quoted">«%1$s»</string>
     <string name="common_reading">Leyendo…</string>
     <string name="common_remove">Quitar</string>
     <string name="common_rename">Cambiar nombre</string>
@@ -1047,6 +1048,9 @@
     <string name="settings_export_diagnostic_report">Exportar informe de diagnóstico</string>
     <string name="settings_extra_folders">Carpetas adicionales</string>
     <string name="settings_ffmpeg_lgpl_androidx_media_and_the">FFmpeg (LGPL), AndroidX Media y las bibliotecas con las que está hecha Aptura</string>
+    <string name="settings_ffmpeg_loaded">Extensión de audio FFmpeg: cargada (libavcodec %1$s)</string>
+    <string name="settings_ffmpeg_not_loaded">Extensión de audio FFmpeg: no cargada</string>
+    <string name="settings_ffmpeg_note">Extensión FFmpeg incluida: solo audio, y solo ALAC, AC-3 y G.711 A-law y mu-law, cuando el dispositivo no tiene un decodificador propio para ellos. Todos los demás formatos, incluidos AAC, E-AC-3, DTS, TrueHD, FLAC y MP3, los decodifica el propio dispositivo. No se incluyen decodificadores de vídeo por software; los vídeos con códecs que el dispositivo no puede decodificar se pueden abrir en un reproductor externo.</string>
     <string name="settings_find_new_renamed_or_moved_videos">Encuentra videos nuevos, renombrados o movidos</string>
     <string name="settings_folder_removed_from_library">Carpeta quitada de la biblioteca</string>
     <string name="settings_folders_and_sd_cards_aptura_cant">Carpetas y tarjetas SD que Aptura no encuentra por sí sola</string>
