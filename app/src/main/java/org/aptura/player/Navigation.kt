@@ -54,6 +54,7 @@ import org.aptura.player.core.platform.AppVersion
 import org.aptura.player.data.database.ApturaDatabase
 import org.aptura.player.data.playback.PlayerManager
 import org.aptura.player.data.repository.MediaRepositoryImpl
+import org.aptura.player.data.repository.PlaylistRepositoryImpl
 import org.aptura.player.core.media.ThumbnailRepository
 import org.aptura.player.data.scanner.MediaScanScheduler
 import org.aptura.player.data.settings.ApturaSettings
@@ -74,6 +75,10 @@ import org.aptura.player.ui.onboarding.OnboardingScreen
 import org.aptura.player.ui.player.PlayerScreen
 import org.aptura.player.ui.player.PlayerUiState
 import org.aptura.player.ui.player.PlayerViewModel
+import org.aptura.player.ui.playlist.AddToPlaylistHost
+import org.aptura.player.ui.playlist.PlaylistRoute
+import org.aptura.player.ui.playlist.PlaylistsRoute
+import org.aptura.player.ui.playlist.PlaylistsViewModel
 import org.aptura.player.ui.settings.LicensesScreen
 import org.aptura.player.ui.settings.RestoreBackupDialog
 import org.aptura.player.ui.settings.SettingsScreen
@@ -287,6 +292,9 @@ private fun AppNavHost(
             initialSort = LibrarySortOrder.entries.firstOrNull { it.name == initialSettings.librarySortName }
         )
     }
+
+    val playlistRepository = remember { PlaylistRepositoryImpl(database.playlistDao(), database.mediaItemDao()) }
+    val playlistsViewModel: PlaylistsViewModel = viewModel { PlaylistsViewModel(playlistRepository) }
 
     val playbackController = remember { PlayerManager.getOrCreate(context) }
     // The effects belong to the player's audio session, not to this screen: the player's owner creates them, keeps them
@@ -612,6 +620,8 @@ private fun AppNavHost(
                     onSettingsClick = {
                         navigateSingleTop(backStack, Settings)
                     },
+                    onOpenPlaylists = { navigateSingleTop(backStack, PlaylistsKey) },
+                    onAddToPlaylist = playlistsViewModel::choosePlaylistFor,
                     onOpenFilePicker = {
                         filePickerLauncher.launch(arrayOf("video/*"))
                     },
@@ -648,6 +658,30 @@ private fun AppNavHost(
                 )
             }
 
+            entry<PlaylistsKey> {
+                PlaylistsRoute(
+                    viewModel = playlistsViewModel,
+                    repository = playlistRepository,
+                    onBackClick = { popBackStack(backStack) },
+                    onOpen = { id -> navigateSingleTop(backStack, PlaylistKey(id)) }
+                )
+            }
+
+            entry<PlaylistKey> { key ->
+                PlaylistRoute(
+                    playlistId = key.playlistId,
+                    viewModel = playlistsViewModel,
+                    repository = playlistRepository,
+                    onPlay = { items, index ->
+                        isExternalLaunch = false
+                        playerViewModel.playQueue(items, index)
+                        navigateSingleTop(backStack, PlayerKey(items[index].uri))
+                    },
+                    // Asked for by the page itself when its playlist is gone, so only the page on top may be closed.
+                    onBackClick = { if (backStack.lastOrNull() == key) popBackStack(backStack) }
+                )
+            }
+
             entry<MediaDetailsKey> { detailsKey ->
                 MediaDetailsRoute(
                     initialVideoUri = detailsKey.videoUri,
@@ -678,10 +712,11 @@ private fun AppNavHost(
                             try {
                                 val mediaItems = withContext(Dispatchers.IO) { database.mediaItemDao().getAllVideosRaw() }
                                 val bookmarks = withContext(Dispatchers.IO) { database.bookmarkDao().getAllBookmarksRaw() }
+                                val playlists = ApturaBackupCoordinator.playlistsOf(database)
                                 withContext(Dispatchers.IO) {
                                     // "wt" empties the file first, so a longer old backup leaves no tail behind.
                                     val stream = context.contentResolver.openOutputStream(uri, "wt")
-                                    ApturaBackupCoordinator.exportToStream(stream, settings, mediaItems, bookmarks)
+                                    ApturaBackupCoordinator.exportToStream(stream, settings, mediaItems, bookmarks, playlists)
                                 }
                                 showMainThreadToast(context, "Backup exported successfully", Toast.LENGTH_SHORT)
                             } catch (e: Exception) {
@@ -1097,6 +1132,8 @@ private fun AppNavHost(
             }
         }
     )
+
+    AddToPlaylistHost(playlistsViewModel)
 }
 
 @Composable

@@ -8,6 +8,8 @@ import org.aptura.player.data.database.ApturaDatabase
 import org.aptura.player.data.database.BookmarkDao
 import org.aptura.player.data.database.BookmarkEntity
 import org.aptura.player.data.database.MediaItemEntity
+import org.aptura.player.data.database.PlaylistDao
+import org.aptura.player.data.database.PlaylistEntity
 import org.aptura.player.data.scanner.SavedVideoMatcher
 import org.aptura.player.data.scanner.hasUserData
 import org.aptura.player.data.scanner.isPendingRestore
@@ -24,7 +26,7 @@ import java.util.Locale
 
 /**
  * Manages local, offline Storage Access Framework (SAF) JSON backups and restores (FEAT-05).
- * Encapsulates serialization of user settings, playback history, per-video preferences, and bookmarks.
+ * Encapsulates serialization of user settings, playback history, per-video preferences, bookmarks and playlists.
  * Zero network, local offline only (DEC-012, DEC-011).
  */
 object ApturaBackupCoordinator {
@@ -41,7 +43,8 @@ object ApturaBackupCoordinator {
     suspend fun createBackupJson(
         settings: ApturaSettings,
         mediaItems: List<MediaItemEntity>,
-        bookmarks: List<BookmarkEntity>
+        bookmarks: List<BookmarkEntity>,
+        playlists: List<SavedPlaylist> = emptyList()
     ): String = withContext(Dispatchers.Default) {
         val root = JSONObject()
         root.put("format", BACKUP_FORMAT)
@@ -99,12 +102,13 @@ object ApturaBackupCoordinator {
         root.put("settings", settingsObj)
 
         // 2. Media Items (playback progress, per-video settings)
-        val bookmarkedUris = bookmarks.mapTo(HashSet()) { it.mediaUri }
+        val referredUris = bookmarks.mapTo(HashSet()) { it.mediaUri }
+        playlists.forEach { referredUris += it.uris }
         val itemsArray = JSONArray()
         mediaItems.forEach { item ->
-            // Only videos with something to restore. One with only bookmarks counts: without its name and size here, the
-            // bookmarks could not be given to the right file on another phone.
-            if (item.hasUserData() || item.uri in bookmarkedUris) {
+            // Only videos with something to restore. One with only bookmarks, or in a playlist, counts: without its name
+            // and size here, those could not be given to the right file on another phone.
+            if (item.hasUserData() || item.uri in referredUris) {
                 val itemObj = JSONObject().apply {
                     put("uri", item.uri)
                     put("title", item.title)
@@ -145,7 +149,29 @@ object ApturaBackupCoordinator {
         }
         root.put("bookmarks", bookmarksArray)
 
+        // 4. Playlists. Older versions of the app skip them.
+        val playlistsArray = JSONArray()
+        playlists.forEach { playlist ->
+            playlistsArray.put(
+                JSONObject()
+                    .put("name", playlist.name)
+                    .put("createdAtSec", playlist.createdAtSec)
+                    .put("videos", JSONArray(playlist.uris))
+            )
+        }
+        root.put("playlists", playlistsArray)
+
         root.toString(2)
+    }
+
+    /** The playlists as a backup keeps them. */
+    suspend fun playlistsOf(database: ApturaDatabase): List<SavedPlaylist> = withContext(Dispatchers.IO) {
+        database.withTransaction {
+            val items = database.playlistDao().getAllItems().groupBy { it.playlistId }
+            database.playlistDao().getAllPlaylists().map { playlist ->
+                SavedPlaylist(playlist.name, playlist.createdAtSec, items[playlist.id].orEmpty().map { it.mediaUri })
+            }
+        }
     }
 
     /** Writes a backup. A null [outputStream] is what a file app returns when it cannot open the file: a failure. */
@@ -153,11 +179,12 @@ object ApturaBackupCoordinator {
         outputStream: OutputStream?,
         settings: ApturaSettings,
         mediaItems: List<MediaItemEntity>,
-        bookmarks: List<BookmarkEntity>
+        bookmarks: List<BookmarkEntity>,
+        playlists: List<SavedPlaylist> = emptyList()
     ) = withContext(Dispatchers.IO) {
         val stream = outputStream ?: throw IOException("The backup file could not be opened")
         stream.use {
-            val json = createBackupJson(settings, mediaItems, bookmarks)
+            val json = createBackupJson(settings, mediaItems, bookmarks, playlists)
             it.write(json.toByteArray(Charsets.UTF_8))
             it.flush()
         }
@@ -199,7 +226,9 @@ object ApturaBackupCoordinator {
                 .match(backup.videos.map { it.identity })
 
             restoreVideos(backup, library, matches, database)
-            val bookmarksRestored = restoreBookmarks(backup, library, matches, database.bookmarkDao())
+            val uris = BackupUris(backup, library, matches)
+            val bookmarksRestored = restoreBookmarks(backup, uris, database.bookmarkDao())
+            restorePlaylists(backup, uris, database.playlistDao())
 
             // Last, and one single write: if it fails, the transaction undoes the videos and bookmarks too.
             settings?.let { settingsRepo.restoreFromBackup(it) }
@@ -228,35 +257,50 @@ object ApturaBackupCoordinator {
                 // An earlier restore left this video waiting, and its file is here now.
                 database.mediaItemDao().deleteByUri(waitingUri)
                 database.bookmarkDao().remapMediaUri(waitingUri, file.uri)
+                database.playlistDao().remapMediaUri(waitingUri, file.uri)
             }
             video.restoreOnto(file ?: waiting[waitingUri] ?: video.identity)
         }
         database.mediaItemDao().insertOrUpdateAll(restored)
     }
 
-    /** Returns how many of the backup's bookmarks are now in the library, those that already were included. */
-    private suspend fun restoreBookmarks(
-        backup: BackupFile,
-        library: List<MediaItemEntity>,
-        matches: Map<String, MediaItemEntity>,
-        dao: BookmarkDao
-    ): Int {
-        val libraryUris = library.mapTo(HashSet()) { it.uri }
-        val restoredUris = backup.videos.associate { video ->
+    /** Which video of this library each URI of the backup stands for. */
+    private class BackupUris(backup: BackupFile, library: List<MediaItemEntity>, matches: Map<String, MediaItemEntity>) {
+        private val libraryUris = library.mapTo(HashSet()) { it.uri }
+        private val restoredUris = backup.videos.associate { video ->
             video.backupUri to (matches[video.identity.uri]?.uri ?: video.identity.uri)
         }
 
         // Older backups leave out videos that only had bookmarks. Their URI can be trusted only when the backup's other
         // videos show that it was written on this phone, with this media index.
-        val known = backup.videos.filter { it.backupUri in libraryUris }
-        val isFromThisLibrary = known.isNotEmpty() && known.all { restoredUris[it.backupUri] == it.backupUri }
+        private val known = backup.videos.filter { it.backupUri in libraryUris }
+        private val isFromThisLibrary = known.isNotEmpty() && known.all { restoredUris[it.backupUri] == it.backupUri }
 
+        /** Null when nothing says which file it was. */
+        operator fun get(backupUri: String): String? = restoredUris[backupUri]
+            ?: backupUri.takeIf { it in libraryUris && (isFromThisLibrary || !it.startsWith(MEDIA_STORE)) }
+    }
+
+    /** A playlist that already exists by name gets the videos it does not have; restoring twice changes nothing. */
+    private suspend fun restorePlaylists(backup: BackupFile, uris: BackupUris, dao: PlaylistDao) {
+        for (saved in backup.playlists) {
+            val videos = saved.uris.mapNotNull { uris[it] }
+            val existing = dao.getAllPlaylists().firstOrNull { it.name == saved.name }
+            val id = existing?.id ?: dao.insertPlaylist(PlaylistEntity(name = saved.name, createdAtSec = saved.createdAtSec))
+            dao.append(id, videos)
+        }
+    }
+
+    /** Returns how many of the backup's bookmarks are now in the library, those that already were included. */
+    private suspend fun restoreBookmarks(
+        backup: BackupFile,
+        uris: BackupUris,
+        dao: BookmarkDao
+    ): Int {
         val existing = dao.getAllBookmarksRaw().mapTo(HashSet()) { Triple(it.mediaUri, it.timestampMs, it.note) }
         var restored = 0
         for (bookmark in backup.bookmarks) {
-            val uri = restoredUris[bookmark.mediaUri]
-                ?: bookmark.mediaUri.takeIf { it in libraryUris && (isFromThisLibrary || !it.startsWith(MEDIA_STORE)) }
-                ?: continue
+            val uri = uris[bookmark.mediaUri] ?: continue
             if (existing.add(Triple(uri, bookmark.timestampMs, bookmark.note))) {
                 dao.insertBookmark(bookmark.copy(mediaUri = uri))
             }

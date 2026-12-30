@@ -35,6 +35,7 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.LibraryAdd
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
@@ -88,6 +89,7 @@ class VideoCardCallbacks(
     val onMore: (() -> Unit)? = null,
     val onPlayNext: (() -> Unit)? = null,
     val onAddToQueue: (() -> Unit)? = null,
+    val onAddToPlaylist: (() -> Unit)? = null,
     val onToggleFavorite: (() -> Unit)? = null,
     val onHide: (() -> Unit)? = null,
     val onDelete: (() -> Unit)? = null,
@@ -98,7 +100,8 @@ class VideoCardCallbacks(
     val onSelect: (() -> Unit)? = null
 ) {
     val hasContextActions: Boolean
-        get() = onPlayNext != null || onAddToQueue != null || onToggleFavorite != null || onHide != null || onDelete != null ||
+        get() = onPlayNext != null || onAddToQueue != null || onAddToPlaylist != null || onToggleFavorite != null ||
+            onHide != null || onDelete != null ||
             onRemoveMissing != null || onMoreFileActions != null || onShare != null || onMove != null || onSelect != null
 
     internal fun asActions(): VideoCardActions = VideoCardActions(
@@ -107,6 +110,7 @@ class VideoCardCallbacks(
         onMore = onMore?.let { cb -> { cb() } },
         onPlayNext = onPlayNext?.let { cb -> { cb() } },
         onAddToQueue = onAddToQueue?.let { cb -> { cb() } },
+        onAddToPlaylist = onAddToPlaylist?.let { cb -> { cb() } },
         onToggleFavorite = onToggleFavorite?.let { cb -> { cb() } },
         onHide = onHide?.let { cb -> { cb() } },
         onDelete = onDelete?.let { cb -> { cb() } },
@@ -131,6 +135,7 @@ class VideoCardActions(
     val onMore: ((VideoCardUiModel) -> Unit)? = null,
     val onPlayNext: ((VideoCardUiModel) -> Unit)? = null,
     val onAddToQueue: ((VideoCardUiModel) -> Unit)? = null,
+    val onAddToPlaylist: ((VideoCardUiModel) -> Unit)? = null,
     val onToggleFavorite: ((VideoCardUiModel) -> Unit)? = null,
     val onHide: ((VideoCardUiModel) -> Unit)? = null,
     val onDelete: ((VideoCardUiModel) -> Unit)? = null,
@@ -141,7 +146,8 @@ class VideoCardActions(
     val onSelect: ((VideoCardUiModel) -> Unit)? = null
 ) {
     val hasContextActions: Boolean
-        get() = onPlayNext != null || onAddToQueue != null || onToggleFavorite != null || onHide != null || onDelete != null ||
+        get() = onPlayNext != null || onAddToQueue != null || onAddToPlaylist != null || onToggleFavorite != null ||
+            onHide != null || onDelete != null ||
             onRemoveMissing != null || onMoreFileActions != null || onShare != null || onMove != null || onSelect != null
 }
 
@@ -594,6 +600,7 @@ internal fun VideoOverflowButton(card: VideoCardUiModel, actions: VideoCardActio
                 } else {
                     actions.onPlayNext?.let { ApturaMenuItem("Play next", Icons.AutoMirrored.Filled.PlaylistPlay, onClick = { pick(it) }) }
                     actions.onAddToQueue?.let { ApturaMenuItem("Add to queue", Icons.AutoMirrored.Filled.PlaylistAdd, onClick = { pick(it) }) }
+                    actions.onAddToPlaylist?.let { ApturaMenuItem("Add to playlist", Icons.Outlined.LibraryAdd, onClick = { pick(it) }) }
                     actions.onToggleFavorite?.let {
                         ApturaMenuItem(
                             if (card.isFavorite) "Remove from favorites" else "Add to favorites",

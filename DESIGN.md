@@ -231,6 +231,13 @@ What goes on while the library is used sits at the bottom, under the list (`Libr
 
 Leaving the player pauses a video, as before. Sound the person asked for on its own (**audio only**) goes on, because the bar is there to stop it; when the player was opened from another app, leaving still pauses everything.
 
+### 4.2f Playlists
+
+- **Ways in:** a **Playlists** chip in the folder strip (after All videos and Favorites) and a row in the collection index. Both open a page and are never "selected": they do not filter the grid. **Add to playlist** is in a video's menu and in the selection's menu, and opens a sheet with **New playlist** first.
+- **Pages:** `PlaylistPage` is the frame of both: Back, a one-line title, the page's menu, and a list at most 720 dp wide. The list of playlists has **New playlist** (filled) and **Import a file** (outlined). A playlist has **Play all** (filled) and **Shuffle** (outlined); a tap on a video plays from there.
+- **Order:** **Move up** and **Move down** in a video's menu, so ordering needs no drag and works with TalkBack and a keyboard.
+- **Names:** a name that is taken is refused with a reason; an import adds "(2)". Deleting asks first and says that the videos stay.
+
 ### 4.3 Screen Transitions
 
 - **One palette per screen.** The palette is a `CompositionLocal`, never a global: the always-dark player wraps itself in `ApturaTheme(DARK)` while a Light-theme library may still be on screen beneath it during a transition, and each draws its own colours. A global palette flipped a frame after the route changed was the cause of the back-navigation flicker. One composable (`ApturaWindowChrome`) owns the status-bar icons and window background.

@@ -40,7 +40,7 @@ Aptura is a single-activity Android app. The UI is Jetpack Compose; playback is 
 | `ui/onboarding` | First-run privacy and storage-access guide. |
 | `ui/components` | `ApturaDesignKit`: dialogs, buttons, menu rows, notices, skeletons. |
 | `theme` | Colour, type, shape, accent and route-specific theme policy. |
-| `data/database` | Room entities, DAOs and migrations. `APTURA_DB_VERSION` in `ApturaDatabase.kt` is authoritative (currently schema 10). |
+| `data/database` | Room entities, DAOs and migrations. `APTURA_DB_VERSION` in `ApturaDatabase.kt` is authoritative (currently schema 11). |
 | `data/scanner` | MediaStore and SAF scanners, reconciliation, WorkManager scheduling. |
 | `data/playback` | Media3 service, player bridge, audio effects, subtitle renderer. |
 | `data/settings` | DataStore-backed `ApturaSettings`. |
@@ -61,10 +61,11 @@ Aptura is a single-activity Android app. The UI is Jetpack Compose; playback is 
 
 ## 4. Library index
 
-Room stores two tables:
+Room stores these tables:
 
 - `media_items` - URI, MediaStore id, title/display name, duration, size, MIME, dimensions, frame rate, dates, folder, playback position, completion, last played, missing flag, resize mode, speed, decoder override, audio/subtitle delays, custom title, hidden flag.
 - `bookmarks` - media URI, timestamp, note, creation time.
+- `playlists` and `playlist_items` - name and creation time; media URI and position. A video whose file is away keeps its place, and one that is hidden is not shown.
 
 The scanner owns the file facts; the user owns progress, titles, hidden state, decoder choice and delays. `MediaItemEntity.withUserDataFrom` carries every user column across a rescan, so a `REPLACE` cannot silently reset them.
 
@@ -73,7 +74,7 @@ The scan pipeline is:
 1. Scan `MediaStore` when storage permission is granted.
 2. Scan every persisted SAF tree, deduplicating against MediaStore rows.
 3. Run `FileReconciliationEngine` to match moved/renamed files and produce upserts, URI remaps and deletions.
-4. Remap bookmarks for renamed URIs.
+4. Remap bookmarks and playlist entries for renamed URIs.
 5. Preserve genuinely missing external items that still carry user state; delete stale internal rows that carry none.
 6. Delete obsolete rows in batches of 500.
 

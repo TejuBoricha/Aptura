@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.LibraryAdd
 import androidx.compose.material.icons.outlined.Movie
 import org.aptura.player.core.platform.safeStartActivity
 import org.aptura.player.ui.components.ApturaMenuItem
@@ -298,6 +299,8 @@ fun MediaLibraryScreen(
     onAddFolderClick: () -> Unit = {},
     onPlayNext: (DomainMediaItem) -> Unit = {},
     onAddToQueue: (DomainMediaItem) -> Unit = {},
+    onOpenPlaylists: (() -> Unit)? = null,
+    onAddToPlaylist: ((List<String>) -> Unit)? = null,
     onResumeVideo: (DomainMediaItem, List<DomainMediaItem>) -> Unit = onVideoClick,
     onPlayAudioOnly: (DomainMediaItem, List<DomainMediaItem>) -> Unit = onVideoClick,
     onVideoDeleted: (String) -> Unit = onRemoveVideo,
@@ -440,6 +443,8 @@ fun MediaLibraryScreen(
                         onAddFolderClick = onAddFolderClick,
                         onPlayNext = onPlayNext,
                         onAddToQueue = onAddToQueue,
+                        onOpenPlaylists = onOpenPlaylists,
+                        onAddToPlaylist = onAddToPlaylist,
                         onPlayAudioOnly = onPlayAudioOnly,
                         onVideoDeleted = onVideoDeleted,
                         onVideoMovedAway = onVideoMovedAway,
@@ -507,6 +512,8 @@ private fun MediaLibraryContentView(
     onAddFolderClick: () -> Unit = {},
     onPlayNext: (DomainMediaItem) -> Unit = {},
     onAddToQueue: (DomainMediaItem) -> Unit = {},
+    onOpenPlaylists: (() -> Unit)? = null,
+    onAddToPlaylist: ((List<String>) -> Unit)? = null,
     onResumeVideo: (DomainMediaItem, List<DomainMediaItem>) -> Unit = onVideoClick,
     onPlayAudioOnly: (DomainMediaItem, List<DomainMediaItem>) -> Unit = onVideoClick,
     onVideoDeleted: (String) -> Unit = onRemoveVideo,
@@ -975,7 +982,8 @@ private fun MediaLibraryContentView(
                             onOpenFilePicker = onOpenFilePicker,
                             onRefresh = onRefresh,
                             onSettingsClick = onSettingsClick,
-                            onCollapse = { sidebarExpanded = false }
+                            onCollapse = { sidebarExpanded = false },
+                            onOpenPlaylists = onOpenPlaylists
                         )
                     } else {
                         LibraryCompactRail(
@@ -1034,6 +1042,7 @@ private fun MediaLibraryContentView(
                         onBrowseFolders = { activeModal = LibraryActiveModal.FolderBrowser },
                         onAddFolder = onAddFolderClick,
                         favoriteCount = state.favoriteCount,
+                        onOpenPlaylists = onOpenPlaylists,
                         horizontalPadding = pagePadding
                     )
                 }
@@ -1175,6 +1184,13 @@ private fun MediaLibraryContentView(
                                                 selectedUris = emptySet()
                                                 if (onShowDetails != null) onShowDetails(item)
                                                 else activeModal = LibraryActiveModal.Details(item)
+                                            })
+                                        }
+                                        if (onAddToPlaylist != null) {
+                                            ApturaMenuItem("Add to playlist", Icons.Outlined.LibraryAdd, onClick = {
+                                                selectionActionsExpanded = false
+                                                onAddToPlaylist(selectedItems.map { it.uri })
+                                                selectedUris = emptySet()
                                             })
                                         }
                                         ApturaMenuItem("Copy", Icons.Outlined.ContentCopy, onClick = {
@@ -1355,12 +1371,13 @@ private fun MediaLibraryContentView(
         val currentOnShowDetails by rememberUpdatedState(onShowDetails)
         val currentOnPlayNext by rememberUpdatedState(onPlayNext)
         val currentOnAddToQueue by rememberUpdatedState(onAddToQueue)
+        val currentOnAddToPlaylist by rememberUpdatedState(onAddToPlaylist)
         val currentOnRemoveVideo by rememberUpdatedState(onRemoveVideo)
         val currentOnUnhideVideo by rememberUpdatedState(onUnhideVideo)
         val currentOnToggleFavorite by rememberUpdatedState(onToggleFavorite)
         val currentOnShowUndo by rememberUpdatedState(onShowUndo)
 
-        val cardActions = remember(context) {
+        val cardActions = remember(context, onAddToPlaylist != null) {
             VideoCardActions(
                 onClick = { card ->
                     if (currentSelectedUris.isNotEmpty()) {
@@ -1392,6 +1409,7 @@ private fun MediaLibraryContentView(
                 },
                 onPlayNext = { card -> currentOnPlayNext(card.rawItem) },
                 onAddToQueue = { card -> currentOnAddToQueue(card.rawItem) },
+                onAddToPlaylist = onAddToPlaylist?.let { { card: VideoCardUiModel -> currentOnAddToPlaylist?.invoke(listOf(card.uri)) ?: Unit } },
                 onToggleFavorite = { card ->
                     currentOnToggleFavorite(card.rawItem.uri, !card.isFavorite)
                 },

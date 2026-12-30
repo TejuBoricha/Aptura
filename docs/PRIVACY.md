@@ -41,6 +41,7 @@ Folder access outside MediaStore is granted one tree at a time through the syste
 | Video index (URI, title, size, duration, folder, format) | Room database in app-private storage | Show the library without rescanning every launch |
 | Playback position, completion, last played | Room database | Resume and "Continue watching" |
 | Bookmarks | Room database | Jump back to marked moments |
+| Playlists you make or import | Room database | Play your own lists |
 | Favorites, hidden videos and changes you make for one video (speed, shape, picture, sound timing) | Room database and Preferences DataStore | Keep your choices for each video |
 | Audio and subtitle languages chosen in a folder | Preferences DataStore | Start the next episode in the same languages |
 | The last playback queue | A private file, deleted with the watch history | Bring the queue back after a restart |
@@ -73,7 +74,8 @@ Only when you initiate it:
 - **Search subtitles on the web**: Aptura opens your browser with a search query. The query is built from the title; the browser and search engine apply their own policies. Aptura itself does not make the request.
 - **Export diagnostics**: after you review the in-app preview, the redacted report goes to the share target you choose.
 - **Help & feedback**: opens your email app with a draft addressed to the developer containing the app version, Android version, and device model; Aptura never sends email itself.
-- **Export backup**: writes a local JSON backup of settings, watch progress, and bookmarks to a file location you choose via Android's Storage Access Framework.
+- **Export a playlist**: writes an M3U file with the names, lengths and file paths of its videos to a location you choose. Hidden videos are left out.
+- **Export backup**: writes a local JSON backup of settings, watch progress, bookmarks and playlists to a file location you choose via Android's Storage Access Framework.
 
 ## Children
 

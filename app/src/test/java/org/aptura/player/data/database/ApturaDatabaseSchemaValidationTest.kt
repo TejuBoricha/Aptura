@@ -209,6 +209,23 @@ class ApturaDatabaseSchemaValidationTest {
     }
 
     @Test
+    fun migrate10To11_validatesSchemaAndAddsEmptyPlaylists() {
+        helper.createDatabase(TEST_DB, 10).apply {
+            execSQL("INSERT INTO bookmarks (mediaUri, timestampMs, note, createdAtSec) VALUES ('content://media/26', 5, 'Kept', 1)")
+            close()
+        }
+
+        val migratedDb = helper.runMigrationsAndValidate(TEST_DB, 11, true, ApturaDatabase.MIGRATION_10_11)
+        for ((table, rows) in mapOf("bookmarks" to 1, "playlists" to 0, "playlist_items" to 0)) {
+            migratedDb.query("SELECT COUNT(*) FROM $table").use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals(table, rows, cursor.getInt(0))
+            }
+        }
+        migratedDb.close()
+    }
+
+    @Test
     fun migrate5ToLatest_runsFullChainAndPreservesEntitiesAndBookmarks() {
         helper.createDatabase(TEST_DB, 5).apply {
             execSQL(

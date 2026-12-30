@@ -34,11 +34,15 @@ internal class SavedVideo(
     fun restoreOnto(row: MediaItemEntity): MediaItemEntity = if (hasSavedState) withSavedState(row, json) else row
 }
 
+/** A playlist as a backup keeps it: its videos by the URI the backup has for them, in order. */
+data class SavedPlaylist(val name: String, val createdAtSec: Long, val uris: List<String>)
+
 /** A backup that has been read and checked from start to end. Nothing has been changed on the phone yet. */
 class BackupFile internal constructor(
     val exportedAtMs: Long,
     internal val videos: List<SavedVideo>,
     internal val bookmarks: List<BookmarkEntity>,
+    internal val playlists: List<SavedPlaylist>,
     private val settings: JSONObject?
 ) {
     val videoCount: Int get() = videos.size
@@ -95,6 +99,7 @@ class BackupFile internal constructor(
                 exportedAtMs = root.long("exportedAt", 0L),
                 videos = root.objects("mediaItems").map(::parseVideo).associateBy { it.identity.uri }.values.toList(),
                 bookmarks = root.objects("bookmarks").map(::parseBookmark),
+                playlists = root.objects("playlists").map(::parsePlaylist),
                 settings = settings
             )
         }
@@ -125,6 +130,15 @@ class BackupFile internal constructor(
             note = json.string("note", ""),
             createdAtSec = json.long("createdAtSec", System.currentTimeMillis() / 1000L)
         )
+
+        private fun parsePlaylist(json: JSONObject): SavedPlaylist {
+            val uris = json.getJSONArray("videos")
+            return SavedPlaylist(
+                name = json.getString("name").also { requireValid(it.isNotBlank()) },
+                createdAtSec = json.long("createdAtSec", System.currentTimeMillis() / 1000L),
+                uris = List(uris.length()) { uris.getString(it) }
+            )
+        }
 
         internal fun requireValid(isValid: Boolean) {
             if (!isValid) throw InvalidBackupException(DAMAGED)

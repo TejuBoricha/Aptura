@@ -122,6 +122,26 @@ class BackupRestoreDataLossTest {
         assertEquals(listOf(video(3, mediaId = 8L).uri), db.bookmarkDao().getAllBookmarksRaw().map { it.mediaUri })
     }
 
+    /** Launch audit ADD-02: a playlist's videos are found like a bookmark's, also when nothing else was saved of them. */
+    @Test
+    fun playlists_followTheirVideosToAnotherPhone_andRestoringTwiceAddsNothing() = runBlocking {
+        val backup = ByteArrayOutputStream().also {
+            ApturaBackupCoordinator.exportToStream(
+                it, ApturaSettings(), (1..3).map { n -> video(n) }, emptyList(),
+                listOf(SavedPlaylist("Weekend", createdAtSec = 5L, uris = listOf(video(3).uri, video(1).uri)))
+            )
+        }.toByteArray()
+
+        restore(backup)
+        scanFinds((1..3).map { video(it, mediaId = 14L - it) })
+        restore(backup)
+
+        assertEquals(
+            listOf(SavedPlaylist("Weekend", 5L, listOf(video(3, mediaId = 11L).uri, video(1, mediaId = 13L).uri))),
+            ApturaBackupCoordinator.playlistsOf(db)
+        )
+    }
+
     @Test
     fun aDifferentVideoUnderTheSameUri_doesNotReceiveTheProgress() = runBlocking {
         (1..10).forEach { db.mediaItemDao().insertOrUpdate(video(it, mediaId = 11L - it)) }

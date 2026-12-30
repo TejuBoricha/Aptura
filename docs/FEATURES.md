@@ -7,6 +7,7 @@ Aptura plays and organises videos already on your Android device. It is a person
 - **Local indexing:** MediaStore and user-selected SAF folder trees, including accessible SD-card and USB volumes. WorkManager reconciles the index when files change.
 - **Browse your way:** grid or list, compact/comfortable/large item sizes, detail levels, natural title ordering, search and sorting. Layout adapts to phone, foldable and tablet windows.
 - **Resume:** saved progress, Continue watching, Up Next and a reorderable queue that comes back with the last video after the app was closed. A video in Continue watching is the same file shown in Library, with the same title and thumbnail.
+- **Playlists:** named lists with their own order, made from a video's menu or a selection. M3U files can be imported and exported; an imported entry is found in the library by its file name.
 - **File actions:** rename, copy, move, share, open with another app, hide and restore. Selection enables batch operations. Where supported, Move to trash is the primary delete action; permanent deletion requires explicit confirmation.
 - **Transfers:** named-file progress and cancellation, with journalled recovery for interrupted copy/move work. A denied source deletion after copying does not mean the originals disappeared.
 - **Maintenance:** extra folders, rescan, thumbnail-cache cleanup, watch-history clearing and removal of missing-file records. Clearing a missing record does not delete an unavailable disk file.
