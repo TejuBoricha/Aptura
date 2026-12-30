@@ -41,6 +41,9 @@ Folder access outside MediaStore is granted one tree at a time through the syste
 | Video index (URI, title, size, duration, folder, format) | Room database in app-private storage | Show the library without rescanning every launch |
 | Playback position, completion, last played | Room database | Resume and "Continue watching" |
 | Bookmarks | Room database | Jump back to marked moments |
+| Favorites, hidden videos and changes you make for one video (speed, shape, picture, sound timing) | Room database and Preferences DataStore | Keep your choices for each video |
+| Audio and subtitle languages chosen in a folder | Preferences DataStore | Start the next episode in the same languages |
+| The last playback queue | A private file, deleted with the watch history | Bring the queue back after a restart |
 | Preferences (theme, speed, subtitle style, decoder, SAF folders) | Preferences DataStore | Remember your choices |
 | Diagnostics events and crash reports | App-private `files/diagnostics` | Help you describe a bug without a telemetry service |
 | Thumbnail cache | App cache directory | Avoid re-decoding frames |
@@ -80,4 +83,4 @@ Aptura has no accounts, ads, purchases or social features, and collects no perso
 
 If a future version changes any of this, the change must be visible in the manifest, the dependency graph and this document. The zero-network invariant is enforced by tests and by the release build, so it cannot change silently.
 
-Questions or corrections: open an issue or use the private reporting route in [SECURITY.md](../SECURITY.md).
+Questions or corrections: write to tejasboricha225@gmail.com, open an issue or use the private reporting route in [SECURITY.md](../SECURITY.md).
