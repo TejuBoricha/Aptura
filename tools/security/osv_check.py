@@ -6,7 +6,7 @@ line per library) is checked against the OSV database (https://osv.dev), which a
 and others. Only public library coordinates leave the machine.
 
 Why this exists: Dependabot only sees what the build files declare. A library that arrives through another one (Guava,
-through Media3, which is held at 1.5.x on purpose) never gets a security update, so the advisory has to be looked for.
+through Media3, which is moved by hand on purpose) never gets a security update, so the advisory has to be looked for.
 
 Exit codes, so a finding and an outage are never confused:
   0  no advisory applies to the shipped versions

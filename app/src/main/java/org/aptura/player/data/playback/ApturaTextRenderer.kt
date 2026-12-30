@@ -3,6 +3,7 @@
 package org.aptura.player.data.playback
 
 import android.os.Looper
+import androidx.media3.exoplayer.ForwardingRenderer
 import androidx.media3.exoplayer.Renderer
 import androidx.media3.exoplayer.text.SubtitleDecoderFactory
 import androidx.media3.exoplayer.text.TextOutput
@@ -23,8 +24,8 @@ class ApturaTextRenderer(
     output: TextOutput,
     outputLooper: Looper?,
     decoderFactory: SubtitleDecoderFactory = ApturaSubtitleParserFactory.asDecoderFactory(),
-    private val delegate: TextRenderer = TextRenderer(output, outputLooper, decoderFactory)
-) : Renderer by delegate {
+    delegate: Renderer = TextRenderer(output, outputLooper, decoderFactory)
+) : ForwardingRenderer(delegate) {
 
     @Volatile
     var subtitleDelayMs: Long = 0L
@@ -35,14 +36,16 @@ class ApturaTextRenderer(
     }
 
     override fun render(positionUs: Long, elapsedRealtimeUs: Long) {
-        delegate.render(computeAdjustedPositionUs(positionUs), elapsedRealtimeUs)
+        super.render(computeAdjustedPositionUs(positionUs), elapsedRealtimeUs)
     }
 
-    override fun resetPosition(positionUs: Long) {
-        delegate.resetPosition(computeAdjustedPositionUs(positionUs))
+    override fun getDurationToProgressUs(positionUs: Long, elapsedRealtimeUs: Long): Long =
+        super.getDurationToProgressUs(computeAdjustedPositionUs(positionUs), elapsedRealtimeUs)
+
+    override fun resetPosition(positionUs: Long, sampleStreamIsResetToKeyFrame: Boolean) {
+        super.resetPosition(computeAdjustedPositionUs(positionUs), sampleStreamIsResetToKeyFrame)
     }
 
-    override fun release() {
-        delegate.release()
-    }
+    override fun supportsResetPositionWithoutKeyFrameReset(positionUs: Long): Boolean =
+        super.supportsResetPositionWithoutKeyFrameReset(computeAdjustedPositionUs(positionUs))
 }

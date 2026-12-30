@@ -79,14 +79,14 @@ class VendoredMedia3Test {
         // Guards the guard: a reworded table that parsed to nothing would make the test above compare empty with empty.
         val record = parseRecord(File(folder, "VENDORED.md").readText())
 
-        assertEquals("1.5.1", record.tag)
+        assertEquals("1.11.2", record.tag)
         assertEquals(5, record.checksums.size)
         assertTrue("the software video renderer must not be vendored", "ExperimentalFfmpegVideoRenderer.java" !in record.checksums)
     }
 
     // ---- fixtures: each rule must fire on the thing that was wrong ---------------------------------------------------
 
-    private val tag = "1.5.1"
+    private val tag = "1.11.2"
     private val good = Record(tag, mapOf("A.java" to "a".repeat(64), "B.java" to "b".repeat(64)))
     private val goodFiles = mapOf("A.java" to "a".repeat(64), "B.java" to "b".repeat(64))
     private val goodWorkflow = "JNI_URL: https://raw.githubusercontent.com/androidx/media/$tag/libraries/decoder_ffmpeg/x.cc"
@@ -117,14 +117,14 @@ class VendoredMedia3Test {
 
     @Test
     fun fixture_aMedia3BumpWithoutRevendoring_isCaught() {
-        val found = problems(good, goodFiles, "1.5.2", goodWorkflow)
+        val found = problems(good, goodFiles, "1.11.3", goodWorkflow)
 
         assertTrue(found.toString(), found.single().contains("re-vendor"))
     }
 
     @Test
     fun fixture_aWorkflowBuildingTheJniFromAnotherTag_isCaught() {
-        val found = problems(good, goodFiles, tag, goodWorkflow.replace("media/$tag/", "media/1.6.0/"))
+        val found = problems(good, goodFiles, tag, goodWorkflow.replace("media/$tag/", "media/1.12.0/"))
 
         assertTrue(found.toString(), found.single().contains("same tag"))
     }

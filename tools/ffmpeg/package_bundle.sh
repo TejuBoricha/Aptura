@@ -55,11 +55,11 @@ cp "$SRC/COPYING.LGPLv2.1" "$BUNDLE/licenses/FFmpeg-COPYING.LGPLv2.1.txt"
 cp "$SRC/LICENSE.md" "$BUNDLE/licenses/FFmpeg-LICENSE.md"
 
 # AndroidX Media's JNI glue is Apache-2.0; its source and licence come along too, pinned by SHA-256 (audit SEC-5).
-JNI_SOURCE_SHA256="7b5421215e963e099004eb04528dcd39ca36869ab9e2412ff5e3b950980daad9"
+JNI_SOURCE_SHA256="68e6919f91cf810a86ee44ca8d045e60df2e45b31a75ed2985b8100043e4ad4b"
 ANDROIDX_LICENSE_SHA256="cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
-curl -fsSL -o "$BUNDLE/source/ffmpeg_jni.cc" "https://raw.githubusercontent.com/androidx/media/1.5.1/libraries/decoder_ffmpeg/src/main/jni/ffmpeg_jni.cc"
+curl -fsSL -o "$BUNDLE/source/ffmpeg_jni.cc" "https://raw.githubusercontent.com/androidx/media/1.11.2/libraries/decoder_ffmpeg/src/main/jni/ffmpeg_jni.cc"
 echo "$JNI_SOURCE_SHA256  $BUNDLE/source/ffmpeg_jni.cc" | sha256sum -c -
-curl -fsSL -o "$BUNDLE/licenses/AndroidX-Media-LICENSE-Apache-2.0.txt" "https://raw.githubusercontent.com/androidx/media/1.5.1/LICENSE"
+curl -fsSL -o "$BUNDLE/licenses/AndroidX-Media-LICENSE-Apache-2.0.txt" "https://raw.githubusercontent.com/androidx/media/1.11.2/LICENSE"
 echo "$ANDROIDX_LICENSE_SHA256  $BUNDLE/licenses/AndroidX-Media-LICENSE-Apache-2.0.txt" | sha256sum -c -
 
 # The decoders, as the build itself recorded them (the same line for every ABI), so this text can never disagree with the libraries.
@@ -75,7 +75,7 @@ Aptura FFmpeg audio libraries, $TAG, revision $REVISION
 
 What this is
   Shared libraries (libavcodec.so, libavutil.so, libswresample.so) built from unmodified upstream FFmpeg $TAG, commit
-  $COMMIT, plus libffmpegJNI.so, AndroidX Media 1.5.1's JNI glue (Apache-2.0) linked against them. They decode only the audio
+  $COMMIT, plus libffmpegJNI.so, AndroidX Media 1.11.2's JNI glue (Apache-2.0) linked against them. They decode only the audio
   formats listed in the build records (FFmpeg decoders: $DECODERS). Layout: jniLibs/<abi>/ for arm64-v8a, armeabi-v7a, x86_64.
 
 Licences

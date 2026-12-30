@@ -48,9 +48,9 @@ jobs:
       ABI: ${{ matrix.abi }}
       FFMPEG_TAG: ${{ matrix.ffmpeg.tag }}
       FFMPEG_COMMIT: ${{ matrix.ffmpeg.commit }}
-      # AndroidX Media 1.5.1 is what the app uses; this is its JNI source, pinned by checksum.
-      JNI_URL: https://raw.githubusercontent.com/androidx/media/1.5.1/libraries/decoder_ffmpeg/src/main/jni/ffmpeg_jni.cc
-      JNI_SHA256: 7b5421215e963e099004eb04528dcd39ca36869ab9e2412ff5e3b950980daad9
+      # AndroidX Media 1.11.2 is what the app uses; this is its JNI source, pinned by checksum.
+      JNI_URL: https://raw.githubusercontent.com/androidx/media/1.11.2/libraries/decoder_ffmpeg/src/main/jni/ffmpeg_jni.cc
+      JNI_SHA256: 68e6919f91cf810a86ee44ca8d045e60df2e45b31a75ed2985b8100043e4ad4b
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 

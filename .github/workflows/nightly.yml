@@ -218,7 +218,7 @@ jobs:
           exit "$code"
 
   dependency-advisories:
-    # A library that arrives through another one (Guava, through Media3, which is held at 1.5.x) never gets a Dependabot
+    # A library that arrives through another one (Guava, through Media3, which is moved by hand) never gets a Dependabot
     # update, and an advisory can be published against a version that was clean yesterday. So the libraries that really
     # ship are checked against the OSV database every night. Only public library coordinates leave the runner.
     name: Known advisories in the release dependencies

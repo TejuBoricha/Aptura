@@ -20,8 +20,9 @@ import java.io.ByteArrayOutputStream
 import java.util.zip.Inflater
 
 /**
- * Extends Media3 1.5.1's [DefaultSubtitleParserFactory] with embedded DVD VobSub (`application/vobsub`, MKV `S_VOBSUB`
- * and MP4 subpicture) decoding so both Blu-ray PGS and DVD VobSub bitmap tracks render natively (audit PROD-G5).
+ * Extends Media3's [DefaultSubtitleParserFactory]. SubRip goes through [LenientSubripParser], and the app reads embedded DVD VobSub (`application/vobsub`, MKV `S_VOBSUB`
+ * and MP4 subpicture) with its own parser, so both Blu-ray PGS and DVD VobSub bitmap tracks render natively (audit
+ * PROD-G5). Media3 has had a VobSub parser of its own since 1.6; ours stays until the two are compared on real discs.
  */
 class ApturaSubtitleParserFactory(
     private val delegate: DefaultSubtitleParserFactory = DefaultSubtitleParserFactory()
@@ -41,7 +42,8 @@ class ApturaSubtitleParserFactory(
         if (format.sampleMimeType == MimeTypes.APPLICATION_VOBSUB) {
             return VobSubSubtitleParser(format.initializationData)
         }
-        return delegate.create(format)
+        val parser = delegate.create(format)
+        return if (format.sampleMimeType == MimeTypes.APPLICATION_SUBRIP) LenientSubripParser(parser) else parser
     }
 
     companion object {
@@ -52,11 +54,14 @@ class ApturaSubtitleParserFactory(
                 SubtitleDecoderFactory.DEFAULT.supportsFormat(format) || parserFactory.supportsFormat(format)
 
             override fun createDecoder(format: Format): SubtitleDecoder {
-                if (SubtitleDecoderFactory.DEFAULT.supportsFormat(format)) {
+                // Media3's own factory would answer for the formats this app reads its own way, so those go first.
+                val readHere = format.sampleMimeType == MimeTypes.APPLICATION_VOBSUB ||
+                    format.sampleMimeType == MimeTypes.APPLICATION_SUBRIP
+                if (!readHere && SubtitleDecoderFactory.DEFAULT.supportsFormat(format)) {
                     return SubtitleDecoderFactory.DEFAULT.createDecoder(format)
                 }
                 val parser = parserFactory.create(format)
-                return object : SimpleSubtitleDecoder("ApturaVobSubDecoder") {
+                return object : SimpleSubtitleDecoder("ApturaSubtitleDecoder") {
                     override fun decode(data: ByteArray, length: Int, reset: Boolean): Subtitle {
                         if (reset) parser.reset()
                         return parser.parseToLegacySubtitle(data, 0, length)

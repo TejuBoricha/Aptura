@@ -5,15 +5,15 @@ licence header). They are the Java half of Media3's FFmpeg audio extension. The 
 `app/build.gradle.kts` fetches (`gradle/ffmpeg-bundle.properties`).
 
 - Upstream: https://github.com/androidx/media
-- Upstream tag: `1.5.1`
+- Upstream tag: `1.11.2`
 - Upstream folder: `libraries/decoder_ffmpeg/src/main/java/androidx/media3/decoder/ffmpeg/`
 
 | File | SHA-256 |
 |---|---|
-| `FfmpegAudioDecoder.java` | `3e29133f941d3f94af40496d05fb18b96754e0066c23a95951baee276524e1e5` |
-| `FfmpegAudioRenderer.java` | `340a614e99c0725a38a6c978539fe36fe28a99414da53534a9914e6242a55234` |
+| `FfmpegAudioDecoder.java` | `64b5ff45fd9f60b6775d542bda141698e5d32cacdd04ddd96141e86f2c0a51f8` |
+| `FfmpegAudioRenderer.java` | `230bcaef26ddd233f7f2ac0cdd7a5896d98e7d8dd8d4c9b2ea1942c483b05c48` |
 | `FfmpegDecoderException.java` | `9e73968d0802b2d7f8add911ec4dc5a6e621777e997eca74332e173c5463ad7a` |
-| `FfmpegLibrary.java` | `d7d00601c1864f742c3e0d73f7e9b77d9946f2a9dbe5a6e8e255272bc54d2356` |
+| `FfmpegLibrary.java` | `a0843232be53210aefe97d8bc0a0268ac781cc7ce72e2d47bf42cd07f8048880` |
 | `package-info.java` | `1d75d02151fcec7a1c0036ee4a216e885ae91e1f85e8c9ddfbd72b4def6709be` |
 
 `VendoredMedia3Test` fails when a file differs from this table, when a file is added or removed, or when the `media3`
@@ -36,4 +36,8 @@ only mention in these files is a Javadoc link in `FfmpegLibrary.java`.
 1. Fetch the five files from the matching tag and update the tag and the checksums above.
 2. Re-check `ffmpeg_jni.cc` at that tag: `.github/workflows/ffmpeg-audio.yml` (`JNI_URL` and `JNI_SHA256`) builds the native
    glue from it, so a changed file means a new bundle revision. Publish it, then update `gradle/ffmpeg-bundle.properties`.
-3. Check `app/proguard-rules.pro`: the FFmpeg keep rules must still match what the JNI looks up by name.
+   While the bundle is still the previous one, compare the native method names and signatures of both versions: the old
+   library works with the new classes only if they are the same (they were from 1.5.1 to 1.11.2).
+3. Check `app/proguard-rules.pro` and `ffmpegNativeMethods` in `app/build.gradle.kts`: both must still match what the JNI
+   looks up by name.
+4. Stay within two minor versions of the latest stable Media3 (DEC-029), so this stays a small step.

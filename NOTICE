@@ -65,7 +65,7 @@ FFmpeg audio libraries, FFmpeg n9.0.2 (libavcodec, libavutil, libswresample)
   names the bundle that a build links. The full licence text is in the app
   (Settings, Open-source licences) and in the release above.
 
-AndroidX Media (Media3) FFmpeg audio extension, version 1.5.1
+AndroidX Media (Media3) FFmpeg audio extension, version 1.11.2
   Copyright The Android Open Source Project
   Licensed under the Apache License, Version 2.0.
   Five Java classes (FfmpegAudioRenderer, FfmpegAudioDecoder,

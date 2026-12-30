@@ -5,10 +5,10 @@
 #   build_ffmpeg_jni.sh <abi> <stage-dir> <path-to-ffmpeg_jni.cc>
 #
 #   stage-dir   the `stage` directory build_ffmpeg_audio_lgpl.sh wrote (include/ and lib/); libffmpegJNI.so goes into stage/lib
-#   ffmpeg_jni.cc   AndroidX Media's JNI source (Apache-2.0). CI downloads it from the 1.5.1 tag and checks its SHA-256 first.
+#   ffmpeg_jni.cc   AndroidX Media's JNI source (Apache-2.0). CI downloads it from the 1.11.2 tag and checks its SHA-256 first.
 #
 # This is what Media3's own CMakeLists.txt does (target ffmpegJNI, linking swresample, avcodec, avutil, log and android, with
-# 16 KB pages, and -Bsymbolic on arm64), except that FFmpeg is linked as shared libraries, so the user can swap them
+# 16 KB pages, hidden symbols, and -Bsymbolic on arm64), except that FFmpeg is linked as shared libraries, so the user can swap them
 # (LGPL-2.1 section 6, ADR-010). Doing it here, in CI, keeps the NDK out of the app's own Gradle build.
 #
 # -static-libstdc++ matters: a plain clang++ link makes the library need libc++_shared.so, which an APK does not carry, so the
@@ -47,7 +47,7 @@ for need in "$CXX" "$JNI_SOURCE" "$STAGE/include/libavcodec/avcodec.h" "$STAGE/l
 done
 
 # shellcheck disable=SC2086  # EXTRA_LDFLAGS is deliberately a word list (or empty)
-"$CXX" -shared -fPIC -std=c++11 -O2 -static-libstdc++ \
+"$CXX" -shared -fPIC -std=c++11 -O2 -fvisibility=hidden -fvisibility-inlines-hidden -static-libstdc++ \
     -I "$STAGE/include" \
     "$JNI_SOURCE" \
     -L "$STAGE/lib" -lswresample -lavcodec -lavutil -llog -landroid \
