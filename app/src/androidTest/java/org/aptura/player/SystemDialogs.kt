@@ -25,3 +25,19 @@ internal fun UiDevice.whatIsOnScreen(): String {
     val words = Regex("(?:text|content-desc)=\"([^\"]+)\"").findAll(xml).map { it.groupValues[1] }.distinct()
     return "On screen ($currentPackageName): " + words.joinToString(" | ").take(1_500)
 }
+
+/**
+ * Which window Android gives touches and keys to, and what state the screen and the activities are in. For a test
+ * whose presses went nowhere although the right screen was showing: the words on screen cannot say why.
+ */
+internal fun UiDevice.whoHasFocus(): String {
+    fun lines(command: String, vararg marks: String): String = runCatching {
+        executeShellCommand(command).lineSequence().map { it.trim() }
+            .filter { line -> marks.any { it in line } }.distinct().take(6).joinToString(" ; ")
+    }.getOrElse { "could not run `$command`: $it" }
+    val screenOn = runCatching { isScreenOn.toString() }.getOrElse { "unknown" }
+    return "Screen on: $screenOn. " +
+        "Power: ${lines("dumpsys power", "mWakefulness=")}. " +
+        "Focus: ${lines("dumpsys window", "mCurrentFocus=", "mFocusedApp=", "mFocusedWindow=")}. " +
+        "Activities: ${lines("dumpsys activity activities", "topResumedActivity=", "ResumedActivity:")}."
+}
