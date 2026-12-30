@@ -87,6 +87,7 @@ import org.aptura.player.ui.components.ApturaTextButton
 import org.aptura.player.ui.components.ApturaTone
 import org.aptura.player.ui.components.bottomSheetScrollInterceptor
 import org.aptura.player.domain.usecase.ResumeRules
+import androidx.compose.ui.platform.LocalDensity
 
 /**
  * Where the details sheet reads the file system and MediaStore. Production uses the IO pool. A test replaces it with a
@@ -300,12 +301,19 @@ fun MediaDetailsContent(
                 )
             }
             Spacer(Modifier.height(16.dp))
-            Row(modifier = Modifier.fillMaxWidth()) {
-                QuickAction(Icons.AutoMirrored.Filled.PlaylistPlay, stringResource(R.string.library_quick_play_next), onPlayNextClick, Modifier.weight(1f))
-                QuickAction(Icons.AutoMirrored.Filled.PlaylistAdd, stringResource(R.string.library_quick_queue), onAddToQueueClick, Modifier.weight(1f))
-                QuickAction(Icons.Default.Edit, stringResource(R.string.library_quick_rename), onRenameClick, Modifier.weight(1f))
-                QuickAction(Icons.Default.Share, stringResource(R.string.common_share), onShareClick, Modifier.weight(1f))
-                QuickAction(Icons.AutoMirrored.Filled.OpenInNew, stringResource(R.string.library_open_with), onOpenWithClick, Modifier.weight(1f))
+            val quickActions = listOf(
+                Triple(Icons.AutoMirrored.Filled.PlaylistPlay, stringResource(R.string.library_quick_play_next), onPlayNextClick),
+                Triple(Icons.AutoMirrored.Filled.PlaylistAdd, stringResource(R.string.library_quick_queue), onAddToQueueClick),
+                Triple(Icons.Default.Edit, stringResource(R.string.library_quick_rename), onRenameClick),
+                Triple(Icons.Default.Share, stringResource(R.string.common_share), onShareClick),
+                Triple(Icons.AutoMirrored.Filled.OpenInNew, stringResource(R.string.library_open_with), onOpenWithClick)
+            )
+            // Five labels side by side break in the middle of a word at large text sizes, so there they take two rows.
+            val perRow = if (LocalDensity.current.fontScale > 1.3f) 3 else quickActions.size
+            quickActions.chunked(perRow).forEach { row ->
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    row.forEach { (icon, label, onClick) -> QuickAction(icon, label, onClick, Modifier.weight(1f)) }
+                }
             }
         }
 

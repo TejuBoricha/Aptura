@@ -50,7 +50,10 @@ data class CodecSupportReport(
      * library is found by name), so the report says so instead of leaving a support conversation to guess.
      */
     fun ffmpegStatusLine(): String =
-        if (ffmpegVersion != null) "FFmpeg audio extension: loaded (libavcodec ${ffmpegVersion.removePrefix("Lavc")})" else "FFmpeg audio extension: not loaded"
+        ffmpegVersionNumber?.let { "FFmpeg audio extension: loaded (libavcodec $it)" } ?: "FFmpeg audio extension: not loaded"
+
+    /** "63.1.102" of `Lavc63.1.102`, or null when the extension did not load. */
+    val ffmpegVersionNumber: String? get() = ffmpegVersion?.removePrefix("Lavc")
 
     fun toPlainText(): String = buildString {
         appendLine("Aptura device codec report")

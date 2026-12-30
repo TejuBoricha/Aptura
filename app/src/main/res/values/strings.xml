@@ -57,6 +57,7 @@
     <string name="common_playback_speed">Playback speed</string>
     <string name="common_playlists">Playlists</string>
     <string name="common_queue">Queue</string>
+    <string name="common_quoted">“%1$s”</string>
     <string name="common_ratio_16_9" translatable="false">16:9</string>
     <string name="common_ratio_4_3" translatable="false">4:3</string>
     <string name="common_reading">Reading…</string>
@@ -1028,6 +1029,9 @@
     <string name="settings_export_diagnostic_report">Export Diagnostic Report</string>
     <string name="settings_extra_folders">Extra folders</string>
     <string name="settings_ffmpeg_lgpl_androidx_media_and_the">FFmpeg (LGPL), AndroidX Media and the libraries Aptura is built on</string>
+    <string name="settings_ffmpeg_loaded">FFmpeg audio extension: loaded (libavcodec %1$s)</string>
+    <string name="settings_ffmpeg_not_loaded">FFmpeg audio extension: not loaded</string>
+    <string name="settings_ffmpeg_note">Bundled FFmpeg extension: audio only, and only ALAC, AC-3 and G.711 A-law and mu-law, used when the device has no decoder of its own for them. Every other format, including AAC, E-AC-3, DTS, TrueHD, FLAC and MP3, is decoded by this device itself. No software video decoders are bundled; video codecs the device cannot decode here can be opened in an external player.</string>
     <string name="settings_find_new_renamed_or_moved_videos">Find new, renamed or moved videos</string>
     <string name="settings_folder_removed_from_library">Folder removed from library</string>
     <string name="settings_folders_and_sd_cards_aptura_cant">Folders and SD cards Aptura can\'t find on its own</string>

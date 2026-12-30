@@ -70,13 +70,15 @@ internal fun CodecSupportDialog(report: CodecSupportReport?, onDismiss: () -> Un
             CodecSection(title = stringResource(R.string.common_audio), entries = report.audio)
             Spacer(modifier = Modifier.height(14.dp))
             Text(
-                text = report.ffmpegStatusLine(),
+                // The copied report stays in English for the support inbox; what is shown here is translated.
+                text = report.ffmpegVersionNumber?.let { stringResource(R.string.settings_ffmpeg_loaded, it) }
+                    ?: stringResource(R.string.settings_ffmpeg_not_loaded),
                 style = ApturaTypography.labelMedium.copy(fontWeight = FontWeight.Medium),
                 color = ApturaColors.TextMediumEmphasis
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = CodecSupportReport.FFMPEG_NOTE,
+                text = stringResource(R.string.settings_ffmpeg_note),
                 style = ApturaTypography.bodySmall,
                 color = ApturaColors.TextLowEmphasis
             )

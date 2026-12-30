@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.sp
 import org.aptura.player.ui.components.ApturaTextButton
 import org.aptura.player.ui.components.NoticeBanner
 import org.aptura.player.ui.components.ApturaTone
+import androidx.compose.ui.text.style.Hyphens
 
 /** A compact fact over the title ("MKV", "4K", "3.9 GB"). */
 @Composable
@@ -130,7 +131,8 @@ internal fun QuickAction(icon: ImageVector, label: String, onClick: () -> Unit, 
         Spacer(Modifier.height(6.dp))
         Text(
             text = label,
-            style = ApturaTypography.labelMedium.copy(fontFeatureSettings = ""),
+            // A word too long for its column is split with a hyphen, not anywhere.
+            style = ApturaTypography.labelMedium.copy(fontFeatureSettings = "", hyphens = Hyphens.Auto),
             color = ApturaColors.TextMediumEmphasis,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,

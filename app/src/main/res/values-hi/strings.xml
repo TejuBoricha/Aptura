@@ -58,6 +58,7 @@
     <string name="common_playback_speed">प्लेबैक स्पीड</string>
     <string name="common_playlists">प्लेलिस्ट</string>
     <string name="common_queue">क्यू</string>
+    <string name="common_quoted">“%1$s”</string>
     <string name="common_reading">पढ़ा जा रहा है…</string>
     <string name="common_remove">हटाएँ</string>
     <string name="common_rename">नाम बदलें</string>
@@ -1027,6 +1028,9 @@
     <string name="settings_export_diagnostic_report">डायग्नोस्टिक रिपोर्ट एक्सपोर्ट करें</string>
     <string name="settings_extra_folders">अतिरिक्त फ़ोल्डर</string>
     <string name="settings_ffmpeg_lgpl_androidx_media_and_the">FFmpeg (LGPL), AndroidX Media और वे लाइब्रेरी जिनसे Aptura बना है</string>
+    <string name="settings_ffmpeg_loaded">FFmpeg ऑडियो एक्सटेंशन: लोड है (libavcodec %1$s)</string>
+    <string name="settings_ffmpeg_not_loaded">FFmpeg ऑडियो एक्सटेंशन: लोड नहीं है</string>
+    <string name="settings_ffmpeg_note">साथ दिया गया FFmpeg एक्सटेंशन: सिर्फ़ ऑडियो, और सिर्फ़ ALAC, AC-3 और G.711 A-law व mu-law, जब डिवाइस में इनके लिए अपना डिकोडर न हो। बाक़ी हर फ़ॉर्मैट, जैसे AAC, E-AC-3, DTS, TrueHD, FLAC और MP3, को डिवाइस ख़ुद डिकोड करता है। कोई सॉफ़्टवेयर वीडियो डिकोडर शामिल नहीं है; जिन वीडियो कोडेक को डिवाइस डिकोड नहीं कर सकता, उन्हें किसी बाहरी प्लेयर में खोला जा सकता है।</string>
     <string name="settings_find_new_renamed_or_moved_videos">नए, बदले नाम वाले या जगह बदले वीडियो ढूँढें</string>
     <string name="settings_folder_removed_from_library">फ़ोल्डर लाइब्रेरी से हटाया गया</string>
     <string name="settings_folders_and_sd_cards_aptura_cant">वे फ़ोल्डर और SD कार्ड जो Aptura ख़ुद नहीं ढूँढ सकता</string>
