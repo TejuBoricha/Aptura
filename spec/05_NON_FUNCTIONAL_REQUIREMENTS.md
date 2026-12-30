@@ -288,7 +288,7 @@ Each record: **ID — Title** (MUST/SHOULD, release) · **Statement** (normative
 **Verification:** RTL slot in doc 12; native-reviewer pass at launch locale expansion.
 
 #### NFR-LOC-003 — Launch locales and global targeting
-**SHOULD · R1** · **Statement:** Targeted globally from Day 1 (owner decision OD-5, Part 39) with worldwide Google Play distribution. App ships with an English UI baseline at launch; UI strings externalized (NFR-LOC-001) for progressive localization rollouts (R1.x+); complete international subtitle rendering support across global scripts (Latin extended, Arabic RTL, CJK, Devanagari, Cyrillic) supported from Day 1.
+**SHOULD · R1** · **Statement:** Targeted globally from Day 1 (owner decision OD-5, Part 39) with worldwide Google Play distribution. App ships with an English UI baseline at launch; UI strings externalized (NFR-LOC-001) for progressive localization rollouts (R1.x+), the first being Arabic, Brazilian Portuguese, French, German, Hindi and Spanish (not yet reviewed by native speakers); complete international subtitle rendering support across global scripts (Latin extended, Arabic RTL, CJK, Devanagari, Cyrillic) supported from Day 1.
 **Verification:** localization manifest and Play Store console distribution configuration per release (doc 15).
 
 #### NFR-LOC-004 — Locale-aware formatting

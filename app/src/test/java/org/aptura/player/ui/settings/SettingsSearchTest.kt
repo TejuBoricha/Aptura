@@ -61,6 +61,14 @@ class SettingsSearchTest {
         assertEquals(emptyList<String>(), titles("  "))
     }
 
+    /** The search reads the words of the language on the screen (launch audit IMP-01). */
+    @Test
+    @Config(qualifiers = "de-w411dp-h891dp-xhdpi")
+    fun aRowIsFoundInTheLanguageOfTheScreen() {
+        assertEquals("Standardgeschwindigkeit", titles("geschwindigkeit").first())
+        assertEquals(emptyList<String>(), titles("zebra"))
+    }
+
     /** A row added to the screen without a line in the index could never be found. */
     @Test
     fun everyRowOnTheScreenIsInTheIndex() {
