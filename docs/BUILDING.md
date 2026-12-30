@@ -124,6 +124,8 @@ Run each gallery class separately if the 300-second task timeout trips:
 
 The PNGs are written flat into `APTURA_GALLERY_DIR`. Gallery tests are skipped when the variable is unset, which is why the gate reports them as skipped.
 
+Set `APTURA_GALLERY_LANGUAGE` as well (`de`, `ar`, `pt-rBR`) to draw the same screens in another language, in a directory of their own and with `--rerun`. Tests that look for an English text on the screen fail then; the others show where a label does not fit.
+
 Limits: Robolectric does not scroll sheets, and a non-default picture adjustment switches the video surface to a `TextureView`, which cannot be drawn to a software canvas. Render tab content directly for long sheets; see `tPlaybackContent` in `AppGalleryTest`.
 
 ## CI

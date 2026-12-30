@@ -6,6 +6,7 @@ All notable changes to Aptura are recorded here. The format follows [Keep a Chan
 
 ### Added
 
+- **Six more languages (IMP-01):** Arabic, Brazilian Portuguese, French, German, Hindi and Spanish. The app follows the phone's language, or the one chosen for Aptura in Android's settings (Android 13 and later). The translations have not been reviewed by native speakers yet.
 - **Open-source licences screen (Settings, Privacy):** the notice that Aptura uses FFmpeg under the LGPL-2.1, a link to the exact source, and the licence texts (Notices, Aptura, FFmpeg, AndroidX Media, Protocol Buffers), inside the app. The texts are packaged from the same bundle as the libraries. `NOTICE` was incomplete (it left out Guava, Okio, Accompanist, JSpecify and JetBrains' Compose and AndroidX builds, and DataStore's repackaged Protocol Buffers, whose BSD-3-Clause notice must accompany a binary); it now names every library group of the release build, and `NoticeCoverageTest` keeps it that way.
 - **FFmpeg playback tests on a device:** `FfmpegAudioPlaybackTest` loads the native libraries, checks which formats they decode, and plays ALAC, A-law and mu-law files through a player whose only renderer is FFmpeg's. The codec report in Settings says whether the extension loaded.
 - **One current audit:** `docs/audits/CURRENT_AUDIT.md` is now the only active audit, with its findings, roadmap and progress table. Earlier audit files and `review/` were removed from `main` and remain readable from git at `b4de60b`.

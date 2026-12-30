@@ -23,6 +23,8 @@ import org.aptura.player.ui.library.MediaLibraryUiState
 import org.aptura.player.ui.library.VideoCardUiModel
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
+import org.junit.rules.ExternalResource
+import org.robolectric.RuntimeEnvironment
 import java.io.File
 
 /**
@@ -32,11 +34,22 @@ import java.io.File
  *
  *     APTURA_GALLERY_DIR=/tmp/gallery ./gradlew :app:testDebugUnitTest --tests '*Gallery*'
  *
+ * `APTURA_GALLERY_LANGUAGE` (such as `de`, `ar` or `pt-rBR`) draws them in another language, to look for labels that do
+ * not fit. A picture whose test looks for an English text on the screen is missing then.
+ *
  * Sheets and dialogs are separate windows, so every Compose root is captured and layered over the screen beneath it.
  */
 abstract class GalleryBase {
 
-    @get:Rule
+    /** Before the screen is made: a language set later does not reach it. */
+    @get:Rule(order = 0)
+    val languageRule = object : ExternalResource() {
+        override fun before() {
+            System.getenv("APTURA_GALLERY_LANGUAGE")?.takeIf { it.isNotBlank() }?.let { RuntimeEnvironment.setQualifiers("+$it") }
+        }
+    }
+
+    @get:Rule(order = 1)
     val composeRule = createComposeRule()
 
     private val outputDir: File? = System.getenv("APTURA_GALLERY_DIR")?.let(::File)
