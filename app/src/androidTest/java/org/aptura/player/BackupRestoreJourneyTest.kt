@@ -37,7 +37,6 @@ import org.junit.Test
 import org.junit.rules.ExternalResource
 import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
-import java.io.ByteArrayOutputStream
 import java.util.regex.Pattern
 
 /**
@@ -198,16 +197,9 @@ class BackupRestoreJourneyTest {
         val deadline = System.currentTimeMillis() + TIMEOUT_MS
         while (!condition()) {
             device.dismissNotRespondingDialogOfOtherApps()
-            if (System.currentTimeMillis() > deadline) throw AssertionError("Waited in vain for $what. ${screen()}")
+            if (System.currentTimeMillis() > deadline) throw AssertionError("Waited in vain for $what. ${device.whatIsOnScreen()}")
             Thread.sleep(200)
         }
-    }
-
-    /** What is on the screen, for the log: CI keeps no picture of it. */
-    private fun screen(): String {
-        val xml = ByteArrayOutputStream().also { device.dumpWindowHierarchy(it) }.toString("UTF-8")
-        val words = Regex("(?:text|content-desc)=\"([^\"]+)\"").findAll(xml).map { it.groupValues[1] }.distinct()
-        return "On screen (${device.currentPackageName}): " + words.joinToString(" | ").take(1_500)
     }
 
     private companion object {

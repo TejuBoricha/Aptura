@@ -3,6 +3,7 @@ package org.aptura.player
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
+import java.io.ByteArrayOutputStream
 
 /**
  * Presses Wait on Android's "... isn't responding" dialog when another app caused it. On a busy CI emulator the home
@@ -16,4 +17,11 @@ internal fun UiDevice.dismissNotRespondingDialogOfOtherApps() {
     val aptura = context.applicationInfo.loadLabel(context.packageManager).toString()
     if (title.contains(aptura)) throw AssertionError(title)
     wait.click()
+}
+
+/** What is on the screen, for the message of a failed test: CI keeps no picture of it. */
+internal fun UiDevice.whatIsOnScreen(): String {
+    val xml = ByteArrayOutputStream().also { dumpWindowHierarchy(it) }.toString("UTF-8")
+    val words = Regex("(?:text|content-desc)=\"([^\"]+)\"").findAll(xml).map { it.groupValues[1] }.distinct()
+    return "On screen ($currentPackageName): " + words.joinToString(" | ").take(1_500)
 }
