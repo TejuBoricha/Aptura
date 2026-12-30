@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<!-- Lint's ImpliedQuantity is off for five plurals: "one" is also the form for 0 here, and they do not say a number. Two are
+     the word beside a number, where the same form is right for 0; the other three are never asked for 0. -->
+<resources xmlns:tools="http://schemas.android.com/tools">
 
     <!-- The app as a whole: messages from the first screen and from actions that start in another app -->
     <string name="app_allow_video_access_in_the_apps">Autorisez l’accès aux vidéos dans les autorisations de l’application</string>
@@ -85,7 +87,7 @@
         <item quantity="many">%1$d vidéos</item>
         <item quantity="other">%1$d vidéos</item>
     </plurals>
-    <plurals name="common_videos_unit">
+    <plurals name="common_videos_unit" tools:ignore="ImpliedQuantity">
         <item quantity="one">vidéo</item>
         <item quantity="many">vidéos</item>
         <item quantity="other">vidéos</item>
@@ -519,7 +521,7 @@
         <item quantity="many">%1$d vidéos prêtes à être déplacées</item>
         <item quantity="other">%1$d vidéos prêtes à être déplacées</item>
     </plurals>
-    <plurals name="library_remove_originals_message">
+    <plurals name="library_remove_originals_message" tools:ignore="ImpliedQuantity">
         <item quantity="one">La vidéo a été copiée dans le dossier sélectionné. Android va demander l’autorisation de retirer l’original de votre appareil pour terminer le déplacement.</item>
         <item quantity="many">Les vidéos ont été copiées dans le dossier sélectionné. Android va demander l’autorisation de retirer les originaux de votre appareil pour terminer le déplacement.</item>
         <item quantity="other">Les vidéos ont été copiées dans le dossier sélectionné. Android va demander l’autorisation de retirer les originaux de votre appareil pour terminer le déplacement.</item>
@@ -529,7 +531,7 @@
         <item quantity="many">%1$d sélectionnées</item>
         <item quantity="other">%1$d sélectionnées</item>
     </plurals>
-    <plurals name="library_share_videos">
+    <plurals name="library_share_videos" tools:ignore="ImpliedQuantity">
         <item quantity="one">Partager la vidéo</item>
         <item quantity="many">Partager les vidéos</item>
         <item quantity="other">Partager les vidéos</item>
@@ -544,7 +546,7 @@
         <item quantity="many">%1$d vidéos masquées</item>
         <item quantity="other">%1$d vidéos masquées</item>
     </plurals>
-    <plurals name="library_videos_unit_caps">
+    <plurals name="library_videos_unit_caps" tools:ignore="ImpliedQuantity">
         <item quantity="one">VIDÉO</item>
         <item quantity="many">VIDÉOS</item>
         <item quantity="other">VIDÉOS</item>
@@ -1335,7 +1337,7 @@
         <item quantity="many">%1$d n’ont pas pu être copiées.</item>
         <item quantity="other">%1$d n’ont pas pu être copiées.</item>
     </plurals>
-    <plurals name="transfer_in_both_places">
+    <plurals name="transfer_in_both_places" tools:ignore="ImpliedQuantity">
         <item quantity="one">Cette vidéo reste dans votre bibliothèque et existe maintenant aux deux endroits.</item>
         <item quantity="many">Ces vidéos restent dans votre bibliothèque et existent maintenant aux deux endroits.</item>
         <item quantity="other">Ces vidéos restent dans votre bibliothèque et existent maintenant aux deux endroits.</item>

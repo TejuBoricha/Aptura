@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<!-- Lint's ImpliedQuantity is off for five plurals: "one" is also the form for 0 here, and they do not say a number. Two are
+     the word beside a number, where the same form is right for 0; the other three are never asked for 0. -->
+<resources xmlns:tools="http://schemas.android.com/tools">
 
     <!-- The app as a whole: messages from the first screen and from actions that start in another app -->
     <string name="app_allow_video_access_in_the_apps">ऐप की अनुमतियों में वीडियो एक्सेस की अनुमति दें</string>
@@ -84,7 +86,7 @@
         <item quantity="one">%1$d वीडियो</item>
         <item quantity="other">%1$d वीडियो</item>
     </plurals>
-    <plurals name="common_videos_unit">
+    <plurals name="common_videos_unit" tools:ignore="ImpliedQuantity">
         <item quantity="one">वीडियो</item>
         <item quantity="other">वीडियो</item>
     </plurals>
@@ -510,7 +512,7 @@
         <item quantity="one">%1$d वीडियो ले जाने के लिए तैयार है</item>
         <item quantity="other">%1$d वीडियो ले जाने के लिए तैयार हैं</item>
     </plurals>
-    <plurals name="library_remove_originals_message">
+    <plurals name="library_remove_originals_message" tools:ignore="ImpliedQuantity">
         <item quantity="one">वीडियो चुने गए फ़ोल्डर में कॉपी हो गया। ले जाना पूरा करने के लिए Android अब डिवाइस से मूल फ़ाइल हटाने की अनुमति माँगेगा।</item>
         <item quantity="other">वीडियो चुने गए फ़ोल्डर में कॉपी हो गए। ले जाना पूरा करने के लिए Android अब डिवाइस से मूल फ़ाइलें हटाने की अनुमति माँगेगा।</item>
     </plurals>
@@ -518,7 +520,7 @@
         <item quantity="one">%1$d चुना गया</item>
         <item quantity="other">%1$d चुने गए</item>
     </plurals>
-    <plurals name="library_share_videos">
+    <plurals name="library_share_videos" tools:ignore="ImpliedQuantity">
         <item quantity="one">वीडियो शेयर करें</item>
         <item quantity="other">वीडियो शेयर करें</item>
     </plurals>
@@ -530,7 +532,7 @@
         <item quantity="one">%1$d वीडियो छिपाया गया</item>
         <item quantity="other">%1$d वीडियो छिपाए गए</item>
     </plurals>
-    <plurals name="library_videos_unit_caps">
+    <plurals name="library_videos_unit_caps" tools:ignore="ImpliedQuantity">
         <item quantity="one">वीडियो</item>
         <item quantity="other">वीडियो</item>
     </plurals>
@@ -1301,7 +1303,7 @@
         <item quantity="one">%1$d कॉपी नहीं हो सका।</item>
         <item quantity="other">%1$d कॉपी नहीं हो सके।</item>
     </plurals>
-    <plurals name="transfer_in_both_places">
+    <plurals name="transfer_in_both_places" tools:ignore="ImpliedQuantity">
         <item quantity="one">वह वीडियो आपकी लाइब्रेरी में है और अब दोनों जगह मौजूद है।</item>
         <item quantity="other">वे वीडियो आपकी लाइब्रेरी में हैं और अब दोनों जगह मौजूद हैं।</item>
     </plurals>
