@@ -100,18 +100,8 @@ class MediaRepositoryImpl(
         val now = System.currentTimeMillis()
         val existing = mediaItemDao.getVideoByUri(uri)
         if (existing == null) {
-            val title = extractTitleFromUri(uri)
             mediaItemDao.insertOrUpdate(
-                MediaItemEntity(
-                    mediaStoreId = SafTreeScanner.computeSyntheticId(uri),
-                    uri = uri,
-                    title = title,
-                    displayName = title,
-                    durationMs = 0L,
-                    sizeBytes = 0L,
-                    dateAddedSec = now / 1000L,
-                    mimeType = "video/*",
-                    folderPath = EXTERNAL_FOLDER_PATH,
+                newExternalItem(uri).copy(
                     playbackPositionMs = positionMs,
                     isCompleted = isCompleted,
                     lastPlayedTimestamp = now
@@ -123,6 +113,22 @@ class MediaRepositoryImpl(
             val finished = isCompleted || ResumeRules.isFinished(positionMs, existing.durationMs)
             mediaItemDao.updatePlaybackPosition(uri, positionMs, finished, now)
         }
+    }
+
+    /** The row for a video that was opened from outside the library, so its position and choices have a place to live. */
+    private fun newExternalItem(uri: String): MediaItemEntity {
+        val title = extractTitleFromUri(uri)
+        return MediaItemEntity(
+            mediaStoreId = SafTreeScanner.computeSyntheticId(uri),
+            uri = uri,
+            title = title,
+            displayName = title,
+            durationMs = 0L,
+            sizeBytes = 0L,
+            dateAddedSec = System.currentTimeMillis() / 1000L,
+            mimeType = "video/*",
+            folderPath = EXTERNAL_FOLDER_PATH
+        )
     }
 
     override suspend fun removeVideoFromLibrary(uri: String): Unit = withContext(ioDispatcher) {
@@ -294,18 +300,8 @@ class MediaRepositoryImpl(
         val effectiveAudioDelay = if (audioDelayOverridden) audioDelayMs else 0L
         val existing = mediaItemDao.getVideoByUri(uri)
         if (existing == null) {
-            val title = extractTitleFromUri(uri)
             mediaItemDao.insertOrUpdate(
-                MediaItemEntity(
-                    mediaStoreId = SafTreeScanner.computeSyntheticId(uri),
-                    uri = uri,
-                    title = title,
-                    displayName = title,
-                    durationMs = 0L,
-                    sizeBytes = 0L,
-                    dateAddedSec = System.currentTimeMillis() / 1000L,
-                    mimeType = "video/*",
-                    folderPath = EXTERNAL_FOLDER_PATH,
+                newExternalItem(uri).copy(
                     resizeMode = effectiveResizeMode,
                     resizeModeOverridden = resizeModeOverridden,
                     playbackSpeed = effectiveSpeed,

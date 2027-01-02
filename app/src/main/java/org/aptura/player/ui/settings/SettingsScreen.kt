@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -433,58 +432,26 @@ fun SettingsScreen(
         }
         }
 
-        // Compact title bar: an opaque strip exactly as tall as the back button/title row. It fades in with the
-        // scroll, then hides everything that scrolls beneath it; the hairline makes the edge deliberate instead of
-        // letting half-faded content show through the title (the previous gradient faded out inside the strip).
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(statusTop + SETTINGS_TOP_BAR_HEIGHT_DP.dp)
+        // The strip and its title fade in with the scroll.
+        SettingsTopBar(
+            title = stringResource(R.string.common_settings),
+            onBackClick = onBackClick,
+            statusTop = statusTop,
+            sidePadding = PaddingValues(start = horizontalStart, end = horizontalEnd),
+            stripModifier = Modifier.graphicsLayer { alpha = collapse() }.testTag("settings_compact_bar"),
+            titleModifier = Modifier
                 .graphicsLayer { alpha = collapse() }
-                .background(SettingsTopBarBackground)
-                .testTag("settings_compact_bar")
-        ) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(ApturaColors.BorderSubtle)
-            )
-        }
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = statusTop)
-                .height(SETTINGS_TOP_BAR_HEIGHT_DP.dp)
-                .padding(
-                    start = 8.dp + horizontalStart,
-                    end = 8.dp + horizontalEnd
+                // Normally the large title is the heading and this one only appears visually, so TalkBack skips it.
+                // With no large title (a short window) this is the heading.
+                .then(if (shortWindow) Modifier.semantics { heading() } else Modifier.clearAndSetSemantics { }),
+            action = {
+                CircleIconButton(
+                    icon = Icons.Default.Search,
+                    description = stringResource(R.string.settings_search_settings),
+                    onClick = { searching = true },
+                    modifier = Modifier.align(Alignment.CenterEnd)
                 )
-        ) {
-            CircleIconButton(
-                icon = Icons.AutoMirrored.Filled.ArrowBack,
-                description = stringResource(R.string.common_back),
-                onClick = onBackClick,
-                modifier = Modifier.align(Alignment.CenterStart)
-            )
-            Text(
-                text = stringResource(R.string.common_settings),
-                style = ApturaTypography.headlineMedium,
-                color = ApturaColors.TextHighEmphasis,
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .graphicsLayer { alpha = collapse() }
-                    // Normally the large title is the heading and this one only appears visually, so TalkBack skips it.
-                    // With no large title (a short window) this is the heading.
-                    .then(if (shortWindow) Modifier.semantics { heading() } else Modifier.clearAndSetSemantics { })
-            )
-            CircleIconButton(
-                icon = Icons.Default.Search,
-                description = stringResource(R.string.settings_search_settings),
-                onClick = { searching = true },
-                modifier = Modifier.align(Alignment.CenterEnd)
-            )
-        }
+            }
+        )
     }
 }

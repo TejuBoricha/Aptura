@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -27,7 +26,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.ExpandLess
@@ -49,8 +47,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -203,50 +199,14 @@ fun LicensesScreen(
             }
         }
 
-        // An opaque strip exactly as tall as the back button and title row, so text scrolling beneath never shows through them.
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(topBar)
-                .background(SettingsTopBarBackground)
-        ) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(ApturaColors.BorderSubtle)
-            )
-        }
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = statusTop)
-                .height(SETTINGS_TOP_BAR_HEIGHT_DP.dp)
-                .padding(
-                    start = 8.dp + horizontalStart,
-                    end = 8.dp + horizontalEnd
-                )
-        ) {
-            CircleIconButton(
-                icon = Icons.AutoMirrored.Filled.ArrowBack,
-                description = stringResource(R.string.common_back),
-                onClick = onBackClick,
-                modifier = Modifier.align(Alignment.CenterStart).testTag(LICENSES_BACK_TAG)
-            )
-            Text(
-                text = stringResource(R.string.settings_open_source_licences),
-                style = ApturaTypography.headlineMedium,
-                color = ApturaColors.TextHighEmphasis,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .padding(horizontal = 56.dp)
-                    .semantics { heading() }
-            )
-        }
+        SettingsTopBar(
+            title = stringResource(R.string.settings_open_source_licences),
+            onBackClick = onBackClick,
+            statusTop = statusTop,
+            sidePadding = PaddingValues(start = horizontalStart, end = horizontalEnd),
+            titleModifier = Modifier.semantics { heading() },
+            backModifier = Modifier.testTag(LICENSES_BACK_TAG)
+        )
     }
 }
 

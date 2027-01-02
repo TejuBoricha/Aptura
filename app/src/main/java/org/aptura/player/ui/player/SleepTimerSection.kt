@@ -521,6 +521,25 @@ private fun SleepDial(mode: SleepMode, fraction: Float, modifier: Modifier = Mod
     }
 }
 
+/** The look and behaviour every choice of time shares. */
+@Composable
+private fun Modifier.sleepTile(selected: Boolean, onClick: () -> Unit): Modifier {
+    val haptic = LocalHapticFeedback.current
+    val shape = RoundedCornerShape(14.dp)
+    return this
+        .clip(shape)
+        .background(if (selected) ApturaColors.AccentSubtle else ApturaColors.SurfaceElevated2)
+        .border(
+            width = if (selected) 1.5.dp else 1.dp,
+            color = if (selected) ApturaColors.AccentPrimary.copy(alpha = 0.75f) else ApturaColors.BorderSubtle,
+            shape = shape
+        )
+        .selectable(selected = selected, role = Role.RadioButton) {
+            if (!selected) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            onClick()
+        }
+}
+
 /** One time to choose: the number is the point, so it is large and the unit is small beside it. */
 @Composable
 private fun SleepPresetTile(
@@ -529,22 +548,10 @@ private fun SleepPresetTile(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val haptic = LocalHapticFeedback.current
-    val shape = RoundedCornerShape(14.dp)
     Box(
         modifier = modifier
             .heightIn(min = 64.dp)
-            .clip(shape)
-            .background(if (selected) ApturaColors.AccentSubtle else ApturaColors.SurfaceElevated2)
-            .border(
-                width = if (selected) 1.5.dp else 1.dp,
-                color = if (selected) ApturaColors.AccentPrimary.copy(alpha = 0.75f) else ApturaColors.BorderSubtle,
-                shape = shape
-            )
-            .selectable(selected = selected, role = Role.RadioButton) {
-                if (!selected) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                onClick()
-            }
+            .sleepTile(selected, onClick)
             .padding(horizontal = 8.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -582,22 +589,10 @@ private fun SleepModeTile(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val haptic = LocalHapticFeedback.current
-    val shape = RoundedCornerShape(14.dp)
     Row(
         modifier = modifier
             .heightIn(min = 52.dp)
-            .clip(shape)
-            .background(if (selected) ApturaColors.AccentSubtle else ApturaColors.SurfaceElevated2)
-            .border(
-                width = if (selected) 1.5.dp else 1.dp,
-                color = if (selected) ApturaColors.AccentPrimary.copy(alpha = 0.75f) else ApturaColors.BorderSubtle,
-                shape = shape
-            )
-            .selectable(selected = selected, role = Role.RadioButton) {
-                if (!selected) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                onClick()
-            }
+            .sleepTile(selected, onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center
