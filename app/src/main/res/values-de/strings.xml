@@ -832,7 +832,6 @@
     <string name="player_slower_and_uses_more_battery_but">Langsamer und braucht mehr Akku, kann aber ein verzerrtes Video retten</string>
     <string name="player_small">Klein</string>
     <string name="player_software_decoding">Software-Decodierung</string>
-    <string name="player_software_decoding_explicitly_enabled_via">Software-Decodierung wurde in den erweiterten Wiedergabeeinstellungen aktiviert.</string>
     <string name="player_software_decoding_explicitly_selected_in">Software-Decodierung wurde in den Wiedergabeeinstellungen gewählt.</string>
     <string name="player_software_decoding_provides_maximum_format">Software-Decodierung bietet die größte Formatkompatibilität, verarbeitet Bilder aber auf der CPU. Das kann mehr Akku verbrauchen und bei 4K gelegentlich Bilder auslassen.</string>
     <string name="player_software_fallback">Software-Ausweichweg</string>

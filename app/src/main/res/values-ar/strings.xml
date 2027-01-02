@@ -896,7 +896,6 @@
     <string name="player_slower_and_uses_more_battery_but">أبطأ ويستهلك بطارية أكثر، لكنه قد ينقذ فيديو مشوّه الصورة</string>
     <string name="player_small">صغير</string>
     <string name="player_software_decoding">فك الترميز بالبرامج</string>
-    <string name="player_software_decoding_explicitly_enabled_via">فُعّل فك الترميز بالبرامج من إعدادات التشغيل المتقدمة.</string>
     <string name="player_software_decoding_explicitly_selected_in">اختير فك الترميز بالبرامج في إعدادات التشغيل.</string>
     <string name="player_software_decoding_provides_maximum_format">يوفر فك الترميز بالبرامج أكبر توافق مع التنسيقات، لكنه يعالج الإطارات على المعالج. قد يستهلك بطارية أكثر ويفقد بعض الإطارات أحيانًا في محتوى 4K.</string>
     <string name="player_software_fallback">بديل البرامج</string>

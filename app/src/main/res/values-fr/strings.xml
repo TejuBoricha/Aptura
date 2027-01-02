@@ -850,7 +850,6 @@
     <string name="player_slower_and_uses_more_battery_but">Plus lent et plus gourmand en batterie, mais peut sauver une vidéo à l’image brouillée</string>
     <string name="player_small">Petit</string>
     <string name="player_software_decoding">Décodage logiciel</string>
-    <string name="player_software_decoding_explicitly_enabled_via">Décodage logiciel activé dans les paramètres de lecture avancés.</string>
     <string name="player_software_decoding_explicitly_selected_in">Décodage logiciel choisi dans les paramètres de lecture.</string>
     <string name="player_software_decoding_provides_maximum_format">Le décodage logiciel offre la meilleure compatibilité, mais traite les images sur le processeur. Il peut consommer plus de batterie et perdre des images avec du contenu 4K.</string>
     <string name="player_software_fallback">Repli logiciel</string>

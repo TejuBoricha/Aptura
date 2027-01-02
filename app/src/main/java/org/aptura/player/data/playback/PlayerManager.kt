@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.withContext
+import org.aptura.player.domain.model.DecoderStrategy
 import org.aptura.player.domain.model.PlayMode
 import org.aptura.player.data.database.ApturaDatabase
 import org.aptura.player.data.repository.AndroidSidecarSubtitleResolver
@@ -92,7 +93,7 @@ object PlayerManager {
 
         val appContext = context.applicationContext
         val codecSelector = ApturaMediaCodecSelector {
-            controllerInstance?.currentDecoderStrategy ?: 0
+            controllerInstance?.currentDecoderStrategy ?: DecoderStrategy.AUTO
         }
         var textRendererRef: ApturaTextRenderer? = null
         val subtitleParserFactory = ApturaSubtitleParserFactory()

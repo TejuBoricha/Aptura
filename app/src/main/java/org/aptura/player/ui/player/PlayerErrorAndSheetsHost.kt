@@ -67,6 +67,7 @@ import org.aptura.player.core.diagnostics.ErrorTaxonomy
 import org.aptura.player.core.platform.AppText
 import org.aptura.player.core.platform.safeStartActivity
 import org.aptura.player.core.playback.PlaybackSpeedOptions
+import org.aptura.player.domain.model.DecoderStrategy
 import org.aptura.player.domain.model.PlaybackStatsInfo
 import org.aptura.player.theme.ApturaColors
 import org.aptura.player.theme.ApturaTypography
@@ -139,7 +140,7 @@ internal fun BoxScope.PlayerErrorOverlay(
                     )
                 }
             }
-            val isSoftwareAlreadyAttempted = uiState.isCompatibilityMode || uiState.decoderStrategy == 2
+            val isSoftwareAlreadyAttempted = uiState.isCompatibilityMode || uiState.decoderStrategy == DecoderStrategy.SOFTWARE
             val failureExplanation = if (isSoftwareAlreadyAttempted && uiState.errorTaxonomyCode == "UNSUPPORTED_PROFILE") {
                 stringResource(R.string.player_neither_hardware_nor_platform_software_decoders)
             } else {

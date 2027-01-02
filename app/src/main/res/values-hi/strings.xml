@@ -834,7 +834,6 @@
     <string name="player_slower_and_uses_more_battery_but">धीमा है और ज़्यादा बैटरी लेता है, लेकिन बिगड़ी तस्वीर वाले वीडियो को ठीक चला सकता है</string>
     <string name="player_small">छोटा</string>
     <string name="player_software_decoding">सॉफ़्टवेयर डिकोडिंग</string>
-    <string name="player_software_decoding_explicitly_enabled_via">सॉफ़्टवेयर डिकोडिंग उन्नत प्लेबैक सेटिंग से चालू की गई है।</string>
     <string name="player_software_decoding_explicitly_selected_in">सॉफ़्टवेयर डिकोडिंग प्लेबैक सेटिंग में चुनी गई है।</string>
     <string name="player_software_decoding_provides_maximum_format">सॉफ़्टवेयर डिकोडिंग सबसे ज़्यादा फ़ॉर्मैट चलाती है, लेकिन फ़्रेम CPU पर प्रोसेस होते हैं। इसमें ज़्यादा बैटरी लग सकती है और 4K वीडियो में कभी-कभी फ़्रेम छूट सकते हैं।</string>
     <string name="player_software_fallback">सॉफ़्टवेयर विकल्प</string>

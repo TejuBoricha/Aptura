@@ -16,8 +16,6 @@
     <ID>TooGenericExceptionCaught:FrameCaptureCoordinator.kt$FrameCaptureCoordinator$_: Throwable</ID>
     <ID>TooGenericExceptionCaught:MainActivity.kt$MainActivity$_: Throwable</ID>
     <ID>TooGenericExceptionCaught:Media3PlaybackController.kt$Media3PlaybackController$_: Exception</ID>
-    <ID>TooGenericExceptionCaught:Media3PlaybackController.kt$Media3PlaybackController$_: Throwable</ID>
-    <ID>TooGenericExceptionCaught:Media3PlaybackController.kt$Media3PlaybackController.&lt;no name provided&gt;$_: Throwable</ID>
     <ID>TooGenericExceptionCaught:MediaDeleteFlow.kt$_: Exception</ID>
     <ID>TooGenericExceptionCaught:MediaDeleter.kt$MediaDeleter$_: Throwable</ID>
     <ID>TooGenericExceptionCaught:MediaDetailsSheet.kt$_: Exception</ID>
