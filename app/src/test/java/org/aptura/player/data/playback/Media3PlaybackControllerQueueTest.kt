@@ -6,6 +6,7 @@ import android.content.ContentResolver
 import android.content.Context
 import android.os.Looper
 import androidx.media3.common.C
+import androidx.media3.common.Player
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.DefaultDataSource
@@ -132,6 +133,31 @@ class Media3PlaybackControllerQueueTest {
         assertEquals(items[1], queue.currentItem)
         assertEquals(true, queue.nextAvailable)
         assertEquals(true, queue.previousAvailable)
+    }
+
+    @Test
+    fun loadQueue_bringsTheVideoUp_withoutEverAskingToPlay() = runTest(testDispatcher) {
+        val controller = controller()
+        controller.playQueue(items.take(1)) // a video that plays must not hand its "playing" on
+        settle()
+        val playRequests = mutableListOf<Boolean>()
+        player.addListener(object : Player.Listener {
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                playRequests += playWhenReady
+            }
+        })
+
+        controller.loadQueue(items.take(3), startIndex = 1)
+        settle()
+
+        assertEquals(items.take(3).map { it.uri }, playerUris())
+        assertEquals(items[1], controller.playbackQueue.value.currentItem)
+        assertFalse("it must wait for Play", player.playWhenReady)
+        assertFalse("playing was asked for on the way", true in playRequests)
+        assertTrue("the picture needs a prepared player", player.playbackState != Player.STATE_IDLE)
+
+        controller.play()
+        assertTrue(player.playWhenReady)
     }
 
     @Test

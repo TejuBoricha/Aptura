@@ -49,6 +49,12 @@ interface PlaybackController {
 
     suspend fun playMediaItem(item: DomainMediaItem)
     suspend fun playQueue(items: List<DomainMediaItem>, startIndex: Int = 0)
+
+    /** Like [playQueue], but the video waits, paused, at the place it starts from. */
+    suspend fun loadQueue(items: List<DomainMediaItem>, startIndex: Int = 0) {
+        playQueue(items, startIndex)
+        pause()
+    }
     suspend fun play()
     suspend fun pause()
     suspend fun seekTo(positionMs: Long)

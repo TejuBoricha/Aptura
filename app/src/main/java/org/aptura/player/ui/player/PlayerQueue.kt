@@ -114,7 +114,13 @@ internal class PlayerQueue(
         }
     }
 
-    private suspend fun startQueue(items: List<DomainMediaItem>, startIndex: Int, audioOnly: Boolean = false) {
+    /** With [paused] the video is only brought up, at the place it was left, and waits for Play. */
+    private suspend fun startQueue(
+        items: List<DomainMediaItem>,
+        startIndex: Int,
+        audioOnly: Boolean = false,
+        paused: Boolean = false
+    ) {
         if (items.isEmpty()) return
         val clampedIndex = startIndex.coerceIn(0, items.size - 1)
         val currentItem = items[clampedIndex]
@@ -134,8 +140,9 @@ internal class PlayerQueue(
         // Mark before starting so the queue emission below doesn't re-apply the same preferences.
         lastAppliedPreferencesUri = currentItem.uri
         ui.update { it.copy(isAudioOnly = audioOnly) }
+        choices.showShapeOf(currentItem)
         player.setVideoEnabled(!audioOnly)
-        player.playQueue(items, clampedIndex)
+        if (paused) player.loadQueue(items, clampedIndex) else player.playQueue(items, clampedIndex)
         val freshItem = mediaRepository.getVideoByUri(currentItem.uri) ?: currentItem
         showChoicesOf(freshItem, resume = true)
         marks.load(currentItem.uri)
@@ -311,18 +318,20 @@ internal class PlayerQueue(
     }
 
     fun loadAndPlay(videoUri: String) {
-        session.launch {
-            val item = mediaRepository.getVideoByUri(videoUri)
-            val domainItem = item ?: DomainMediaItem(
-                uri = videoUri,
-                title = MediaFormatters.cleanTitle(extractTitleFromUri(videoUri)),
-                durationMs = 0L,
-                sizeBytes = 0L,
-                mimeType = "video/*"
-            )
-            startQueue(listOf(domainItem), 0)
-        }
+        // Named at once, so the player screen that opens next finds its video taken care of (see openRouteVideo).
+        if (ui.value.videoUri != videoUri) seeking.onVideoChanged()
+        ui.update { it.copy(videoUri = videoUri) }
+        session.launch { startQueue(listOf(itemFor(videoUri)), 0) }
     }
+
+    private suspend fun itemFor(videoUri: String): DomainMediaItem =
+        mediaRepository.getVideoByUri(videoUri) ?: DomainMediaItem(
+            uri = videoUri,
+            title = MediaFormatters.cleanTitle(extractTitleFromUri(videoUri)),
+            durationMs = 0L,
+            sizeBytes = 0L,
+            mimeType = "video/*"
+        )
 
     /**
      * The player screen came up for the route key [videoUri] (audit FUNC-03).
@@ -334,7 +343,8 @@ internal class PlayerQueue(
      * again with that old key. Loading the key then restarted video 1 as a one-item queue and dropped the rest.
      *
      * The screen loads the key itself only when nothing is loaded: the process was killed, and the route came back
-     * from the saved back stack into an empty ViewModel.
+     * from the saved back stack into an empty ViewModel. Nobody asked for the video to play then, so it waits, paused,
+     * where it was left.
      */
     fun openRouteVideo(videoUri: String) {
         if (ui.value.videoUri.isNotEmpty()) return
@@ -342,16 +352,16 @@ internal class PlayerQueue(
         // yet: a screen opened from the notification after the task was swiped away starts empty, one step behind a
         // player that is playing on (audit FUNC-05).
         if (player.playbackQueue.value.currentItem != null) return
-        if (loadSavedQueue == null) {
-            loadAndPlay(videoUri)
-            return
-        }
         session.launch {
             // The key names the video the queue was started with, which may not be the one that was playing last.
             val saved = savedQueue()?.takeIf { (_, uris) -> videoUri in uris }?.first
             // Something else may have been opened while the file was read.
             if (ui.value.videoUri.isNotEmpty() || player.playbackQueue.value.currentItem != null) return@launch
-            if (saved != null) startQueue(saved.items, saved.currentIndex) else loadAndPlay(videoUri)
+            if (saved != null) {
+                startQueue(saved.items, saved.currentIndex, paused = true)
+            } else {
+                startQueue(listOf(itemFor(videoUri)), 0, paused = true)
+            }
         }
     }
 

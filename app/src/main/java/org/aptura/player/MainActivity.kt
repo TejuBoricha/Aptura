@@ -22,6 +22,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.C
 import androidx.media3.common.Player
@@ -97,11 +98,15 @@ class MainActivity : ComponentActivity() {
         window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
 
         // Edge-to-edge with transparent bars. Their icon colour follows the in-app theme, which can differ from the
-        // system's own mode, so ApturaTheme sets it on every theme change instead of pinning it here (F-26).
-        enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
-        )
+        // system's own mode, so ApturaWindowChrome sets it on every theme change instead of pinning it here (F-26).
+        // This call sets the icons again after every configuration change (the phone is turned). Left to itself it then
+        // follows the system's mode, so it is told to keep what ApturaWindowChrome chose last.
+        val bars = WindowCompat.getInsetsController(window, window.decorView)
+        val barStyle = SystemBarStyle.auto(
+            android.graphics.Color.TRANSPARENT,
+            android.graphics.Color.TRANSPARENT
+        ) { !bars.isAppearanceLightStatusBars }
+        enableEdgeToEdge(statusBarStyle = barStyle, navigationBarStyle = barStyle)
         // The first frame waits for the saved theme, so it is never drawn in the wrong one (see FirstFrameGate).
         val firstFrameGate = FirstFrameGate()
         setContent {
