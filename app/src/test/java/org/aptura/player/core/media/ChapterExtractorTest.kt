@@ -2,12 +2,8 @@
 
 package org.aptura.player.core.media
 
-import androidx.media3.common.Metadata
-import androidx.media3.extractor.metadata.id3.ChapterFrame
-import androidx.media3.extractor.metadata.id3.TextInformationFrame
 import org.aptura.player.domain.model.Chapter
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Test
 import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
@@ -19,30 +15,6 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class ChapterExtractorTest {
-
-    @Test
-    fun testExtractFromMetadata_extractsAndSortsId3Chapters() {
-        val frame1 = ChapterFrame("ch2", 15_000, 30_000, 0, 0, arrayOf(
-            TextInformationFrame("TIT2", "Action Scene", listOf("Action Scene"))
-        ))
-        val frame2 = ChapterFrame("ch1", 0, 15_000, 0, 0, arrayOf(
-            TextInformationFrame("TIT2", "Introduction", listOf("Introduction"))
-        ))
-        val metadata = Metadata(frame1, frame2)
-
-        val chapters = ChapterExtractor.extractFromMetadata(metadata)
-
-        assertEquals(2, chapters.size)
-        assertEquals("ch1", chapters[0].id)
-        assertEquals("Introduction", chapters[0].title)
-        assertEquals(0L, chapters[0].startTimeMs)
-        assertEquals(15_000L, chapters[0].endTimeMs)
-
-        assertEquals("ch2", chapters[1].id)
-        assertEquals("Action Scene", chapters[1].title)
-        assertEquals(15_000L, chapters[1].startTimeMs)
-        assertEquals(30_000L, chapters[1].endTimeMs)
-    }
 
     @Test
     fun testParseMp4ChplPayload_version0() {

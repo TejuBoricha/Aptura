@@ -94,7 +94,8 @@ A transient empty MediaStore result never wipes the library. A permission denial
   `PlayerSeeking`, `VideoChoices`, `PictureChoices`, `SubtitleChoices`, `VideoMarks`, `PlayerSleepTimer`, `PlayerQueue`.
 - `PlaybackProgressRecorder` is the only writer of watch progress, so closing the screen and playing in the background
   cannot overwrite each other. A video that is no longer in the library is not written back.
-- Position checkpoints are written on events and on a ticker; the journal restores position after process death.
+- Position checkpoints are written on events and on a ticker. After process death the position comes back from
+  Room and the queue from `SavedQueueStore`.
 - Audio sync and subtitle delay are applied through processors/renderers, not by changing the file.
 - Audio effects go through `AudioEffectsBackend`, so JVM tests use `FakeBackend`.
 - Decoder choice is per app (Settings) and optionally per video (player Picture tab). The codec selector never falls back to a bundled software video decoder.

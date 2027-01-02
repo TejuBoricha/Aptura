@@ -3,7 +3,6 @@ package org.aptura.player.core.media
 import android.content.Context
 import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
-import android.net.Uri
 import androidx.core.net.toUri
 import android.os.Build
 import android.os.CancellationSignal

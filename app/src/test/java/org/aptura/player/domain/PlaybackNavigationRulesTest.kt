@@ -71,14 +71,6 @@ class PlaybackNavigationRulesTest {
     }
 
     @Test
-    fun calculateTapAccumulationOffset_symmetricLadder() {
-        assertEquals(0L, PlaybackNavigationRules.calculateTapAccumulationOffset(1))
-        assertEquals(10000L, PlaybackNavigationRules.calculateTapAccumulationOffset(2))
-        assertEquals(20000L, PlaybackNavigationRules.calculateTapAccumulationOffset(3))
-        assertEquals(30000L, PlaybackNavigationRules.calculateTapAccumulationOffset(4))
-    }
-
-    @Test
     fun clampSeekPosition_staysWithinBoundaries() {
         assertEquals(0L, PlaybackNavigationRules.clampSeekPosition(-500L, 10000L))
         assertEquals(5000L, PlaybackNavigationRules.clampSeekPosition(5000L, 10000L))

@@ -1,8 +1,6 @@
 package org.aptura.player.ui.settings
 
-import android.content.ActivityNotFoundException
 import android.content.Intent
-import android.widget.Toast
 import androidx.compose.ui.res.stringResource
 import org.aptura.player.R
 import org.aptura.player.core.platform.AppText

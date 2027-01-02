@@ -4,7 +4,6 @@ import org.aptura.player.R
 import org.aptura.player.core.media.MediaTransferFailure
 import org.aptura.player.core.media.MediaTransferJob
 import android.content.Context
-import android.net.Uri
 import androidx.annotation.VisibleForTesting
 import androidx.core.net.toUri
 import androidx.work.CoroutineWorker

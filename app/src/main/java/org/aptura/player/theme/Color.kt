@@ -71,14 +71,12 @@ object ApturaColors {
     /** A recessed track inside a panel (selector switches, folder chips). */
     val SurfaceRecessed: Color @Composable @ReadOnlyComposable get() = LocalApturaPalette.current.surfaceRecessed
     val SurfaceScrim: Color @Composable @ReadOnlyComposable get() = LocalApturaPalette.current.surfaceScrim
-    val SurfaceGlass: Color @Composable @ReadOnlyComposable get() = LocalApturaPalette.current.surfaceGlass
 
     /** The unfilled part of a seek bar. Unlike [SurfaceElevated3] it is chosen to be seen: 3:1 on the surface behind it. */
     val ControlTrack: Color @Composable @ReadOnlyComposable get() = LocalApturaPalette.current.controlTrack
 
     // Brand & Functional Accents
     val AccentPrimary: Color @Composable @ReadOnlyComposable get() = LocalApturaPalette.current.accentPrimary
-    val AccentSecondary: Color @Composable @ReadOnlyComposable get() = LocalApturaPalette.current.accentSecondary
     val AccentSubtle: Color @Composable @ReadOnlyComposable get() = LocalApturaPalette.current.accentSubtle
     val BorderSubtle: Color @Composable @ReadOnlyComposable get() = LocalApturaPalette.current.borderSubtle
 

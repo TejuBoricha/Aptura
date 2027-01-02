@@ -38,8 +38,8 @@ class VideoAccessTest {
 
     private fun show() {
         composeRule.setContent {
-            val access by rememberVideoAccess()
-            Text(if (access) "access: allowed" else "access: not allowed")
+            val access by rememberVideoAccessLevel()
+            Text(if (access != MediaAccessLevel.NONE) "access: allowed" else "access: not allowed")
         }
         composeRule.waitForIdle()
     }

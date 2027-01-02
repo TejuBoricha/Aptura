@@ -24,20 +24,6 @@ object SubtitleCharsetNormalizer {
     private const val HEADER_SAMPLE_BYTES = 64 * 1024
     private const val STREAM_BUFFER_CHARS = 16 * 1024
 
-    val COMMON_SUBTITLE_CHARSETS: List<String> = listOf(
-        "UTF-8",
-        "UTF-16LE",
-        "UTF-16BE",
-        "UTF-32LE",
-        "UTF-32BE",
-        "GB18030",
-        "Shift_JIS",
-        "KOI8-R",
-        "windows-1251",
-        "windows-1256",
-        "windows-1252"
-    )
-
     fun normalizeToUtf8(sourceFile: File, cacheDir: File, overrideCharset: Charset? = null): File {
         if (!sourceFile.exists() || sourceFile.length() == 0L) return sourceFile
         if (sourceFile.length() < 2L) return sourceFile

@@ -1092,7 +1092,7 @@ class MediaLibraryViewModelTest {
         runCurrent()
         assertEquals(0L, repo.getVideoByUri(item.uri)?.playbackPositionMs)
 
-        viewModel.undoResetVideoProgress()
+        viewModel.restoreVideoProgress(item.uri, positionMs = 45_000L, isCompleted = false)
         runCurrent()
         assertEquals(45_000L, repo.getVideoByUri(item.uri)?.playbackPositionMs)
     }

@@ -4,10 +4,6 @@ package org.aptura.player.core.media
 
 import android.content.Context
 import android.net.Uri
-import androidx.media3.common.Metadata
-import androidx.media3.extractor.metadata.id3.ChapterFrame
-import androidx.media3.extractor.metadata.id3.CommentFrame
-import androidx.media3.extractor.metadata.id3.TextInformationFrame
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.aptura.player.R
@@ -19,12 +15,11 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 /**
- * Extracts embedded chapter markers from media containers (MKV, MP4, MOV) and Media3 metadata (FEAT-10, FR-CTRL-011).
+ * Extracts embedded chapter markers from media containers (MKV, MP4, MOV) (FEAT-10, FR-CTRL-011).
  *
  * Supports:
- * 1. Media3 ID3 ChapterFrame extraction from live playback streams.
- * 2. Matroska (MKV) EBML Chapters element parsing (EBML ID 0x1043A770).
- * 3. MP4 / MOV Apple Nero chapter list atom (moov.udta.chpl).
+ * 1. Matroska (MKV) EBML Chapters element parsing (EBML ID 0x1043A770).
+ * 2. MP4 / MOV Apple Nero chapter list atom (moov.udta.chpl).
  */
 object ChapterExtractor {
 
@@ -68,44 +63,6 @@ object ChapterExtractor {
             }
             else -> emptyList()
         }
-    }
-
-    /**
-     * Extracts chapters from Media3 ID3 metadata.
-     */
-    fun extractFromMetadata(metadata: Metadata): List<Chapter> {
-        val chapters = mutableListOf<Chapter>()
-        for (i in 0 until metadata.length()) {
-            val entry = metadata.get(i)
-            if (entry is ChapterFrame) {
-                var title = entry.chapterId
-                for (j in 0 until entry.subFrameCount) {
-                    when (val sub = entry.getSubFrame(j)) {
-                        is TextInformationFrame -> {
-                            if (sub.values.isNotEmpty()) {
-                                title = sub.values.first()
-                                break
-                            }
-                        }
-                        is CommentFrame -> {
-                            if (sub.text.isNotBlank()) {
-                                title = sub.text
-                                break
-                            }
-                        }
-                    }
-                }
-                chapters.add(
-                    Chapter(
-                        id = entry.chapterId.ifBlank { "chap_${chapters.size + 1}" },
-                        title = title.ifBlank { AppText.get(R.string.media_chapter, chapters.size + 1) },
-                        startTimeMs = entry.startTimeMs.toLong().coerceAtLeast(0L),
-                        endTimeMs = entry.endTimeMs.toLong().takeIf { it > entry.startTimeMs }
-                    )
-                )
-            }
-        }
-        return chapters.sortedBy { it.startTimeMs }
     }
 
     // =========================================================================
@@ -228,8 +185,7 @@ object ChapterExtractor {
 
     private fun readUint(buffer: ByteBuffer, size: Int): Long {
         var value = 0L
-        for (i in 0 until size) {
-            if (!buffer.hasRemaining()) break
+        repeat(minOf(size, buffer.remaining())) {
             value = (value shl 8) or (buffer.get().toLong() and 0xFF)
         }
         return value
@@ -246,7 +202,7 @@ object ChapterExtractor {
         }
         if (length > 4) return null
         var id = first.toLong()
-        for (i in 1 until length) {
+        repeat(length - 1) {
             val b = stream.read()
             if (b < 0) return null
             id = (id shl 8) or b.toLong()
@@ -265,7 +221,7 @@ object ChapterExtractor {
         }
         if (length > 8) return null
         var size = (first and mask.inv()).toLong()
-        for (i in 1 until length) {
+        repeat(length - 1) {
             val b = stream.read()
             if (b < 0) return null
             size = (size shl 8) or b.toLong()
@@ -284,7 +240,7 @@ object ChapterExtractor {
         }
         if (length > 4 || buffer.remaining() < length - 1) return null
         var id = first.toLong()
-        for (i in 1 until length) {
+        repeat(length - 1) {
             val b = buffer.get().toInt() and 0xFF
             id = (id shl 8) or b.toLong()
         }
@@ -302,7 +258,7 @@ object ChapterExtractor {
         }
         if (length > 8 || buffer.remaining() < length - 1) return null
         var size = (first and mask.inv()).toLong()
-        for (i in 1 until length) {
+        repeat(length - 1) {
             val b = buffer.get().toInt() and 0xFF
             size = (size shl 8) or b.toLong()
         }
@@ -383,8 +339,8 @@ object ChapterExtractor {
             count = buffer.get().toInt() and 0xFF
         }
 
-        for (i in 0 until count) {
-            if (buffer.remaining() < 9) break
+        repeat(count) {
+            if (buffer.remaining() < 9) return
             val timestamp = buffer.long
             val startMs = timestamp / 10_000L // 100ns units -> ms
             val titleLen = buffer.get().toInt() and 0xFF

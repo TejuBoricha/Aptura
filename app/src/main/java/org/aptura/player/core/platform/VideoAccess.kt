@@ -35,24 +35,6 @@ fun rememberVideoAccessLevel(): MutableState<MediaAccessLevel> {
     return access
 }
 
-/**
- * Whether Aptura has any MediaStore video access right now (full or Android 14+ selected videos), refreshed on resume.
- */
-@Composable
-fun rememberVideoAccess(): MutableState<Boolean> {
-    val context = LocalContext.current
-    val lifecycleOwner = LocalLifecycleOwner.current
-    val access = remember { mutableStateOf(PermissionHelper.hasStoragePermission(context)) }
-    DisposableEffect(lifecycleOwner, context) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) access.value = PermissionHelper.hasStoragePermission(context)
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
-    return access
-}
-
 /** Intent opening Aptura's own page in Android's app settings, where permissions are managed. */
 fun appDetailsSettingsIntent(context: Context): Intent = Intent(
     Settings.ACTION_APPLICATION_DETAILS_SETTINGS,

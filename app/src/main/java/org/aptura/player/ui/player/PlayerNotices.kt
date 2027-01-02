@@ -1,6 +1,5 @@
 package org.aptura.player.ui.player
 
-import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut

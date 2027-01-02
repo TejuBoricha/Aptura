@@ -412,17 +412,6 @@ fun ApturaMenuItem(
     )
 }
 
-/** The small caption above a menu's options ("Sort by"). */
-@Composable
-fun ApturaMenuCaption(text: String) {
-    Text(
-        text = text,
-        style = ApturaTypography.labelMedium.copy(fontFeatureSettings = ""),
-        color = ApturaColors.TextLowEmphasis,
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 4.dp)
-    )
-}
-
 /** A content section's heading, with an optional quiet count ("All videos  8"). */
 @Composable
 fun SectionTitle(

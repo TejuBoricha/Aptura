@@ -2,7 +2,6 @@ package org.aptura.player.ui.library
 
 import android.app.Activity
 import android.content.IntentSender
-import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
 import android.widget.Toast
