@@ -13,6 +13,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import org.aptura.player.R
 
 /**
  * Current video-library access level, refreshed every time the screen returns to the front.
@@ -35,29 +36,16 @@ fun rememberVideoAccessLevel(): MutableState<MediaAccessLevel> {
     return access
 }
 
-/**
- * Whether Aptura has any MediaStore video access right now (full or Android 14+ selected videos), refreshed on resume.
- */
-@Composable
-fun rememberVideoAccess(): MutableState<Boolean> {
-    val context = LocalContext.current
-    val lifecycleOwner = LocalLifecycleOwner.current
-    val access = remember { mutableStateOf(PermissionHelper.hasStoragePermission(context)) }
-    DisposableEffect(lifecycleOwner, context) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) access.value = PermissionHelper.hasStoragePermission(context)
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
-    return access
-}
-
 /** Intent opening Aptura's own page in Android's app settings, where permissions are managed. */
 fun appDetailsSettingsIntent(context: Context): Intent = Intent(
     Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
     Uri.fromParts("package", context.packageName, null)
 )
+
+/** Opens that page, or says that the phone could not. */
+fun Context.openAppDetailsSettings() {
+    safeStartActivity(appDetailsSettingsIntent(this), errorMessage = AppText.get(R.string.app_unable_to_open_system_settings))
+}
 
 /** What the permission flow should do right after Android answers a permission request. */
 enum class AccessReply { GRANTED, DENIED, OPEN_SETTINGS }

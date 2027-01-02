@@ -5,7 +5,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -13,13 +12,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import org.aptura.player.R
 import org.aptura.player.core.platform.AppText
+import org.aptura.player.domain.model.DecoderStrategy
 import org.aptura.player.ui.player.TimingOffsetControl
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -289,7 +288,7 @@ internal fun GesturesSection(
 }
 
 private fun decoderExplanation(strategy: Int): String = when (strategy) {
-    1 -> AppText.get(R.string.settings_hardware_only_fastest_and_coolest_but)
-    2 -> AppText.get(R.string.settings_software_slower_and_uses_more_battery)
+    DecoderStrategy.HARDWARE -> AppText.get(R.string.settings_hardware_only_fastest_and_coolest_but)
+    DecoderStrategy.SOFTWARE -> AppText.get(R.string.settings_software_slower_and_uses_more_battery)
     else -> AppText.get(R.string.settings_auto_hardware_first_then_software_if)
 }

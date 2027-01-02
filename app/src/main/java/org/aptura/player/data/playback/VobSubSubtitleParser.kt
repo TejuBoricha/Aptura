@@ -3,7 +3,6 @@
 package org.aptura.player.data.playback
 
 import android.graphics.Bitmap
-import android.graphics.Color
 import androidx.media3.common.C
 import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
@@ -17,6 +16,7 @@ import androidx.media3.extractor.text.Subtitle
 import androidx.media3.extractor.text.SubtitleDecoder
 import androidx.media3.extractor.text.SubtitleParser
 import java.io.ByteArrayOutputStream
+import java.util.zip.DataFormatException
 import java.util.zip.Inflater
 
 /**
@@ -383,7 +383,7 @@ internal class VobSubSubtitleParser(
                         }
                     }
                     if (total >= 8) return out.toByteArray()
-                } catch (_: Exception) {
+                } catch (_: DataFormatException) {
                     // Not zlib-compressed; parse raw bytes below.
                 } finally {
                     inflater.end()

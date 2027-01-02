@@ -10,7 +10,6 @@
     <string name="app_link_refused">لا يستطيع Aptura فتح هذا الرابط أو الملف</string>
     <string name="app_picture_in_picture_is_disabled_in">وضع صورة داخل صورة متوقف في إعدادات Android</string>
     <string name="app_picture_in_picture_is_not_supported">هذا الجهاز لا يدعم وضع صورة داخل صورة</string>
-    <string name="app_scanning_library_for_videos">جارٍ البحث عن فيديوهات في المكتبة…</string>
     <string name="app_share_crash_details">مشاركة تفاصيل العطل</string>
     <string name="app_unable_to_open_system_settings">تعذّر فتح إعدادات النظام</string>
     <string name="continue_watching">متابعة المشاهدة</string>
@@ -610,7 +609,6 @@
     <string name="media_could_not_delete_this_file">تعذّر حذف هذا الملف.</string>
     <string name="media_could_not_move_video">تعذّر نقل الفيديو.</string>
     <string name="media_custom_folder">مجلد مخصص</string>
-    <string name="media_invalid_file_location">موقع الملف غير صالح.</string>
     <string name="media_mono_1_0_ch">أحادي (1.0 قناة)</string>
     <string name="media_move_failed">فشل النقل.</string>
     <string name="media_no_app_available_to_handle_this">لا يوجد تطبيق لتنفيذ هذا الطلب.</string>
@@ -896,7 +894,6 @@
     <string name="player_slower_and_uses_more_battery_but">أبطأ ويستهلك بطارية أكثر، لكنه قد ينقذ فيديو مشوّه الصورة</string>
     <string name="player_small">صغير</string>
     <string name="player_software_decoding">فك الترميز بالبرامج</string>
-    <string name="player_software_decoding_explicitly_enabled_via">فُعّل فك الترميز بالبرامج من إعدادات التشغيل المتقدمة.</string>
     <string name="player_software_decoding_explicitly_selected_in">اختير فك الترميز بالبرامج في إعدادات التشغيل.</string>
     <string name="player_software_decoding_provides_maximum_format">يوفر فك الترميز بالبرامج أكبر توافق مع التنسيقات، لكنه يعالج الإطارات على المعالج. قد يستهلك بطارية أكثر ويفقد بعض الإطارات أحيانًا في محتوى 4K.</string>
     <string name="player_software_fallback">بديل البرامج</string>

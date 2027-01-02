@@ -26,23 +26,11 @@ interface MediaItemDao {
     @Query("SELECT * FROM media_items WHERE isHidden = 0 AND isMissing = 0 AND isCompleted = 0 AND playbackPositionMs > 0 AND folderPath != :excludedFolder ORDER BY lastPlayedTimestamp DESC")
     fun observeStartedVideos(excludedFolder: String): Flow<List<MediaItemEntity>>
 
-    @Query("SELECT * FROM media_items WHERE isHidden = 0 ORDER BY title ASC")
-    fun getAllVideosSortedByTitle(): Flow<List<MediaItemEntity>>
-
-    @Query("SELECT * FROM media_items WHERE isHidden = 0 AND folderPath = :folderPath ORDER BY title ASC")
-    fun getVideosByFolder(folderPath: String): Flow<List<MediaItemEntity>>
-
     @Query("SELECT DISTINCT folderPath FROM media_items WHERE isHidden = 0 AND isMissing = 0 AND folderPath != '' ORDER BY folderPath ASC")
     fun getAllFolders(): Flow<List<String>>
 
     @Query("SELECT * FROM media_items WHERE uri = :uri LIMIT 1")
     suspend fun getVideoByUri(uri: String): MediaItemEntity?
-
-    @Query("SELECT * FROM media_items WHERE mediaStoreId = :mediaStoreId LIMIT 1")
-    suspend fun getVideoByMediaStoreId(mediaStoreId: Long): MediaItemEntity?
-
-    @Query("SELECT * FROM media_items WHERE isHidden = 0 AND (title LIKE '%' || :query || '%' OR displayName LIKE '%' || :query || '%' OR customTitle LIKE '%' || :query || '%') ORDER BY title ASC")
-    fun searchVideos(query: String): Flow<List<MediaItemEntity>>
 
     @Query("UPDATE media_items SET playbackPositionMs = :positionMs, isCompleted = :isCompleted, lastPlayedTimestamp = :timestamp WHERE uri = :uri")
     suspend fun updatePlaybackPosition(uri: String, positionMs: Long, isCompleted: Boolean, timestamp: Long)
@@ -89,6 +77,9 @@ interface MediaItemDao {
     @Query("UPDATE media_items SET isHidden = 1 WHERE uri = :uri")
     suspend fun hideByUri(uri: String)
 
+    @Query("UPDATE media_items SET isHidden = 0 WHERE uri = :uri")
+    suspend fun unhideByUri(uri: String)
+
     @Query("UPDATE media_items SET isFavorite = :isFavorite WHERE uri = :uri")
     suspend fun setFavoriteByUri(uri: String, isFavorite: Boolean)
 
@@ -124,14 +115,11 @@ interface MediaItemDao {
     )
     suspend fun deleteByUriPrefix(uriPrefix: String)
 
-    @Query("UPDATE media_items SET isMissing = :isMissing WHERE id IN (:ids)")
-    suspend fun updateMissingStatusByIds(ids: List<Long>, isMissing: Boolean)
-
     @Query("UPDATE media_items SET isMissing = :isMissing WHERE uri = :uri")
     suspend fun updateMissingStatusByUri(uri: String, isMissing: Boolean)
 
-    @Query("SELECT * FROM media_items WHERE isMissing = 1 AND isHidden = 0")
-    fun getMissingVideos(): Flow<List<MediaItemEntity>>
+    @Query("SELECT COUNT(*) FROM media_items WHERE isMissing = 1 AND isHidden = 0 AND folderPath != :excludedFolder")
+    fun observeMissingCount(excludedFolder: String): Flow<Int>
 
     /**
      * The missing videos a person can see and may remove. Hidden ones are left out: they are not in the count shown,
@@ -140,14 +128,12 @@ interface MediaItemDao {
     @Query("SELECT uri FROM media_items WHERE isMissing = 1 AND isHidden = 0 AND folderPath != :excludedFolder")
     suspend fun getRemovableMissingUris(excludedFolder: String): List<String>
 
-    @Query("SELECT COUNT(*) FROM media_items WHERE isHidden = 0")
-    suspend fun getMediaItemCount(): Int
-
-    @Query("SELECT SUM(durationMs) FROM media_items WHERE isHidden = 0")
-    suspend fun getTotalDurationMs(): Long?
-
-    @Query("SELECT SUM(sizeBytes) FROM media_items WHERE isHidden = 0")
-    suspend fun getTotalSizeBytes(): Long?
+    /** Counted by SQLite, so Settings never loads the rows themselves. */
+    @Query(
+        "SELECT COUNT(*) AS videoCount, COALESCE(SUM(durationMs), 0) AS durationMs, COALESCE(SUM(sizeBytes), 0) AS sizeBytes " +
+            "FROM media_items WHERE isHidden = 0 AND folderPath != :excludedFolder"
+    )
+    fun observeLibraryTotals(excludedFolder: String): Flow<LibraryTotals>
 
     @Query("UPDATE media_items SET playbackPositionMs = 0, isCompleted = 0, lastPlayedTimestamp = 0")
     suspend fun clearAllPlaybackHistory()
@@ -155,3 +141,6 @@ interface MediaItemDao {
     @Query("DELETE FROM media_items")
     suspend fun clearAll()
 }
+
+/** The row of [MediaItemDao.observeLibraryTotals]. */
+data class LibraryTotals(val videoCount: Int, val durationMs: Long, val sizeBytes: Long)

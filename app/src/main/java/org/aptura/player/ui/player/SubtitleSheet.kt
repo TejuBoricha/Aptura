@@ -331,11 +331,7 @@ private fun SubtitleStyleTab(
 ) {
     val haptic = LocalHapticFeedback.current
     val previewTextColor = remember(textColorHex) {
-        try {
-            Color(android.graphics.Color.parseColor(textColorHex))
-        } catch (_: Throwable) {
-            Color.White
-        }
+        Color(subtitleColorOrWhite(textColorHex))
     }
     val previewBottomPadding = (bottomOffsetPercent.coerceIn(2, 25) * 1.8f).dp
     val previewBoxAlpha = (backgroundOpacityPercent.coerceIn(25, 100) / 100f)
@@ -430,7 +426,7 @@ private fun SubtitleStyleTab(
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 palette.forEach { (name, hex) ->
                     val selected = textColorHex.equals(hex, ignoreCase = true)
-                    val swatch = remember(hex) { Color(android.graphics.Color.parseColor(hex)) }
+                    val swatch = remember(hex) { Color(subtitleColorOrWhite(hex)) }
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier

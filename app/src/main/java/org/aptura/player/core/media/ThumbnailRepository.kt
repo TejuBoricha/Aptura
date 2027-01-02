@@ -3,7 +3,6 @@ package org.aptura.player.core.media
 import android.content.Context
 import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
-import android.net.Uri
 import androidx.core.net.toUri
 import android.os.Build
 import android.os.CancellationSignal
@@ -30,7 +29,7 @@ import kotlin.coroutines.coroutineContext
  * Manages persistent, hardware-accelerated, disk-cached thumbnails for video media (audit P1-13, PERF-04).
  *
  * Persistent local thumbnail extraction and disk cache (audit ARCH-1: thumbnails decode directly via
- * `ThumbnailRepository` + `ThumbnailBitmapCache` without Coil).
+ * `ThumbnailRepository` + `ThumbnailBitmapCache`).
  * resulting in repeated [MediaMetadataRetriever] frame extractions on every LazyGrid scroll or memory eviction.
  *
  * This repository generates thumbnails once, compresses them to lightweight 16:9 JPEGs (~15-30 KB),
@@ -123,9 +122,7 @@ object ThumbnailRepository {
     internal fun touchForLru(file: File, nowMs: Long = System.currentTimeMillis()) {
         val lastMod = file.lastModified()
         if (lastMod > 0L && nowMs - lastMod >= LRU_TOUCH_INTERVAL_MS) {
-            try {
-                file.setLastModified(nowMs)
-            } catch (_: Throwable) {}
+            file.setLastModified(nowMs)
         }
     }
 
@@ -146,9 +143,7 @@ object ThumbnailRepository {
         val targetHeight = (height * scale).toInt().coerceAtLeast(1)
         val scaled = Bitmap.createScaledBitmap(bitmap, targetWidth, targetHeight, true)
         if (scaled !== bitmap) {
-            try {
-                bitmap.recycle()
-            } catch (_: Throwable) {}
+            bitmap.recycle()
         }
         return scaled
     }
@@ -224,11 +219,7 @@ object ThumbnailRepository {
         failedExtractionKeys.contains(getThumbnailFileName(uri, dateModifiedSec))
 
     private suspend fun extractThumbnailBitmap(context: Context, uriString: String): Bitmap? {
-        val uri = try {
-            uriString.toUri()
-        } catch (_: Throwable) {
-            return null
-        }
+        val uri = uriString.toUri()
 
         // 1. Android 10+ (API 29+) platform hardware-accelerated MediaStore thumbnail generator
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && uriString.startsWith("content://")) {
@@ -302,9 +293,7 @@ object ThumbnailRepository {
                 scaledBitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out)
                 out.flush()
             }
-            try {
-                scaledBitmap.recycle()
-            } catch (_: Throwable) {}
+            scaledBitmap.recycle()
 
             val renamed = tempFile.renameTo(targetFile)
             if (renamed || (tempFile.copyTo(targetFile, overwrite = true).also { tempFile.delete() }.exists())) {
@@ -315,9 +304,7 @@ object ThumbnailRepository {
                 return targetFile
             }
         } catch (_: Throwable) {
-            try {
-                scaledBitmap.recycle()
-            } catch (_: Throwable) {}
+            scaledBitmap.recycle()
             tempFile.delete()
         }
         return null
@@ -333,26 +320,25 @@ object ThumbnailRepository {
         maxBytes: Long = MAX_DISK_CACHE_BYTES,
         preserveFile: File? = null
     ) {
-        try {
-            if (!dir.exists() || maxBytes <= 0L) return
-            val files = dir.listFiles { file ->
-                file.isFile && file.name.startsWith("thumb_") && file.name.endsWith(".jpg")
-            } ?: return
-            var totalBytes = files.sumOf { it.length() }
-            if (totalBytes <= maxBytes) return
+        if (!dir.exists() || maxBytes <= 0L) return
+        val files = dir.listFiles { file ->
+            file.isFile && file.name.startsWith("thumb_") && file.name.endsWith(".jpg")
+        } ?: return
+        var totalBytes = files.sumOf { it.length() }
+        if (totalBytes <= maxBytes) return
 
-            val sortedOldestFirst = files.sortedWith(
-                compareBy<File> { it.lastModified() }.thenBy { it.name }
-            )
-            for (candidate in sortedOldestFirst) {
-                if (totalBytes <= maxBytes) break
-                if (preserveFile != null && candidate.absolutePath == preserveFile.absolutePath) continue
-                val len = candidate.length()
-                if (candidate.delete()) {
-                    totalBytes -= len
-                }
+        // The times are read once: another thread touches files it shows (touchForLru), and a sort over values that change
+        // while it runs can fail.
+        val oldestFirst = files.map { it to it.lastModified() }
+            .sortedWith(compareBy({ it.second }, { it.first.name }))
+        for ((candidate, _) in oldestFirst) {
+            if (totalBytes <= maxBytes) break
+            if (preserveFile != null && candidate.absolutePath == preserveFile.absolutePath) continue
+            val len = candidate.length()
+            if (candidate.delete()) {
+                totalBytes -= len
             }
-        } catch (_: Throwable) {}
+        }
     }
 
     /**
@@ -360,13 +346,11 @@ object ThumbnailRepository {
      * has changed, avoiding an O(N) `dir.listFiles()` directory scan on every thumbnail write (audit DAT-16).
      */
     private fun purgeStaleThumbnails(dir: File, uri: String, currentModifiedSec: Long) {
-        try {
-            val key = getCacheKey(uri)
-            val previousModified = lastSavedModifiedByKey.put(key, currentModifiedSec)
-            if (previousModified != null && previousModified != currentModifiedSec) {
-                File(dir, "thumb_${key}_${previousModified}.jpg").delete()
-            }
-        } catch (_: Throwable) {}
+        val key = getCacheKey(uri)
+        val previousModified = lastSavedModifiedByKey.put(key, currentModifiedSec)
+        if (previousModified != null && previousModified != currentModifiedSec) {
+            File(dir, "thumb_${key}_${previousModified}.jpg").delete()
+        }
     }
 
     /**
@@ -374,12 +358,10 @@ object ThumbnailRepository {
      */
     fun deleteThumbnail(context: Context, uriString: String) {
         ThumbnailBitmapCache.removeForVideo(uriString)
-        try {
-            val dir = getThumbnailDir(context)
-            val prefix = "thumb_${getCacheKey(uriString)}_"
-            dir.listFiles { _, name -> name.startsWith(prefix) }
-                ?.forEach { it.delete() }
-        } catch (_: Throwable) {}
+        val dir = getThumbnailDir(context)
+        val prefix = "thumb_${getCacheKey(uriString)}_"
+        dir.listFiles { _, name -> name.startsWith(prefix) }
+            ?.forEach { it.delete() }
     }
 
     /**
@@ -399,7 +381,7 @@ object ThumbnailRepository {
     }
 
     /**
-     * Clears all cached thumbnails and temporary subtitle files from disk and purges memory/disk caches from Coil.
+     * Clears all cached thumbnails and temporary subtitle files from disk, and the thumbnails held in memory.
      */
     fun clearCache(context: Context) {
         saveCount.set(0)

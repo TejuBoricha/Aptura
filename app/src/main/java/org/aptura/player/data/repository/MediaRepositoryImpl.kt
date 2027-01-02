@@ -23,6 +23,7 @@ import org.aptura.player.data.scanner.SafTreeScanner
 import org.aptura.player.domain.model.Bookmark
 import org.aptura.player.domain.model.Chapter
 import org.aptura.player.domain.model.DomainMediaItem
+import org.aptura.player.domain.repository.LibraryStatistics
 import org.aptura.player.domain.repository.MediaRepository
 import org.aptura.player.domain.usecase.ResumeRules
 
@@ -67,24 +68,9 @@ class MediaRepositoryImpl(
             .flowOn(ioDispatcher)
     }
 
-    override fun getVideosInFolder(folderPath: String): Flow<List<DomainMediaItem>> {
-        return mediaItemDao.getVideosByFolder(folderPath)
-            .map { list -> list.map { it.toDomainMediaItem() } }
-            .flowOn(ioDispatcher)
-    }
-
     override fun getAllFolders(): Flow<List<String>> {
         return mediaItemDao.getAllFolders()
             .map { folders -> folders.filter { it != EXTERNAL_FOLDER_PATH } }
-            .flowOn(ioDispatcher)
-    }
-
-    override fun searchVideos(query: String): Flow<List<DomainMediaItem>> {
-        return mediaItemDao.searchVideos(query)
-            .map { list ->
-                list.filter { it.folderPath != EXTERNAL_FOLDER_PATH }
-                    .map { it.toDomainMediaItem() }
-            }
             .flowOn(ioDispatcher)
     }
 
@@ -100,18 +86,8 @@ class MediaRepositoryImpl(
         val now = System.currentTimeMillis()
         val existing = mediaItemDao.getVideoByUri(uri)
         if (existing == null) {
-            val title = extractTitleFromUri(uri)
             mediaItemDao.insertOrUpdate(
-                MediaItemEntity(
-                    mediaStoreId = SafTreeScanner.computeSyntheticId(uri),
-                    uri = uri,
-                    title = title,
-                    displayName = title,
-                    durationMs = 0L,
-                    sizeBytes = 0L,
-                    dateAddedSec = now / 1000L,
-                    mimeType = "video/*",
-                    folderPath = EXTERNAL_FOLDER_PATH,
+                newExternalItem(uri).copy(
                     playbackPositionMs = positionMs,
                     isCompleted = isCompleted,
                     lastPlayedTimestamp = now
@@ -123,6 +99,22 @@ class MediaRepositoryImpl(
             val finished = isCompleted || ResumeRules.isFinished(positionMs, existing.durationMs)
             mediaItemDao.updatePlaybackPosition(uri, positionMs, finished, now)
         }
+    }
+
+    /** The row for a video that was opened from outside the library, so its position and choices have a place to live. */
+    private fun newExternalItem(uri: String): MediaItemEntity {
+        val title = extractTitleFromUri(uri)
+        return MediaItemEntity(
+            mediaStoreId = SafTreeScanner.computeSyntheticId(uri),
+            uri = uri,
+            title = title,
+            displayName = title,
+            durationMs = 0L,
+            sizeBytes = 0L,
+            dateAddedSec = System.currentTimeMillis() / 1000L,
+            mimeType = "video/*",
+            folderPath = EXTERNAL_FOLDER_PATH
+        )
     }
 
     override suspend fun removeVideoFromLibrary(uri: String): Unit = withContext(ioDispatcher) {
@@ -142,8 +134,7 @@ class MediaRepositoryImpl(
     }
 
     override suspend fun unhideVideo(uri: String): Unit = withContext(ioDispatcher) {
-        val existing = mediaItemDao.getVideoByUri(uri) ?: return@withContext
-        mediaItemDao.insertOrUpdate(existing.copy(isHidden = false))
+        mediaItemDao.unhideByUri(uri)
     }
 
     override suspend fun setVideoFavorite(uri: String, isFavorite: Boolean): Unit = withContext(ioDispatcher) {
@@ -188,36 +179,10 @@ class MediaRepositoryImpl(
         }
     }
 
-    override suspend fun getLibraryStatistics(): org.aptura.player.domain.repository.LibraryStatistics = withContext(ioDispatcher) {
-        val raw = mediaItemDao.getAllVideosRaw()
-        if (raw.any { it.folderPath == EXTERNAL_FOLDER_PATH }) {
-            val libraryItems = raw.filter { !it.isHidden && it.folderPath != EXTERNAL_FOLDER_PATH }
-            org.aptura.player.domain.repository.LibraryStatistics(
-                totalVideos = libraryItems.size,
-                totalDurationMs = libraryItems.sumOf { it.durationMs },
-                totalSizeBytes = libraryItems.sumOf { it.sizeBytes }
-            )
-        } else {
-            val count = mediaItemDao.getMediaItemCount()
-            val duration = mediaItemDao.getTotalDurationMs() ?: 0L
-            val size = mediaItemDao.getTotalSizeBytes() ?: 0L
-            org.aptura.player.domain.repository.LibraryStatistics(
-                totalVideos = count,
-                totalDurationMs = duration,
-                totalSizeBytes = size
-            )
-        }
-    }
-
-    override fun observeLibraryStatistics(): Flow<org.aptura.player.domain.repository.LibraryStatistics> =
-        mediaItemDao.getAllVideosSortedByDate().map { raw ->
-            val libraryItems = raw.filter { !it.isHidden && it.folderPath != EXTERNAL_FOLDER_PATH }
-            org.aptura.player.domain.repository.LibraryStatistics(
-                totalVideos = libraryItems.size,
-                totalDurationMs = libraryItems.sumOf { it.durationMs },
-                totalSizeBytes = libraryItems.sumOf { it.sizeBytes }
-            )
-        }.flowOn(ioDispatcher)
+    override fun observeLibraryStatistics(): Flow<LibraryStatistics> =
+        mediaItemDao.observeLibraryTotals(EXTERNAL_FOLDER_PATH)
+            .map { LibraryStatistics(it.videoCount, it.durationMs, it.sizeBytes) }
+            .flowOn(ioDispatcher)
 
     override fun getBookmarks(mediaUri: String): Flow<List<Bookmark>> {
         return (bookmarkDao?.getBookmarksForMedia(mediaUri) ?: kotlinx.coroutines.flow.flowOf(emptyList()))
@@ -237,14 +202,8 @@ class MediaRepositoryImpl(
         }
     }
 
-    override fun getMissingVideos(): Flow<List<DomainMediaItem>> {
-        return mediaItemDao.getMissingVideos()
-            .map { list ->
-                list.filter { it.folderPath != EXTERNAL_FOLDER_PATH }
-                    .map { it.toDomainMediaItem() }
-            }
-            .flowOn(ioDispatcher)
-    }
+    override fun getMissingVideoCount(): Flow<Int> =
+        mediaItemDao.observeMissingCount(EXTERNAL_FOLDER_PATH).flowOn(ioDispatcher)
 
     override suspend fun clearMissingVideos(): Unit = withContext(ioDispatcher) {
         runAtomically {
@@ -294,18 +253,8 @@ class MediaRepositoryImpl(
         val effectiveAudioDelay = if (audioDelayOverridden) audioDelayMs else 0L
         val existing = mediaItemDao.getVideoByUri(uri)
         if (existing == null) {
-            val title = extractTitleFromUri(uri)
             mediaItemDao.insertOrUpdate(
-                MediaItemEntity(
-                    mediaStoreId = SafTreeScanner.computeSyntheticId(uri),
-                    uri = uri,
-                    title = title,
-                    displayName = title,
-                    durationMs = 0L,
-                    sizeBytes = 0L,
-                    dateAddedSec = System.currentTimeMillis() / 1000L,
-                    mimeType = "video/*",
-                    folderPath = EXTERNAL_FOLDER_PATH,
+                newExternalItem(uri).copy(
                     resizeMode = effectiveResizeMode,
                     resizeModeOverridden = resizeModeOverridden,
                     playbackSpeed = effectiveSpeed,
@@ -374,12 +323,6 @@ class MediaRepositoryImpl(
     }
 
     override suspend fun getChapters(uri: String): List<Chapter> = withContext(ioDispatcher) {
-        val ctx = context ?: return@withContext emptyList()
-        try {
-            val parsedUri = Uri.parse(uri)
-            ChapterExtractor.extractChapters(ctx, parsedUri)
-        } catch (_: Throwable) {
-            emptyList()
-        }
+        context?.let { ChapterExtractor.extractChapters(it, Uri.parse(uri)) }.orEmpty()
     }
 }

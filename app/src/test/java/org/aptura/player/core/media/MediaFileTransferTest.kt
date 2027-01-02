@@ -196,9 +196,9 @@ class MediaFileTransferTest {
         val source = temporaryFolder.newFile("source.mp4")
         val bytes = byteArrayOf(0, 1, 2, 3, 4, 5)
         source.writeBytes(bytes)
-        val destinationTree = Uri.parse("content://org.aptura.test.documents/tree/root")
+        val destinationTree = "content://org.aptura.test.documents/tree/root"
 
-        val result = MediaFileTransfer.copyIntoTree(
+        val result = MediaFileTransfer.copy(
             context,
             listOf(Uri.fromFile(source).toString()),
             destinationTree
@@ -214,10 +214,10 @@ class MediaFileTransferTest {
     fun copyReportsByteProgressAndFinishesAtOneHundredPercent() = runBlocking {
         val source = temporaryFolder.newFile("progress.mp4")
         source.writeBytes(ByteArray(300_000) { (it % 251).toByte() })
-        val destinationTree = Uri.parse("content://org.aptura.test.documents/tree/root")
+        val destinationTree = "content://org.aptura.test.documents/tree/root"
         val updates = mutableListOf<MediaTransferProgress>()
 
-        val result = MediaFileTransfer.copyIntoTree(
+        val result = MediaFileTransfer.copy(
             context,
             listOf(Uri.fromFile(source).toString()),
             destinationTree
@@ -242,10 +242,10 @@ class MediaFileTransferTest {
         val secondUri = Uri.fromFile(second).toString()
         val createdSources = mutableListOf<String>()
 
-        val result = MediaFileTransfer.copyIntoTree(
+        val result = MediaFileTransfer.copy(
             context,
             listOf(firstUri, secondUri),
-            Uri.parse("content://org.aptura.test.documents/tree/root"),
+            "content://org.aptura.test.documents/tree/root",
             skipCopied = setOf(firstUri),
             onDocumentCreated = { source, _ -> createdSources += source }
         )
@@ -260,7 +260,7 @@ class MediaFileTransferTest {
         val source = temporaryFolder.newFile("space.mp4")
         source.writeBytes(ByteArray(6))
         provider.availableBytes = 3L
-        val destinationTree = Uri.parse("content://org.aptura.test.documents/tree/root")
+        val destinationTree = "content://org.aptura.test.documents/tree/root"
 
         val space = MediaFileTransfer.measureSpace(
             context,
@@ -278,7 +278,7 @@ class MediaFileTransferTest {
         val source = temporaryFolder.newFile("no-quota.mp4")
         source.writeBytes(ByteArray(4))
         provider.availableBytes = null
-        val destinationTree = Uri.parse("content://org.aptura.test.documents/tree/root")
+        val destinationTree = "content://org.aptura.test.documents/tree/root"
 
         val space = MediaFileTransfer.measureSpace(
             context,
@@ -296,11 +296,11 @@ class MediaFileTransferTest {
         val source = temporaryFolder.newFile("cancel.mp4")
         val bytes = ByteArray(256 * 1024) { (it % 251).toByte() }
         source.writeBytes(bytes)
-        val destinationTree = Uri.parse("content://org.aptura.test.documents/tree/root")
+        val destinationTree = "content://org.aptura.test.documents/tree/root"
 
         val copyJob = launch {
             // The chunk loop yields, so the canceller below runs after the first chunk is written.
-            MediaFileTransfer.copyIntoTree(
+            MediaFileTransfer.copy(
                 context,
                 listOf(Uri.fromFile(source).toString()),
                 destinationTree
@@ -320,7 +320,7 @@ class MediaFileTransferTest {
 
     // --- DATA-06: a move deletes the original only once the copy is shown to be complete ---
 
-    private val treeDestination = Uri.parse("content://org.aptura.test.documents/tree/root")
+    private val treeDestination = "content://org.aptura.test.documents/tree/root"
 
     @Test
     fun aProviderThatKeptFewerBytesThanWereWritten_failsTheCopyAndKeepsTheSource() = runBlocking {
@@ -328,7 +328,7 @@ class MediaFileTransferTest {
         source.writeBytes(ByteArray(6) { it.toByte() })
         provider.reportedSize = 5L // six bytes were written; the provider says it holds five
 
-        val result = MediaFileTransfer.copyIntoTree(context, listOf(Uri.fromFile(source).toString()), treeDestination)
+        val result = MediaFileTransfer.copy(context, listOf(Uri.fromFile(source).toString()), treeDestination)
 
         assertEquals("a copy the provider cannot account for is not a copy", 0, result.copied)
         assertEquals(listOf(Uri.fromFile(source).toString()), result.failedUris)
@@ -342,7 +342,7 @@ class MediaFileTransferTest {
         source.writeBytes(ByteArray(6) { it.toByte() })
         provider.reportedSize = 6L
 
-        val result = MediaFileTransfer.copyIntoTree(context, listOf(Uri.fromFile(source).toString()), treeDestination)
+        val result = MediaFileTransfer.copy(context, listOf(Uri.fromFile(source).toString()), treeDestination)
 
         assertEquals(1, result.copied)
         assertTrue(result.failedUris.isEmpty())
@@ -358,7 +358,7 @@ class MediaFileTransferTest {
         sourceProvider.reportedSize = 6L // the reader says six bytes and hands over three, then reports the end
         val source = "content://org.aptura.test.source/video/clip.mp4"
 
-        val result = MediaFileTransfer.copyIntoTree(context, listOf(source), treeDestination)
+        val result = MediaFileTransfer.copy(context, listOf(source), treeDestination)
 
         assertEquals("a video read only in part must not count as copied", 0, result.copied)
         assertEquals(listOf(source), result.failedUris)
@@ -373,7 +373,7 @@ class MediaFileTransferTest {
         mediaStore.outputFile = temporaryFolder.newFile("stored.mp4")
         mediaStore.reportedSize = 5L
 
-        val result = MediaFileTransfer.copyIntoMediaStore(
+        val result = MediaFileTransfer.copy(
             context,
             listOf(Uri.fromFile(source).toString()),
             "/storage/emulated/0/Movies"
@@ -412,21 +412,13 @@ class MediaFileTransferTest {
     }
 
     @Test
-    fun copy_withSafTreeUri_delegatesToTreeCopy() = runBlocking {
-        val source = temporaryFolder.newFile("unified_tree_source.mp4")
-        val bytes = byteArrayOf(10, 20, 30)
-        source.writeBytes(bytes)
-        val destinationTree = "content://org.aptura.test.documents/tree/root"
+    fun aVideoThatIsAlreadyInTheChosenFolder_isNotCopiedOntoItself() = runBlocking {
+        val source = "$treeDestination/document/root%2Fclip.mp4"
 
-        val result = MediaFileTransfer.copy(
-            context,
-            listOf(Uri.fromFile(source).toString()),
-            destinationTree
-        )
+        val result = MediaFileTransfer.copy(context, listOf(source), treeDestination)
 
-        assertEquals(1, result.copied)
-        assertTrue(result.failedUris.isEmpty())
-        assertArrayEquals(bytes, destinationFile.readBytes())
+        assertEquals(listOf(source), result.failedUris)
+        assertEquals("no second file may be made", 0, provider.createCount)
     }
 
     @Test
@@ -441,12 +433,12 @@ class MediaFileTransferTest {
         val source = temporaryFolder.newFile("complete.mp4")
         val bytes = byteArrayOf(1, 2, 3)
         source.writeBytes(bytes)
-        val destinationTree = Uri.parse("content://org.aptura.test.documents/tree/root")
+        val destinationTree = "content://org.aptura.test.documents/tree/root"
 
         var cancelled = false
         val copyJob = launch {
             try {
-                MediaFileTransfer.copyIntoTree(
+                MediaFileTransfer.copy(
                     context,
                     listOf(Uri.fromFile(source).toString()),
                     destinationTree,
@@ -479,10 +471,10 @@ class MediaFileTransferTest {
         var checkpointedSourceSize = 0L
 
         val firstRun = launch {
-            MediaFileTransfer.copyIntoTree(
+            MediaFileTransfer.copy(
                 context = context,
                 sourceUris = listOf(sourceUri),
-                treeUri = treeDestination,
+                destination = treeDestination,
                 retainPartialOnCancel = true,
                 checkpointIntervalBytes = 64 * 1024L,
                 onPartialCheckpoint = { _, destUri, verified, expectedSize ->
@@ -510,10 +502,10 @@ class MediaFileTransferTest {
         destinationFile.appendBytes(byteArrayOf(0x7F, 0x6E, 0x5D, 0x4C))
         assertEquals(checkpointedBytes + 4L, destinationFile.length())
 
-        val resumeResult = MediaFileTransfer.copyIntoTree(
+        val resumeResult = MediaFileTransfer.copy(
             context = context,
             sourceUris = listOf(sourceUri),
-            treeUri = treeDestination,
+            destination = treeDestination,
             resumePartial = PartialDestination(
                 sourceUri = sourceUri,
                 destinationUri = checkNotNull(checkpointedUri),
@@ -541,10 +533,10 @@ class MediaFileTransferTest {
         destinationFile.writeBytes(ByteArray(10_000))
         val discardedSources = mutableListOf<String>()
 
-        val result = MediaFileTransfer.copyIntoTree(
+        val result = MediaFileTransfer.copy(
             context = context,
             sourceUris = listOf(sourceUri),
-            treeUri = treeDestination,
+            destination = treeDestination,
             resumePartial = PartialDestination(
                 sourceUri = sourceUri,
                 destinationUri = provider.createdUri,
@@ -575,10 +567,10 @@ class MediaFileTransferTest {
         var checkpointedBytes = 0L
 
         val firstRun = launch {
-            MediaFileTransfer.copyIntoMediaStore(
+            MediaFileTransfer.copy(
                 context = context,
                 sourceUris = listOf(sourceUri),
-                folderPath = "/storage/emulated/0/Movies",
+                destination = "/storage/emulated/0/Movies",
                 retainPartialOnCancel = true,
                 checkpointIntervalBytes = 64 * 1024L,
                 onPartialCheckpoint = { _, destUri, verified, _ ->
@@ -597,10 +589,10 @@ class MediaFileTransferTest {
         assertTrue(mediaStore.deleted.isEmpty())
         assertEquals(1, mediaStore.insertCount)
 
-        val result = MediaFileTransfer.copyIntoMediaStore(
+        val result = MediaFileTransfer.copy(
             context = context,
             sourceUris = listOf(sourceUri),
-            folderPath = "/storage/emulated/0/Movies",
+            destination = "/storage/emulated/0/Movies",
             resumePartial = PartialDestination(
                 sourceUri = sourceUri,
                 destinationUri = checkNotNull(checkpointedUri),

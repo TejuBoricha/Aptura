@@ -33,7 +33,6 @@ data class DeleteBatchResult(
     val deletedUris: List<String>,
     val failedUris: List<String>
 ) {
-    val deletedCount: Int get() = deletedUris.size
     val failedCount: Int get() = failedUris.size
 }
 

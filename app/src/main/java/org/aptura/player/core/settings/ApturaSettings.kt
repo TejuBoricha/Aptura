@@ -2,6 +2,7 @@ package org.aptura.player.core.settings
 
 import androidx.compose.runtime.Immutable
 import org.aptura.player.domain.model.AudioEffectsSettings
+import org.aptura.player.domain.model.DecoderStrategy
 import org.aptura.player.domain.model.FolderLayout
 import org.aptura.player.domain.model.LibraryDensity
 import org.aptura.player.domain.model.LibraryDetail
@@ -36,7 +37,7 @@ data class ApturaSettings(
     val subtitleUseSystemStyle: Boolean = true,
     /** Override character encoding for subtitle files, or null for auto-detect (PROD-G12). */
     val subtitleEncoding: String? = null,
-    val defaultDecoderStrategy: Int = 0, // 0: Auto, 1: Hardware, 2: Software
+    val defaultDecoderStrategy: Int = DecoderStrategy.AUTO,
     /** Global audio sync offset applied to videos without a per-video override (ISSUE-012). */
     val defaultAudioDelayMs: Long = 0L,
     val persistedSafFolders: Set<String> = emptySet(),

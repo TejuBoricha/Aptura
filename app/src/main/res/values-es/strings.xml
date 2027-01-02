@@ -10,7 +10,6 @@
     <string name="app_link_refused">Aptura no puede abrir este enlace o archivo</string>
     <string name="app_picture_in_picture_is_disabled_in">La imagen dentro de imagen está desactivada en los ajustes de Android</string>
     <string name="app_picture_in_picture_is_not_supported">Este dispositivo no admite la imagen dentro de imagen</string>
-    <string name="app_scanning_library_for_videos">Buscando videos en la biblioteca…</string>
     <string name="app_share_crash_details">Compartir detalles del fallo</string>
     <string name="app_unable_to_open_system_settings">No se pudieron abrir los ajustes del sistema</string>
     <string name="continue_watching">Continuar viendo</string>
@@ -565,7 +564,6 @@
     <string name="media_could_not_delete_this_file">No se pudo eliminar este archivo.</string>
     <string name="media_could_not_move_video">No se pudo mover el video.</string>
     <string name="media_custom_folder">Carpeta personalizada</string>
-    <string name="media_invalid_file_location">Ubicación de archivo no válida.</string>
     <string name="media_mono_1_0_ch">Mono (1.0 canales)</string>
     <string name="media_move_failed">No se pudo mover.</string>
     <string name="media_no_app_available_to_handle_this">No hay ninguna app para atender esta solicitud.</string>
@@ -848,7 +846,6 @@
     <string name="player_slower_and_uses_more_battery_but">Más lento y gasta más batería, pero puede rescatar un video con imagen dañada</string>
     <string name="player_small">Pequeño</string>
     <string name="player_software_decoding">Decodificación por software</string>
-    <string name="player_software_decoding_explicitly_enabled_via">Decodificación por software activada en los ajustes avanzados de reproducción.</string>
     <string name="player_software_decoding_explicitly_selected_in">Decodificación por software elegida en los ajustes de reproducción.</string>
     <string name="player_software_decoding_provides_maximum_format">La decodificación por software ofrece la máxima compatibilidad, pero procesa los fotogramas en la CPU. Puede gastar más batería y perder algún fotograma con contenido 4K.</string>
     <string name="player_software_fallback">Alternativa de software</string>

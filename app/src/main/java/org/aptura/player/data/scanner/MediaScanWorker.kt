@@ -53,7 +53,7 @@ class MediaScanWorker(
             if (item.uri.startsWith("content://$EXTERNAL_STORAGE_AUTHORITY/")) {
                 val docId = try {
                     DocumentsContract.getDocumentId(item.uri.toUri())
-                } catch (_: Throwable) {
+                } catch (_: IllegalArgumentException) {
                     return null
                 }
                 val colonIdx = docId.indexOf(':')
@@ -292,6 +292,8 @@ class MediaScanWorker(
         val settingsRepo = ApturaSettingsRepository(applicationContext)
         val persistedFolders = try {
             settingsRepo.settingsFlow.first().persistedSafFolders
+        } catch (cancel: CancellationException) {
+            throw cancel
         } catch (_: Throwable) {
             emptySet()
         }

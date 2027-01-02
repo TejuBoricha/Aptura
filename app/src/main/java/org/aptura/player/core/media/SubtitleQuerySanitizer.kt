@@ -148,9 +148,4 @@ object SubtitleQuerySanitizer {
         val encoded = URLEncoder.encode("$query subtitles srt", "UTF-8")
         return "https://www.google.com/search?q=$encoded"
     }
-
-    /**
-     * Helper to directly extract the cleaned search query string.
-     */
-    fun sanitizeToSearchQuery(rawFilename: String): String = sanitize(rawFilename).searchQuery
 }

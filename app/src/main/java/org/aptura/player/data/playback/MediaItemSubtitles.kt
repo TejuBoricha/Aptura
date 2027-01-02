@@ -2,7 +2,10 @@
 
 package org.aptura.player.data.playback
 
+import androidx.core.net.toUri
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import org.aptura.player.domain.model.DomainExternalSubtitle
 
 /**
  * Returns a copy of this item that carries [configs] as its subtitles, and that ExoPlayer will actually rebuild.
@@ -29,3 +32,11 @@ internal fun subtitleRebuildKey(configs: List<MediaItem.SubtitleConfiguration>):
     else configs.joinToString(separator = "|", prefix = "aptura-subtitles:") {
         "${it.uri}#${it.label}#${it.language}#${it.mimeType}#${it.selectionFlags}"
     }
+
+internal fun DomainExternalSubtitle.toSubtitleConfiguration(): MediaItem.SubtitleConfiguration =
+    MediaItem.SubtitleConfiguration.Builder(uri.toUri())
+        .setMimeType(mimeType)
+        .setLanguage(language ?: "und")
+        .setLabel(label)
+        .setSelectionFlags(if (isDefault) C.SELECTION_FLAG_DEFAULT else 0)
+        .build()

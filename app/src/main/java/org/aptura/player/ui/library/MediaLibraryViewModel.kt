@@ -174,6 +174,7 @@ class MediaLibraryViewModel(
                 )
             }
         } else {
+            val labels = folderLabels(folders)
             var filtered = allVideos
 
             // Apply folder or virtual Favorites collection filter
@@ -188,7 +189,6 @@ class MediaLibraryViewModel(
                 val trimmedQuery = filter.query.trim()
                 val queryKey = searchKey(trimmedQuery)
                 val queryTokens = if (queryKey.isNotEmpty()) queryKey.split(' ').filter { it.isNotEmpty() } else emptyList()
-                val labels = folderLabels(folders)
                 filtered = filtered.filter { item ->
                     val folderName = labels[item.folderPath] ?: friendlyFolderName(item.folderPath)
                     matchesSearch(item.title, trimmedQuery, queryKey = queryKey, queryTokens = queryTokens) ||
@@ -202,7 +202,6 @@ class MediaLibraryViewModel(
             if (filtered.isEmpty()) {
                 MediaLibraryUiState.Empty(isFiltered = true, query = filter.query)
             } else {
-                val labels = folderLabels(folders)
                 val cards = filtered.map { item -> item.toCardUiModel(labels) }
                 MediaLibraryUiState.Success(
                     videos = cards,
@@ -289,7 +288,6 @@ class MediaLibraryViewModel(
         }
     }
 
-    private var lastResetProgress: Triple<String, Long, Boolean>? = null
 
     /** Hides a video from the library; the hide survives rescans until restored. */
     fun hideVideo(uri: String) {
@@ -324,8 +322,7 @@ class MediaLibraryViewModel(
     val hiddenVideoCount: StateFlow<Int> = mediaRepository.getHiddenVideoCount()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
 
-    val missingVideoCount: StateFlow<Int> = mediaRepository.getMissingVideos()
-        .map { it.size }
+    val missingVideoCount: StateFlow<Int> = mediaRepository.getMissingVideoCount()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
 
     fun clearMissingVideos() {
@@ -364,10 +361,6 @@ class MediaLibraryViewModel(
 
     fun resetVideoProgress(uri: String) {
         viewModelScope.launch(dispatcher + errorHandler) {
-            val existing = mediaRepository.getVideoByUri(uri)
-            if (existing != null && (existing.playbackPositionMs > 0L || existing.isCompleted)) {
-                lastResetProgress = Triple(uri, existing.playbackPositionMs, existing.isCompleted)
-            }
             mediaRepository.savePlaybackPosition(uri, 0L, isCompleted = false)
         }
     }
@@ -376,12 +369,6 @@ class MediaLibraryViewModel(
         viewModelScope.launch(dispatcher + errorHandler) {
             mediaRepository.savePlaybackPosition(uri, positionMs, isCompleted = isCompleted)
         }
-    }
-
-    fun undoResetVideoProgress() {
-        val prev = lastResetProgress ?: return
-        lastResetProgress = null
-        restoreVideoProgress(prev.first, prev.second, prev.third)
     }
 
     fun onSearchQueryChanged(newQuery: String) {

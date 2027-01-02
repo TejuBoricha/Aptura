@@ -2,9 +2,9 @@ package org.aptura.player.core.platform
 
 import android.content.Context
 import android.content.pm.PackageInfo
+import android.content.pm.PackageManager
 import android.os.Build
 import org.aptura.player.R
-import org.aptura.player.core.platform.AppText
 
 /** What the app says about its own version — read from the installed package, never typed in by hand. */
 object AppVersion {
@@ -28,7 +28,7 @@ object AppVersion {
 
     private fun packageInfo(context: Context): PackageInfo? = try {
         context.packageManager.getPackageInfo(context.packageName, 0)
-    } catch (_: Throwable) {
+    } catch (_: PackageManager.NameNotFoundException) {
         null
     }
 

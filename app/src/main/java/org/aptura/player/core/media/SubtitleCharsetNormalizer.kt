@@ -9,6 +9,7 @@ import java.io.InputStreamReader
 import java.io.OutputStreamWriter
 import java.nio.charset.Charset
 import java.nio.charset.StandardCharsets
+import java.nio.charset.UnsupportedCharsetException
 import java.util.UUID
 
 /**
@@ -23,20 +24,6 @@ object SubtitleCharsetNormalizer {
     const val STALE_IMPORT_MS = 7L * 24L * 60L * 60L * 1000L
     private const val HEADER_SAMPLE_BYTES = 64 * 1024
     private const val STREAM_BUFFER_CHARS = 16 * 1024
-
-    val COMMON_SUBTITLE_CHARSETS: List<String> = listOf(
-        "UTF-8",
-        "UTF-16LE",
-        "UTF-16BE",
-        "UTF-32LE",
-        "UTF-32BE",
-        "GB18030",
-        "Shift_JIS",
-        "KOI8-R",
-        "windows-1251",
-        "windows-1256",
-        "windows-1252"
-    )
 
     fun normalizeToUtf8(sourceFile: File, cacheDir: File, overrideCharset: Charset? = null): File {
         if (!sourceFile.exists() || sourceFile.length() == 0L) return sourceFile
@@ -444,11 +431,7 @@ object SubtitleCharsetNormalizer {
             }
         }
         if (arabicAlifLamCount >= 2) {
-            try {
-                return Charset.forName("windows-1256")
-            } catch (_: Throwable) {
-                // Ignore fallback
-            }
+            charsetOrNull("windows-1256")?.let { return it }
         }
 
         // 8. Check for single-byte Cyrillic (KOI8-R, Windows-1251) vs Arabic (Windows-1256) vs multi-byte Chinese (GB18030)
@@ -481,25 +464,13 @@ object SubtitleCharsetNormalizer {
             // In Arabic Windows-1256: letters are balanced between 0xC0..0xDF and 0xE0..0xFF
             return when {
                 countC0DF > countE0FF * 1.5 -> {
-                    try {
-                        Charset.forName("KOI8-R")
-                    } catch (_: Throwable) {
-                        Charset.forName("windows-1251")
-                    }
+                    charsetOrNull("KOI8-R") ?: Charset.forName("windows-1251")
                 }
                 countE0FF > countC0DF * 1.5 -> {
-                    try {
-                        Charset.forName("windows-1251")
-                    } catch (_: Throwable) {
-                        Charset.forName("KOI8-R")
-                    }
+                    charsetOrNull("windows-1251") ?: Charset.forName("KOI8-R")
                 }
                 arabicAlifLamCount >= 1 || (countC0DF >= 5 && countE0FF >= 5) -> {
-                    try {
-                        Charset.forName("windows-1256")
-                    } catch (_: Throwable) {
-                        Charset.forName("windows-1252")
-                    }
+                    charsetOrNull("windows-1256") ?: Charset.forName("windows-1252")
                 }
                 else -> Charset.forName("windows-1251")
             }
@@ -523,11 +494,14 @@ object SubtitleCharsetNormalizer {
         }
 
         // 10. Fallback for non-UTF8 western subtitles (Spanish, French, German, Italian, Portuguese)
-        return try {
-            Charset.forName("windows-1252")
-        } catch (_: Throwable) {
-            StandardCharsets.ISO_8859_1
-        }
+        return charsetOrNull("windows-1252") ?: StandardCharsets.ISO_8859_1
+    }
+
+    /** A character set the device may not have. */
+    private fun charsetOrNull(name: String): Charset? = try {
+        Charset.forName(name)
+    } catch (_: UnsupportedCharsetException) {
+        null
     }
 
     private fun isValidUtf8(bytes: ByteArray): Boolean {

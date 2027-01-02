@@ -69,8 +69,8 @@ style:
     active: false
   ThrowsCount:
     active: false
-  UnusedParameter:
-    active: false
+  UnusedImports:
+    active: true
   UnusedPrivateMember:
     ignoreAnnotated: ["Preview"]
   WildcardImport:

@@ -12,7 +12,6 @@
     <string name="app_link_refused">Aptura ne peut pas ouvrir ce lien ou ce fichier</string>
     <string name="app_picture_in_picture_is_disabled_in">L’image dans l’image est désactivée dans les paramètres Android</string>
     <string name="app_picture_in_picture_is_not_supported">Cet appareil ne prend pas en charge l’image dans l’image</string>
-    <string name="app_scanning_library_for_videos">Recherche de vidéos dans la bibliothèque…</string>
     <string name="app_share_crash_details">Partager les détails du plantage</string>
     <string name="app_unable_to_open_system_settings">Impossible d’ouvrir les paramètres système</string>
     <string name="continue_watching">Reprendre la lecture</string>
@@ -567,7 +566,6 @@
     <string name="media_could_not_delete_this_file">Impossible de supprimer ce fichier.</string>
     <string name="media_could_not_move_video">Impossible de déplacer la vidéo.</string>
     <string name="media_custom_folder">Dossier personnalisé</string>
-    <string name="media_invalid_file_location">Emplacement de fichier non valide.</string>
     <string name="media_mono_1_0_ch">Mono (1.0 canal)</string>
     <string name="media_move_failed">Échec du déplacement.</string>
     <string name="media_no_app_available_to_handle_this">Aucune application disponible pour cette demande.</string>
@@ -850,7 +848,6 @@
     <string name="player_slower_and_uses_more_battery_but">Plus lent et plus gourmand en batterie, mais peut sauver une vidéo à l’image brouillée</string>
     <string name="player_small">Petit</string>
     <string name="player_software_decoding">Décodage logiciel</string>
-    <string name="player_software_decoding_explicitly_enabled_via">Décodage logiciel activé dans les paramètres de lecture avancés.</string>
     <string name="player_software_decoding_explicitly_selected_in">Décodage logiciel choisi dans les paramètres de lecture.</string>
     <string name="player_software_decoding_provides_maximum_format">Le décodage logiciel offre la meilleure compatibilité, mais traite les images sur le processeur. Il peut consommer plus de batterie et perdre des images avec du contenu 4K.</string>
     <string name="player_software_fallback">Repli logiciel</string>

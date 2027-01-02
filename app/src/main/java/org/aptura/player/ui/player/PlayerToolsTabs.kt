@@ -43,6 +43,7 @@ import org.aptura.player.core.media.FrameCaptureCoordinator
 import org.aptura.player.core.platform.AppText
 import org.aptura.player.core.playback.PlaybackSpeedOptions
 import org.aptura.player.domain.model.Chapter
+import org.aptura.player.domain.model.DecoderStrategy
 import org.aptura.player.theme.ApturaColors
 import org.aptura.player.theme.ApturaTypography
 import org.aptura.player.ui.components.ApturaButton
@@ -494,9 +495,9 @@ internal fun PictureTab(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(
-                    Triple(0, stringResource(R.string.player_auto), stringResource(R.string.player_hardware_first_then_software_if_the)),
-                    Triple(1, stringResource(R.string.common_hardware), stringResource(R.string.player_fastest_and_coolest_but_some_formats)),
-                    Triple(2, stringResource(R.string.common_software), stringResource(R.string.player_slower_and_uses_more_battery_but))
+                    Triple(DecoderStrategy.AUTO, stringResource(R.string.player_auto), stringResource(R.string.player_hardware_first_then_software_if_the)),
+                    Triple(DecoderStrategy.HARDWARE, stringResource(R.string.common_hardware), stringResource(R.string.player_fastest_and_coolest_but_some_formats)),
+                    Triple(DecoderStrategy.SOFTWARE, stringResource(R.string.common_software), stringResource(R.string.player_slower_and_uses_more_battery_but))
                 ).forEach { (strategy, title, description) ->
                     SheetOptionRow(
                         title = title,
@@ -552,18 +553,10 @@ internal fun ChaptersTab(
                 .testTag("ChaptersTab")
         ) {
             chapters.forEachIndexed { index, chapter ->
-                val nextChapter = chapters.getOrNull(index + 1)
-                val chapterEndMs = chapter.endTimeMs ?: nextChapter?.startTimeMs
-                val isActive = if (chapterEndMs != null) {
-                    currentPos in chapter.startTimeMs until chapterEndMs
-                } else {
-                    currentPos >= chapter.startTimeMs && (index == chapters.lastIndex || currentPos < (nextChapter?.startTimeMs ?: Long.MAX_VALUE))
-                }
-
                 ChapterItemRow(
                     index = index + 1,
                     chapter = chapter,
-                    isActive = isActive,
+                    isActive = chapters.isPlayingAt(index, currentPos),
                     onClick = { onSeekTo(chapter.startTimeMs) }
                 )
             }

@@ -11,7 +11,6 @@
     <string name="app_name" translatable="false">Aptura</string>
     <string name="app_picture_in_picture_is_disabled_in">Picture-in-Picture is disabled in Android settings</string>
     <string name="app_picture_in_picture_is_not_supported">Picture-in-Picture is not supported on this device</string>
-    <string name="app_scanning_library_for_videos">Scanning library for videos…</string>
     <string name="app_share_crash_details">Share crash details</string>
     <string name="app_unable_to_open_system_settings">Unable to open system settings</string>
     <string name="continue_watching">Continue watching</string>
@@ -553,7 +552,6 @@
     <string name="media_could_not_delete_this_file">Could not delete this file.</string>
     <string name="media_could_not_move_video">Could not move video.</string>
     <string name="media_custom_folder">Custom Folder</string>
-    <string name="media_invalid_file_location">Invalid file location.</string>
     <string name="media_mono_1_0_ch">Mono (1.0 ch)</string>
     <string name="media_move_failed">Move failed.</string>
     <string name="media_no_app_available_to_handle_this">No app available to handle this request.</string>
@@ -835,7 +833,6 @@
     <string name="player_slower_and_uses_more_battery_but">Slower and uses more battery, but can rescue a garbled video</string>
     <string name="player_small">Small</string>
     <string name="player_software_decoding">Software decoding</string>
-    <string name="player_software_decoding_explicitly_enabled_via">Software decoding explicitly enabled via advanced playback settings.</string>
     <string name="player_software_decoding_explicitly_selected_in">Software decoding explicitly selected in playback settings.</string>
     <string name="player_software_decoding_provides_maximum_format">Software decoding provides maximum format compatibility, but processes frames on the CPU. This may use more battery and can occasionally drop frames on 4K content.</string>
     <string name="player_software_fallback">Software Fallback</string>

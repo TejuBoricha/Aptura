@@ -371,9 +371,7 @@ class PlayerViewModelTest {
         val savedPositions = mutableMapOf<String, Pair<Long, Boolean>>()
 
         override fun getAllVideos(): Flow<List<DomainMediaItem>> = MutableStateFlow(items.values.toList())
-        override fun getVideosInFolder(folderPath: String): Flow<List<DomainMediaItem>> = MutableStateFlow(emptyList())
         override fun getAllFolders(): Flow<List<String>> = MutableStateFlow(emptyList())
-        override fun searchVideos(query: String): Flow<List<DomainMediaItem>> = MutableStateFlow(emptyList())
 
         override suspend fun getVideoByUri(uri: String): DomainMediaItem? = items[uri]
 
@@ -426,20 +424,11 @@ class PlayerViewModelTest {
             bookmarksState.value = bookmarksState.value.filter { it.id != id }
         }
 
-        override fun getMissingVideos(): Flow<List<DomainMediaItem>> =
-            MutableStateFlow(items.values.filter { it.isMissing })
+        override fun getMissingVideoCount(): Flow<Int> = MutableStateFlow(items.values.count { it.isMissing })
 
         override suspend fun clearMissingVideos() {
             val missingUris = items.values.filter { it.isMissing }.map { it.uri }
             missingUris.forEach { items.remove(it) }
-        }
-
-        override suspend fun getLibraryStatistics(): org.aptura.player.domain.repository.LibraryStatistics {
-            return org.aptura.player.domain.repository.LibraryStatistics(
-                totalVideos = items.size,
-                totalDurationMs = items.values.sumOf { it.durationMs },
-                totalSizeBytes = items.values.sumOf { it.sizeBytes }
-            )
         }
 
         var lastSavedPreferencesUri: String? = null

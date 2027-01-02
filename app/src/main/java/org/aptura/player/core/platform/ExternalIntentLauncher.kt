@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.widget.Toast
 import org.aptura.player.R
-import org.aptura.player.core.platform.AppText
 
 /**
  * Safely starts an external activity intent, guarding against [ActivityNotFoundException]
@@ -24,9 +23,6 @@ fun Context.safeStartActivity(
     return try {
         startActivity(targetIntent)
         true
-    } catch (_: ActivityNotFoundException) {
-        Toast.makeText(this, errorMessage, Toast.LENGTH_SHORT).show()
-        false
     } catch (_: Exception) {
         Toast.makeText(this, errorMessage, Toast.LENGTH_SHORT).show()
         false

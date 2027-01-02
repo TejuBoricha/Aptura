@@ -73,17 +73,13 @@ class MediaMover(
     }
 
     private fun mediaStoreUriOrNull(uriString: String): Uri? {
-        val uri = try {
-            uriString.toUri()
-        } catch (_: Throwable) {
-            return null
-        }
+        val uri = uriString.toUri()
         return uri.takeIf { it.scheme == "content" && it.authority == MediaStore.AUTHORITY }
     }
 
     private fun idOrNull(uri: Uri): Long? = try {
         ContentUris.parseId(uri)
-    } catch (_: Exception) {
+    } catch (_: NumberFormatException) {
         null
     }
 
@@ -131,11 +127,7 @@ class MediaMover(
         if (sdkInt == Build.VERSION_CODES.Q && isDownloadFolder(destinationPath)) {
             return MoveOutcome.Failed(AppText.get(R.string.media_videos_cannot_be_moved_directly_to))
         }
-        val uri = try {
-            uriString.toUri()
-        } catch (_: Throwable) {
-            return MoveOutcome.Failed(AppText.get(R.string.media_invalid_file_location))
-        }
+        val uri = uriString.toUri()
         if (uri.scheme != "content" || uri.authority != MediaStore.AUTHORITY) {
             return MoveOutcome.Failed(AppText.get(R.string.media_only_mediastore_files_can_be_moved))
         }
@@ -166,13 +158,7 @@ class MediaMover(
     fun requestBatchWriteConsent(uris: List<String>): IntentSender? {
         if (sdkInt < Build.VERSION_CODES.R) return null
         val resolver = context.contentResolver
-        val mediaUris = uris.mapNotNull {
-            try {
-                it.toUri().takeIf { u -> u.authority == MediaStore.AUTHORITY }
-            } catch (_: Throwable) {
-                null
-            }
-        }
+        val mediaUris = uris.mapNotNull(::mediaStoreUriOrNull)
         if (mediaUris.isEmpty()) return null
         return try {
             writeConsentRequestFactory(resolver, mediaUris)

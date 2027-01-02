@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.net.Uri
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -75,7 +76,7 @@ class StorageVolumeReceiver : BroadcastReceiver() {
                         val activeUri = activeItem?.localConfiguration?.uri?.toString()
                             ?: activeItem?.mediaId
                             ?: ""
-                        val decodedUri = try { android.net.Uri.decode(activeUri) } catch (_: Throwable) { activeUri }
+                        val decodedUri = Uri.decode(activeUri)
                         val activeFolder = it.playbackQueue.value.currentItem?.folderPath.orEmpty()
                         val volumeId = path.trimEnd('/').substringAfterLast('/')
                         val matchesPath = path.isNotBlank() && (

@@ -12,7 +12,6 @@
     <string name="app_link_refused">Aptura इस लिंक या फ़ाइल को नहीं खोल सकता</string>
     <string name="app_picture_in_picture_is_disabled_in">Android सेटिंग में पिक्चर-इन-पिक्चर बंद है</string>
     <string name="app_picture_in_picture_is_not_supported">इस डिवाइस पर पिक्चर-इन-पिक्चर की सुविधा नहीं है</string>
-    <string name="app_scanning_library_for_videos">लाइब्रेरी में वीडियो ढूँढे जा रहे हैं…</string>
     <string name="app_share_crash_details">क्रैश की जानकारी शेयर करें</string>
     <string name="app_unable_to_open_system_settings">सिस्टम सेटिंग नहीं खुल सकी</string>
     <string name="continue_watching">देखना जारी रखें</string>
@@ -552,7 +551,6 @@
     <string name="media_could_not_delete_this_file">यह फ़ाइल नहीं मिटाई जा सकी।</string>
     <string name="media_could_not_move_video">वीडियो नहीं ले जाया जा सका।</string>
     <string name="media_custom_folder">आपका फ़ोल्डर</string>
-    <string name="media_invalid_file_location">फ़ाइल की जगह अमान्य है।</string>
     <string name="media_mono_1_0_ch">मोनो (1.0 चैनल)</string>
     <string name="media_move_failed">ले जाना विफल रहा।</string>
     <string name="media_no_app_available_to_handle_this">इस अनुरोध के लिए कोई ऐप नहीं है।</string>
@@ -834,7 +832,6 @@
     <string name="player_slower_and_uses_more_battery_but">धीमा है और ज़्यादा बैटरी लेता है, लेकिन बिगड़ी तस्वीर वाले वीडियो को ठीक चला सकता है</string>
     <string name="player_small">छोटा</string>
     <string name="player_software_decoding">सॉफ़्टवेयर डिकोडिंग</string>
-    <string name="player_software_decoding_explicitly_enabled_via">सॉफ़्टवेयर डिकोडिंग उन्नत प्लेबैक सेटिंग से चालू की गई है।</string>
     <string name="player_software_decoding_explicitly_selected_in">सॉफ़्टवेयर डिकोडिंग प्लेबैक सेटिंग में चुनी गई है।</string>
     <string name="player_software_decoding_provides_maximum_format">सॉफ़्टवेयर डिकोडिंग सबसे ज़्यादा फ़ॉर्मैट चलाती है, लेकिन फ़्रेम CPU पर प्रोसेस होते हैं। इसमें ज़्यादा बैटरी लग सकती है और 4K वीडियो में कभी-कभी फ़्रेम छूट सकते हैं।</string>
     <string name="player_software_fallback">सॉफ़्टवेयर विकल्प</string>

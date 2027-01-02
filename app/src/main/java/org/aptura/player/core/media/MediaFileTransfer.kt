@@ -5,7 +5,6 @@ import android.content.ContentValues
 import android.content.Context
 import android.net.Uri
 import android.os.Build
-import android.os.Environment
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.provider.DocumentsContract
@@ -70,7 +69,7 @@ data class PartialDestination(
 )
 
 /**
- * Copies media into a folder explicitly chosen through Android's Storage Access Framework.
+ * Copies media into a folder picked through Android's Storage Access Framework, or into a media library folder.
  * The destination provider owns naming and storage permission decisions.
  *
  * The copy is cooperative: it reports byte progress and checks for cancellation between chunks. Direct callers remove
@@ -84,10 +83,14 @@ object MediaFileTransfer {
     private const val PROGRESS_INTERVAL_MS = 200L
     const val DEFAULT_CHECKPOINT_BYTES: Long = 4L * 1024L * 1024L
 
-    suspend fun copyIntoTree(
+    /**
+     * Copies [sourceUris] into [destination]: a folder picked in the system's file picker (a tree URI), or the path of
+     * a folder in the media library.
+     */
+    suspend fun copy(
         context: Context,
         sourceUris: List<String>,
-        treeUri: Uri,
+        destination: String,
         skipCopied: Set<String> = emptySet(),
         resumePartial: PartialDestination? = null,
         retainPartialOnCancel: Boolean = false,
@@ -104,12 +107,8 @@ object MediaFileTransfer {
         onProgress: suspend (MediaTransferProgress) -> Unit = {}
     ): MediaTransferResult {
         val resolver = context.contentResolver
-        val destinationId = try {
-            DocumentsContract.getTreeDocumentId(treeUri)
-        } catch (_: IllegalArgumentException) {
-            return MediaTransferResult(copiedUris = emptyList(), failedUris = sourceUris)
-        }
-        val destination = DocumentsContract.buildDocumentUriUsingTree(treeUri, destinationId)
+        val target = copyTarget(resolver, destination)
+            ?: return MediaTransferResult(copiedUris = emptyList(), failedUris = sourceUris)
         val sources = sourceUris.distinct()
         val sizes = sources.associateWith { sourceSize(resolver, it.toUri()) }
         val totalBytes = sizes.values.sum()
@@ -156,19 +155,7 @@ object MediaFileTransfer {
             var created: Uri? = null
             var fileBytes = 0L
             try {
-                val sourceDocumentId = try {
-                    DocumentsContract.getDocumentId(source)
-                } catch (_: IllegalArgumentException) {
-                    null
-                }
-                if (sourceDocumentId != null) {
-                    val immediateParent = parentDocumentIdOf(sourceDocumentId)
-                    if (sourceDocumentId == destinationId ||
-                        (immediateParent != null && (immediateParent == destinationId || immediateParent.trimEnd(':') == destinationId.trimEnd(':')))
-                    ) {
-                        throw IOException("Choose a different destination folder.")
-                    }
-                }
+                target.checkSource(source)
                 val name = displayName(resolver, source)
                 val resumeCandidate = resumePartial?.takeIf {
                     it.sourceUri == sourceString && it.verifiedBytes > 0L
@@ -196,7 +183,7 @@ object MediaFileTransfer {
                     report(name, force = true)
                 } else {
                     val mimeType = resolver.getType(source) ?: mimeTypeFromName(name)
-                    val createdUri = DocumentsContract.createDocument(resolver, destination, mimeType, name)
+                    val createdUri = target.create(name, mimeType)
                         ?: throw IOException("The selected folder refused to create a file.")
                     targetUri = createdUri
                     created = createdUri
@@ -231,7 +218,9 @@ object MediaFileTransfer {
                     }
                 }
                 // A move deletes the original once this returns, so it must be shown complete first (audit DATA-06).
+                // It is also checked before it is published, so an incomplete video never shows up in other apps.
                 verifyCopy(resolver, targetUri, written = fileBytes, expected = expectedSize)
+                target.publish(targetUri)
                 created = null
                 copied += sourceString
                 completed++
@@ -261,239 +250,75 @@ object MediaFileTransfer {
         return MediaTransferResult(copied, failed)
     }
 
-    /**
-     * Unified entry point: copies media into either a SAF tree or a MediaStore folder path.
-     */
-    suspend fun copy(
-        context: Context,
-        sourceUris: List<String>,
-        destination: String,
-        skipCopied: Set<String> = emptySet(),
-        resumePartial: PartialDestination? = null,
-        retainPartialOnCancel: Boolean = false,
-        checkpointIntervalBytes: Long = DEFAULT_CHECKPOINT_BYTES,
-        onDocumentCreated: suspend (sourceUri: String, destinationUri: Uri) -> Unit = { _, _ -> },
-        onPartialCheckpoint: suspend (
-            sourceUri: String,
-            destinationUri: Uri,
-            verifiedBytes: Long,
-            expectedSourceSize: Long
-        ) -> Unit = { _, _, _, _ -> },
-        onPartialDiscarded: suspend (sourceUri: String) -> Unit = {},
-        onSourceCopied: suspend (sourceUri: String, destinationUri: Uri) -> Unit = { _, _ -> },
-        onProgress: suspend (MediaTransferProgress) -> Unit = {}
-    ): MediaTransferResult {
-        val destinationUri = destination.toUri()
-        return if (destination.startsWith("content://") && DocumentsContract.isTreeUri(destinationUri)) {
-            copyIntoTree(
-                context = context,
-                sourceUris = sourceUris,
-                treeUri = destinationUri,
-                skipCopied = skipCopied,
-                resumePartial = resumePartial,
-                retainPartialOnCancel = retainPartialOnCancel,
-                checkpointIntervalBytes = checkpointIntervalBytes,
-                onDocumentCreated = onDocumentCreated,
-                onPartialCheckpoint = onPartialCheckpoint,
-                onPartialDiscarded = onPartialDiscarded,
-                onSourceCopied = onSourceCopied,
-                onProgress = onProgress
-            )
-        } else {
-            copyIntoMediaStore(
-                context = context,
-                sourceUris = sourceUris,
-                folderPath = destination,
-                skipCopied = skipCopied,
-                resumePartial = resumePartial,
-                retainPartialOnCancel = retainPartialOnCancel,
-                checkpointIntervalBytes = checkpointIntervalBytes,
-                onDocumentCreated = onDocumentCreated,
-                onPartialCheckpoint = onPartialCheckpoint,
-                onPartialDiscarded = onPartialDiscarded,
-                onSourceCopied = onSourceCopied,
-                onProgress = onProgress
-            )
+    /** Null when [destination] is a tree URI that names no folder. */
+    private fun copyTarget(resolver: ContentResolver, destination: String): CopyTarget? {
+        val uri = destination.toUri()
+        if (!destination.startsWith("content://") || !DocumentsContract.isTreeUri(uri)) {
+            return MediaStoreTarget(resolver, collectionUriFor(destination), relativePathFor(destination))
+        }
+        return try {
+            PickedFolderTarget(resolver, uri, DocumentsContract.getTreeDocumentId(uri))
+        } catch (_: IllegalArgumentException) {
+            null
         }
     }
 
-    /**
-     * Copies media into a MediaStore destination folder path using Scoped Storage ContentResolver insertion.
-     */
-    suspend fun copyIntoMediaStore(
-        context: Context,
-        sourceUris: List<String>,
-        folderPath: String,
-        skipCopied: Set<String> = emptySet(),
-        resumePartial: PartialDestination? = null,
-        retainPartialOnCancel: Boolean = false,
-        checkpointIntervalBytes: Long = DEFAULT_CHECKPOINT_BYTES,
-        onDocumentCreated: suspend (sourceUri: String, destinationUri: Uri) -> Unit = { _, _ -> },
-        onPartialCheckpoint: suspend (
-            sourceUri: String,
-            destinationUri: Uri,
-            verifiedBytes: Long,
-            expectedSourceSize: Long
-        ) -> Unit = { _, _, _, _ -> },
-        onPartialDiscarded: suspend (sourceUri: String) -> Unit = {},
-        onSourceCopied: suspend (sourceUri: String, destinationUri: Uri) -> Unit = { _, _ -> },
-        onProgress: suspend (MediaTransferProgress) -> Unit = {}
-    ): MediaTransferResult {
-        val resolver = context.contentResolver
-        val sources = sourceUris.distinct()
-        val sizes = sources.associateWith { sourceSize(resolver, it.toUri()) }
-        val totalBytes = sizes.values.sum()
+    /** The parts of a copy that depend on where it goes. */
+    private interface CopyTarget {
+        /** Throws when [source] cannot be copied here, because it is here already. */
+        fun checkSource(source: Uri) {}
 
-        val copied = sources.filter { it in skipCopied }.toMutableList()
-        val failed = mutableListOf<String>()
-        var copiedBytes = copied.sumOf { sizes[it] ?: 0L }
-        var completed = copied.size
-        var lastReportAt = 0L
+        /** Makes the empty file to write into, or returns null when the destination refuses. */
+        fun create(name: String, mimeType: String): Uri?
 
-        suspend fun notify(block: suspend () -> Unit) {
-            try {
-                block()
-            } catch (cancel: CancellationException) {
-                throw cancel
-            } catch (_: Exception) {
+        /** Makes the finished and checked copy visible to other apps. */
+        fun publish(uri: Uri) {}
+    }
+
+    private class PickedFolderTarget(
+        private val resolver: ContentResolver,
+        treeUri: Uri,
+        private val folderId: String
+    ) : CopyTarget {
+        private val folderUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, folderId)
+
+        override fun checkSource(source: Uri) {
+            val sourceId = try {
+                DocumentsContract.getDocumentId(source)
+            } catch (_: IllegalArgumentException) {
+                return // not a document, so it cannot be in the picked folder under a document id
+            }
+            val parentId = parentDocumentIdOf(sourceId)
+            if (sourceId == folderId || parentId?.trimEnd(':') == folderId.trimEnd(':')) {
+                throw IOException("Choose a different destination folder.")
             }
         }
 
-        suspend fun report(currentName: String, force: Boolean = false) {
-            val now = SystemClock.elapsedRealtime()
-            if (!force && now - lastReportAt < PROGRESS_INTERVAL_MS) return
-            lastReportAt = now
-            notify {
-                onProgress(
-                    MediaTransferProgress(
-                        completedFiles = completed,
-                        totalFiles = sources.size,
-                        copiedBytes = copiedBytes,
-                        totalBytes = totalBytes,
-                        currentName = currentName
-                    )
-                )
-            }
-        }
+        override fun create(name: String, mimeType: String): Uri? =
+            DocumentsContract.createDocument(resolver, folderUri, mimeType, name)
+    }
 
-        val relativePath = relativePathFor(folderPath)
-        val targetCollectionUri = collectionUriFor(folderPath)
-
-        report(currentName = "", force = true)
-        for (sourceString in sources.filterNot { it in skipCopied }) {
-            coroutineContext.ensureActive()
-            val source = sourceString.toUri()
-            val expectedSize = sizes[sourceString] ?: 0L
-            var created: Uri? = null
-            var fileBytes = 0L
-            try {
-                val name = displayName(resolver, source)
-                val resumeCandidate = resumePartial?.takeIf {
-                    it.sourceUri == sourceString && it.verifiedBytes > 0L
-                }
-                val resumedOutput = if (resumeCandidate != null) {
-                    openResumedDestination(resolver, resumeCandidate, expectedSize)
-                } else {
-                    null
-                }
-                if (resumeCandidate != null && resumedOutput == null) {
-                    deleteQuietly(resolver, resumeCandidate.destinationUri)
-                    notify { onPartialDiscarded(sourceString) }
-                }
-
-                val targetUri: Uri
-                val resumeOffset: Long
-                val targetOutput: OutputStream
-                if (resumedOutput != null && resumeCandidate != null) {
-                    targetUri = resumeCandidate.destinationUri
-                    created = targetUri
-                    resumeOffset = resumeCandidate.verifiedBytes
-                    fileBytes = resumeOffset
-                    copiedBytes += resumeOffset
-                    targetOutput = resumedOutput
-                    report(name, force = true)
-                } else {
-                    val mimeType = resolver.getType(source) ?: mimeTypeFromName(name)
-                    val values = ContentValues().apply {
-                        put(MediaStore.Video.Media.DISPLAY_NAME, name)
-                        put(MediaStore.Video.Media.MIME_TYPE, mimeType)
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                            if (relativePath.isNotBlank()) {
-                                put(MediaStore.MediaColumns.RELATIVE_PATH, relativePath)
-                            }
-                            put(MediaStore.MediaColumns.IS_PENDING, 1)
-                        }
-                    }
-                    val createdUri = resolver.insert(targetCollectionUri, values)
-                        ?: throw IOException("The selected folder refused to create a file.")
-                    targetUri = createdUri
-                    created = createdUri
-                    resumeOffset = 0L
-                    notify { onDocumentCreated(sourceString, createdUri) }
-                    targetOutput = resolver.openOutputStream(createdUri, "w")
-                        ?: throw IOException("The selected folder could not be written.")
-                }
-
-                targetOutput.use { targetStream ->
-                    val input = resolver.openInputStream(source)
-                        ?: throw IOException("The source video could not be opened.")
-                    input.use { sourceStream ->
-                        streamRemainingBytes(
-                            sourceStream = sourceStream,
-                            targetStream = targetStream,
-                            resumeOffset = resumeOffset,
-                            checkpointIntervalBytes = checkpointIntervalBytes,
-                            retainPartialOnCancel = retainPartialOnCancel,
-                            onBytesWritten = { read ->
-                                copiedBytes += read
-                                fileBytes += read
-                                report(name)
-                            },
-                            onCheckpoint = { verified ->
-                                notify {
-                                    onPartialCheckpoint(sourceString, targetUri, verified, expectedSize)
-                                }
-                            }
-                        )
-                    }
-                }
-                // Checked before the video is published, so an incomplete one never becomes visible to other apps.
-                verifyCopy(resolver, targetUri, written = fileBytes, expected = expectedSize)
-
+    private class MediaStoreTarget(
+        private val resolver: ContentResolver,
+        private val collection: Uri,
+        private val relativePath: String
+    ) : CopyTarget {
+        override fun create(name: String, mimeType: String): Uri? {
+            val values = ContentValues().apply {
+                put(MediaStore.Video.Media.DISPLAY_NAME, name)
+                put(MediaStore.Video.Media.MIME_TYPE, mimeType)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    val publishValues = ContentValues().apply {
-                        put(MediaStore.MediaColumns.IS_PENDING, 0)
-                    }
-                    resolver.update(targetUri, publishValues, null, null)
+                    if (relativePath.isNotBlank()) put(MediaStore.MediaColumns.RELATIVE_PATH, relativePath)
+                    put(MediaStore.MediaColumns.IS_PENDING, 1)
                 }
-
-                created = null
-                copied += sourceString
-                completed++
-                notify { onSourceCopied(sourceString, targetUri) }
-                report(name, force = true)
-            } catch (cancel: CancellationException) {
-                val activeTarget = created
-                if (retainPartialOnCancel && activeTarget != null && fileBytes > 0L) {
-                    withContext(NonCancellable) {
-                        runCatching {
-                            onPartialCheckpoint(sourceString, activeTarget, fileBytes, expectedSize)
-                        }
-                    }
-                } else {
-                    activeTarget?.let { deleteQuietly(resolver, it) }
-                }
-                throw cancel
-            } catch (_: Exception) {
-                created?.let { deleteQuietly(resolver, it) }
-                copiedBytes = (copiedBytes - fileBytes).coerceAtLeast(0L)
-                notify { onPartialDiscarded(sourceString) }
-                failed += sourceString
-                completed++
-                report(source.lastPathSegment.orEmpty(), force = true)
             }
+            return resolver.insert(collection, values)
         }
-        return MediaTransferResult(copied, failed)
+
+        override fun publish(uri: Uri) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
+            resolver.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
+        }
     }
 
     internal fun parentDocumentIdOf(documentId: String): String? {
@@ -562,15 +387,6 @@ object MediaFileTransfer {
         val destBytes = probeDestinationBytes(resolver, partial.destinationUri) ?: return 0L
         return if (destBytes >= partial.verifiedBytes) partial.verifiedBytes else 0L
     }
-
-    /** Sum of the readable source sizes and the destination's advertised free space, if it reports one. */
-    fun measureSpace(
-        context: Context,
-        sourceUris: List<String>,
-        treeUri: Uri,
-        alreadyAllocatedBytes: Long = 0L
-    ): MediaTransferSpace =
-        measureSpace(context, sourceUris, treeUri.toString(), alreadyAllocatedBytes)
 
     /**
      * Sum of the readable source sizes (minus [alreadyAllocatedBytes] already held by a verified resumable partial
@@ -806,18 +622,7 @@ object MediaFileTransfer {
         if (uri.scheme == "file") {
             return uri.path?.let { File(it).length() }?.coerceAtLeast(0L) ?: 0L
         }
-        return try {
-            resolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { cursor ->
-                val index = cursor.getColumnIndex(OpenableColumns.SIZE)
-                if (index >= 0 && cursor.moveToFirst() && !cursor.isNull(index)) {
-                    cursor.getLong(index).coerceAtLeast(0L)
-                } else {
-                    0L
-                }
-            } ?: 0L
-        } catch (_: Exception) {
-            0L
-        }
+        return storedSize(resolver, uri) ?: 0L
     }
 
     /**
