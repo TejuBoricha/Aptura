@@ -37,7 +37,7 @@ class PlayerNavigatorTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
-    // Nothing runs this dispatcher: where a tap leads is decided before anything is loaded.
+    // Runs only when a test says so: where a tap leads is decided before anything is loaded.
     private val dispatcher = StandardTestDispatcher()
     private val backStack = mutableListOf<NavKey>(MediaLibrary)
     private val externalLaunch = mutableStateOf(false)
@@ -75,6 +75,18 @@ class PlayerNavigatorTest {
         navigator.onLeft()
 
         assertFalse("Aptura must stay open", composeRule.activity.isFinishing)
+    }
+
+    @Test
+    fun leavingThePlayer_pausesTheVideo() {
+        navigator.play(first, listOf(first))
+        dispatcher.scheduler.runCurrent()
+        assertTrue("the video must have been started", exoPlayer.playWhenReady)
+
+        navigator.onLeft()
+        dispatcher.scheduler.runCurrent()
+
+        assertFalse("the video must not go on under the library", exoPlayer.playWhenReady)
     }
 
     @Test
@@ -212,5 +224,11 @@ class PlayerNavigatorTest {
     private fun emptyLibrary(): MediaRepository = Proxy.newProxyInstance(
         MediaRepository::class.java.classLoader,
         arrayOf(MediaRepository::class.java)
-    ) { _, method, _ -> if (method.returnType == Flow::class.java) emptyFlow<Any>() else null } as MediaRepository
+    ) { _, method, _ ->
+        when {
+            method.returnType == Flow::class.java -> emptyFlow<Any>()
+            method.name == "getChapters" -> emptyList<Any>()
+            else -> null
+        }
+    } as MediaRepository
 }
