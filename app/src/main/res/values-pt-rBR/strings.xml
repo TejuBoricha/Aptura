@@ -850,7 +850,6 @@
     <string name="player_slower_and_uses_more_battery_but">Mais lento e gasta mais bateria, mas pode salvar um vídeo com imagem corrompida</string>
     <string name="player_small">Pequeno</string>
     <string name="player_software_decoding">Decodificação por software</string>
-    <string name="player_software_decoding_explicitly_enabled_via">Decodificação por software ativada nas configurações avançadas de reprodução.</string>
     <string name="player_software_decoding_explicitly_selected_in">Decodificação por software escolhida nas configurações de reprodução.</string>
     <string name="player_software_decoding_provides_maximum_format">A decodificação por software oferece a maior compatibilidade, mas processa os quadros na CPU. Pode gastar mais bateria e às vezes perder quadros em conteúdo 4K.</string>
     <string name="player_software_fallback">Alternativa de software</string>

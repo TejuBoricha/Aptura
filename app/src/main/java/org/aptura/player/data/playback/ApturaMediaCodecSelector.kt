@@ -5,6 +5,7 @@ package org.aptura.player.data.playback
 import androidx.media3.common.MimeTypes
 import androidx.media3.exoplayer.mediacodec.MediaCodecInfo
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
+import org.aptura.player.domain.model.DecoderStrategy
 
 /**
  * Custom MediaCodecSelector adhering to spec/04 FR-PLAY-003 and spec/07 §4.
@@ -57,11 +58,11 @@ class ApturaMediaCodecSelector(
         if (defaultList.isEmpty()) return emptyList()
 
         return when (getStrategy()) {
-            2 -> { // Software preferred (strict software decode to prevent hardware crash re-entry)
+            DecoderStrategy.SOFTWARE -> { // Software preferred (strict software decode to prevent hardware crash re-entry)
                 val software = defaultList.filter { it.softwareOnly || !it.hardwareAccelerated }
                 if (software.isNotEmpty()) software else defaultList
             }
-            1 -> { // Hardware ONLY for video: never silently falls back to a software video decoder.
+            DecoderStrategy.HARDWARE -> { // Hardware ONLY for video: never silently falls back to a software video decoder.
                 // However, Android's built-in audio decoders (c2.android.opus.decoder, c2.android.vorbis.decoder, etc.)
                 // are software MediaCodecs, so audio/* must fall back to defaultList if no HW audio decoder exists.
                 val hardware = defaultList.filter { it.hardwareAccelerated && !it.softwareOnly }

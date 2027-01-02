@@ -835,7 +835,6 @@
     <string name="player_slower_and_uses_more_battery_but">Slower and uses more battery, but can rescue a garbled video</string>
     <string name="player_small">Small</string>
     <string name="player_software_decoding">Software decoding</string>
-    <string name="player_software_decoding_explicitly_enabled_via">Software decoding explicitly enabled via advanced playback settings.</string>
     <string name="player_software_decoding_explicitly_selected_in">Software decoding explicitly selected in playback settings.</string>
     <string name="player_software_decoding_provides_maximum_format">Software decoding provides maximum format compatibility, but processes frames on the CPU. This may use more battery and can occasionally drop frames on 4K content.</string>
     <string name="player_software_fallback">Software Fallback</string>

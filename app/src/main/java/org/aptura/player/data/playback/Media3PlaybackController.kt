@@ -9,13 +9,12 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
-import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
-import androidx.media3.exoplayer.DecoderCounters
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.SeekParameters
 import androidx.media3.exoplayer.analytics.AnalyticsListener
-import androidx.media3.exoplayer.source.ShuffleOrder.DefaultShuffleOrder
+import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
+import androidx.media3.exoplayer.mediacodec.MediaCodecUtil
 import org.aptura.player.R
 import org.aptura.player.core.diagnostics.ApturaErrorHandler
 import org.aptura.player.core.platform.AppText
@@ -43,12 +42,12 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.aptura.player.core.diagnostics.ApturaDiagnostics
 import org.aptura.player.core.diagnostics.ErrorTaxonomy
 import org.aptura.player.core.diagnostics.EventCode
-import org.aptura.player.core.media.MediaLanguageLabels
+import org.aptura.player.core.diagnostics.TaxonomyError
+import org.aptura.player.domain.model.DecoderStrategy
 import org.aptura.player.domain.model.DomainExternalSubtitle
 import org.aptura.player.domain.model.DomainMediaItem
 import org.aptura.player.domain.model.DomainPlaybackQueue
 import org.aptura.player.domain.model.DomainPlaybackState
-import org.aptura.player.domain.model.DomainTrackInfo
 import org.aptura.player.domain.model.DomainTrackSelection
 import org.aptura.player.domain.model.PlayMode
 import org.aptura.player.domain.model.cleanDisplayTitle
@@ -89,7 +88,7 @@ class Media3PlaybackController(
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main),
     private val mainDispatcher: CoroutineDispatcher = Dispatchers.Main,
     private val enablePositionTicker: Boolean = true,
-    initialDecoderStrategy: Int = 0,
+    initialDecoderStrategy: Int = DecoderStrategy.AUTO,
     var apturaTextRenderer: ApturaTextRenderer? = null,
     private val sidecarResolver: SidecarSubtitleResolver? = null,
     private val artworkProvider: (suspend (mediaUri: String) -> ByteArray?)? = null,
@@ -118,55 +117,39 @@ class Media3PlaybackController(
     private var hasAttemptedSoftwareFallback = false
     private var hasAttemptedAudioTrackFallback = false
 
-    private val _isCompatibilityMode = MutableStateFlow(initialDecoderStrategy == 2)
+    /** Whether the software decoder is in use or has failed for this video, so it is no longer something to suggest. */
+    private val softwareAlreadyTried: Boolean
+        get() = hasAttemptedSoftwareFallback || currentDecoderStrategy == DecoderStrategy.SOFTWARE
+
+    private val _isCompatibilityMode = MutableStateFlow(initialDecoderStrategy == DecoderStrategy.SOFTWARE)
     override val isCompatibilityMode: StateFlow<Boolean> = _isCompatibilityMode.asStateFlow()
 
     private val _compatibilityNotice = MutableStateFlow<String?>(
-        if (initialDecoderStrategy == 2) AppText.get(R.string.player_playing_in_compatibility_mode_software_decoder) else null
+        if (initialDecoderStrategy == DecoderStrategy.SOFTWARE) AppText.get(R.string.player_playing_in_compatibility_mode_software_decoder) else null
     )
     override val compatibilityNotice: StateFlow<String?> = _compatibilityNotice.asStateFlow()
 
     private val _decoderStrategy = MutableStateFlow(initialDecoderStrategy)
     override val decoderStrategy: StateFlow<Int> = _decoderStrategy.asStateFlow()
 
-    private var totalDroppedFrames = 0
-
-    /** Frames rendered by video renderers that have since been disabled (a decoder change starts a new counter). */
-    private var renderedVideoFrames = 0
-
-    /** The enabled video renderer's live counters, and how much of them belongs to earlier items. */
-    private var videoCounters: DecoderCounters? = null
-    private var videoCountersBaseline = 0
-
-    /** Frames rendered for the current item so far: finished renderers plus the live one. */
-    private fun renderedFramesNow(): Int {
-        val live = videoCounters?.let { counters ->
-            counters.ensureUpdated()
-            (counters.renderedOutputBufferCount - videoCountersBaseline).coerceAtLeast(0)
-        } ?: 0
-        return renderedVideoFrames + live
-    }
-    private var currentVideoDecoderName = ""
-    private var currentAudioDecoderName = ""
-    private var isVideoHardware = true
-    private var currentVideoFormat: androidx.media3.common.Format? = null
-    private var currentAudioFormat: androidx.media3.common.Format? = null
+    private val statsTracker = PlaybackStatsTracker(player, onChanged = { updatePlaybackStats() })
+    internal val analyticsListener: AnalyticsListener get() = statsTracker
 
     private val _playbackStats = MutableStateFlow(PlaybackStatsInfo())
     override val playbackStats: StateFlow<PlaybackStatsInfo> = _playbackStats.asStateFlow()
 
     private val _failedCodecName = MutableStateFlow<String?>(
-        if (initialDecoderStrategy == 2) AppText.get(R.string.player_hardware_decoder_manual_override) else null
+        if (initialDecoderStrategy == DecoderStrategy.SOFTWARE) AppText.get(R.string.player_hardware_decoder_manual_override) else null
     )
     override val failedCodecName: StateFlow<String?> = _failedCodecName.asStateFlow()
 
     private val _failureReason = MutableStateFlow<String?>(
-        if (initialDecoderStrategy == 2) AppText.get(R.string.player_software_decoding_explicitly_enabled_via) else null
+        if (initialDecoderStrategy == DecoderStrategy.SOFTWARE) AppText.get(R.string.player_software_decoding_explicitly_selected_in) else null
     )
     override val failureReason: StateFlow<String?> = _failureReason.asStateFlow()
 
     val audioSessionId: Int
-        get() = (player as? androidx.media3.exoplayer.ExoPlayer)?.audioSessionId ?: 0
+        get() = (player as? ExoPlayer)?.audioSessionId ?: 0
 
     private val _audioSessionIds = MutableStateFlow(audioSessionId.coerceAtLeast(0))
     override val audioSessionIds: StateFlow<Int> = _audioSessionIds.asStateFlow()
@@ -231,7 +214,8 @@ class Media3PlaybackController(
     }
 
     // ---- Queue (mirror of the player's playlist; index N here == media item N in the player) ----------------
-    private val queueItems = mutableListOf<DomainMediaItem>()
+    /** Replaced, never changed in place, so it can be published as it is: a queue can be the whole library. */
+    private var queueItems: List<DomainMediaItem> = emptyList()
     private val externalSubtitleLabels = mutableSetOf<String>()
     private var playMode: PlayMode = PlayMode.NORMAL
     private var pauseAtEndOfItems = false
@@ -364,47 +348,16 @@ class Media3PlaybackController(
                     hasAttemptedAudioTrackFallback = true
                     _compatibilityNotice.value = AppText.get(R.string.player_switched_to_alternate_audio_track, altTrack.label)
                     applyAudioTrackSelection(altTrack.index)
-                    player.stop()
-                    player.prepare()
-                    player.play()
+                    restartPlayer()
                     return
                 }
             }
 
-            val isDecoderFailure = !isAudioFailure && (
-                error.errorCode == PlaybackException.ERROR_CODE_DECODING_FAILED ||
-                    error.errorCode == PlaybackException.ERROR_CODE_DECODER_INIT_FAILED ||
-                    error.errorCode == PlaybackException.ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES ||
-                    error.errorCode == PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED
-                )
-
-            // Check if software fallback is viable before attempting:
-            // Device platform must actually have a software decoder available for this mime type.
-            val mimeType = currentVideoFormat?.sampleMimeType
-            val hasSoftwareDecoder = if (!mimeType.isNullOrBlank()) {
-                try {
-                    androidx.media3.exoplayer.mediacodec.MediaCodecSelector.DEFAULT
-                        .getDecoderInfos(mimeType, false, false)
-                        .any { it.softwareOnly || !it.hardwareAccelerated }
-                } catch (_: Throwable) {
-                    true
-                }
-            } else {
-                true
-            }
+            val isDecoderFailure = !isAudioFailure && error.errorCode in DECODER_ERRORS
 
             // FR-PLAY-003: Controlled fallback bounded at most once per failure class
             // Only Auto recovers by itself: with Hardware chosen the person is told, and decides (audit FUNC-10).
-            if (isDecoderFailure && !hasAttemptedSoftwareFallback && currentDecoderStrategy == 0 && hasSoftwareDecoder && player.currentMediaItem != null) {
-                hasAttemptedSoftwareFallback = true
-                currentDecoderStrategy = 2
-                _decoderStrategy.value = 2
-                _isCompatibilityMode.value = true
-                _failedCodecName.value = currentVideoDecoderName.ifBlank { AppText.get(R.string.player_hardware_decoder) }
-                _failureReason.value = AppText.get(R.string.player_hardware_decoder_initialization_or_capability, error.errorCodeName)
-                _compatibilityNotice.value = AppText.get(R.string.player_playing_in_compatibility_mode_software_decoder)
-                updatePlaybackStats()
-
+            if (isDecoderFailure && canFallBackToSoftware() && deviceHasSoftwareDecoder()) {
                 ApturaDiagnostics.logEvent(
                     code = EventCode.EV_010,
                     payload = mapOf(
@@ -412,11 +365,7 @@ class Media3PlaybackController(
                         "reason" to error.errorCodeName
                     )
                 )
-
-                // Keeps the playlist and the position; prepare() clears the error and re-selects decoders.
-                player.stop()
-                player.prepare()
-                player.play()
+                fallBackToSoftware(reason = AppText.get(R.string.player_hardware_decoder_initialization_or_capability, error.errorCodeName))
                 return
             }
 
@@ -424,8 +373,7 @@ class Media3PlaybackController(
             // "Playing in compatibility mode" on top of a terminal Playback Error modal, and log EV_011 (spec/14 §4).
             _isCompatibilityMode.value = false
             _compatibilityNotice.value = null
-            val isSoftwareAlreadyAttempted = hasAttemptedSoftwareFallback || currentDecoderStrategy == 2
-            val taxonomy = ErrorTaxonomy.mapException(error, isSoftwareAlreadyAttempted)
+            val taxonomy = ErrorTaxonomy.mapException(error, softwareAlreadyTried)
             ApturaDiagnostics.logEvent(
                 code = EventCode.EV_011,
                 payload = mapOf(
@@ -433,15 +381,8 @@ class Media3PlaybackController(
                     "reason" to error.errorCodeName,
                     "stage" to when {
                         isDecoderFailure -> "decode"
-                        error.errorCode in listOf(
-                            PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED,
-                            PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED
-                        ) -> "prepare"
-                        error.errorCode in listOf(
-                            PlaybackException.ERROR_CODE_AUDIO_TRACK_INIT_FAILED,
-                            PlaybackException.ERROR_CODE_AUDIO_TRACK_WRITE_FAILED
-                        ) -> "audio"
-                        error.errorCode == PlaybackException.ERROR_CODE_FAILED_RUNTIME_CHECK -> "render"
+                        error.errorCode in CONTAINER_ERRORS -> "prepare"
+                        error.errorCode in AUDIO_TRACK_ERRORS -> "audio"
                         else -> "render"
                     }
                 )
@@ -473,116 +414,28 @@ class Media3PlaybackController(
         }
     }
 
-    internal val analyticsListener = object : AnalyticsListener {
-        override fun onVideoEnabled(eventTime: AnalyticsListener.EventTime, decoderCounters: DecoderCounters) {
-            videoCounters = decoderCounters
-            videoCountersBaseline = 0
-        }
-
-        override fun onVideoDisabled(eventTime: AnalyticsListener.EventTime, decoderCounters: DecoderCounters) {
-            // Keep what this renderer drew, so a decoder change in the middle of an item does not zero the count.
-            renderedVideoFrames = renderedFramesNow()
-            videoCounters = null
-            videoCountersBaseline = 0
-        }
-
-        override fun onVideoDecoderInitialized(
-            eventTime: AnalyticsListener.EventTime,
-            decoderName: String,
-            initializedTimestampMs: Long,
-            initializationDurationMs: Long
-        ) {
-            currentVideoDecoderName = decoderName
-            val lower = decoderName.lowercase(java.util.Locale.ROOT)
-            isVideoHardware = !lower.startsWith("c2.android.") &&
-                !lower.startsWith("omx.google.") &&
-                !lower.contains(".sw.") &&
-                !lower.endsWith(".sw") &&
-                !lower.contains("software") &&
-                !lower.contains("ffmpeg")
-            updatePlaybackStats()
-        }
-
-        override fun onAudioDecoderInitialized(
-            eventTime: AnalyticsListener.EventTime,
-            decoderName: String,
-            initializedTimestampMs: Long,
-            initializationDurationMs: Long
-        ) {
-            currentAudioDecoderName = decoderName
-            updatePlaybackStats()
-        }
-
-        override fun onDroppedVideoFrames(
-            eventTime: AnalyticsListener.EventTime,
-            droppedFrames: Int,
-            elapsedMs: Long
-        ) {
-            totalDroppedFrames += droppedFrames
-            updatePlaybackStats()
-        }
-
-        override fun onVideoSizeChanged(
-            eventTime: AnalyticsListener.EventTime,
-            videoSize: androidx.media3.common.VideoSize
-        ) {
-            updatePlaybackStats()
-        }
-
-        override fun onVideoInputFormatChanged(
-            eventTime: AnalyticsListener.EventTime,
-            format: androidx.media3.common.Format,
-            decoderReuseEvaluation: androidx.media3.exoplayer.DecoderReuseEvaluation?
-        ) {
-            currentVideoFormat = format
-            updatePlaybackStats()
-        }
-
-        override fun onAudioInputFormatChanged(
-            eventTime: AnalyticsListener.EventTime,
-            format: androidx.media3.common.Format,
-            decoderReuseEvaluation: androidx.media3.exoplayer.DecoderReuseEvaluation?
-        ) {
-            currentAudioFormat = format
-            updatePlaybackStats()
-        }
-    }
-
     init {
         player.addListener(playerListener)
         (player as? ExoPlayer)?.addAnalyticsListener(analyticsListener)
         updatePlaybackState()
         updatePlaybackStats()
-        val currentTracks = try { player.currentTracks } catch (_: Throwable) { null } ?: Tracks.EMPTY
-        updateTracks(currentTracks)
+        updateTracks(player.currentTracks)
     }
 
     private fun updatePlaybackState(calledFromTicker: Boolean = false) {
         stalledReason?.let { facts ->
             val taxonomy = ErrorTaxonomy.playbackNotStarted(
                 PLAYBACK_START_TIMEOUT_MS / 1000,
-                hasAttemptedSoftwareFallback || currentDecoderStrategy == 2,
-                hardwareOnly = currentDecoderStrategy == 1
+                softwareAlreadyTried,
+                hardwareOnly = currentDecoderStrategy == DecoderStrategy.HARDWARE
             )
-            _playbackState.value = DomainPlaybackState.Error(
-                errorCode = taxonomy.code,
-                message = "${taxonomy.title}: ${taxonomy.whatHappened}",
-                isRecoverable = taxonomy.isRecoverable,
-                suggestedAction = taxonomy.suggestedActions.firstOrNull()
-            )
+            _playbackState.value = taxonomy.toPlaybackState()
             _failureReason.value = facts
             return
         }
         val error = player.playerError
         if (error != null) {
-            val isSoftwareAlreadyAttempted = hasAttemptedSoftwareFallback || currentDecoderStrategy == 2
-            val taxonomyError = ErrorTaxonomy.mapException(error, isSoftwareAlreadyAttempted)
-            _playbackState.value = DomainPlaybackState.Error(
-                errorCode = taxonomyError.code,
-                message = "${taxonomyError.title}: ${taxonomyError.whatHappened}",
-                isRecoverable = taxonomyError.isRecoverable,
-                suggestedAction = taxonomyError.suggestedActions.firstOrNull()
-            )
+            _playbackState.value = ErrorTaxonomy.mapException(error, softwareAlreadyTried).toPlaybackState()
             return
         }
 
@@ -614,67 +467,16 @@ class Media3PlaybackController(
         }
     }
 
+    private fun TaxonomyError.toPlaybackState() = DomainPlaybackState.Error(
+        errorCode = code,
+        message = "$title: $whatHappened",
+        isRecoverable = isRecoverable,
+        suggestedAction = suggestedActions.firstOrNull()
+    )
+
     fun updatePlaybackStats() {
-        val exo = player as? ExoPlayer
-        val videoFormat = exo?.videoFormat ?: currentVideoFormat
-        val audioFormat = exo?.audioFormat ?: currentAudioFormat
-
-        val size = try { player.videoSize } catch (_: Throwable) { null }
-        val width = videoFormat?.width?.takeIf { it > 0 } ?: size?.width ?: 0
-        val height = videoFormat?.height?.takeIf { it > 0 } ?: size?.height ?: 0
-        val frameRate = if (videoFormat != null && videoFormat.frameRate > 0f) videoFormat.frameRate else 0f
-        val videoBitrateKbps = if (videoFormat != null && videoFormat.bitrate > 0) videoFormat.bitrate / 1000 else 0
-
-        val audioChannels = when (audioFormat?.channelCount) {
-            1 -> AppText.get(R.string.player_mono_1_ch)
-            2 -> AppText.get(R.string.player_stereo_2_ch)
-            6 -> AppText.get(R.string.common_5_1_surround_6_ch)
-            8 -> AppText.get(R.string.common_7_1_surround_8_ch)
-            null -> AppText.get(R.string.common_unknown)
-            else -> "${audioFormat.channelCount} ch"
-        }
-        val audioSampleRateHz = audioFormat?.sampleRate?.takeIf { it > 0 } ?: 0
-        val audioBitrateKbps = if (audioFormat != null && audioFormat.bitrate > 0) audioFormat.bitrate / 1000 else 0
-
-        val isDolbyVision = videoFormat?.sampleMimeType == androidx.media3.common.MimeTypes.VIDEO_DOLBY_VISION ||
-            videoFormat?.codecs?.let { it.startsWith("dvhe") || it.startsWith("dvh1") || it.startsWith("dav1") } == true
-        val hdrFormat = when {
-            isDolbyVision -> "Dolby Vision"
-            videoFormat?.colorInfo?.colorTransfer == C.COLOR_TRANSFER_ST2084 -> "HDR10 (PQ)"
-            videoFormat?.colorInfo?.colorTransfer == C.COLOR_TRANSFER_HLG -> "HDR (HLG)"
-            else -> "SDR"
-        }
-
-        val decoderPath = when {
-            currentDecoderStrategy == 2 -> AppText.get(R.string.player_software_override)
-            !isVideoHardware -> AppText.get(R.string.player_software_fallback)
-            currentDecoderStrategy == 1 -> AppText.get(R.string.player_hardware_forced)
-            else -> AppText.get(R.string.player_auto_hardware)
-        }
-
-        val dropPct = dropPercentage(totalDroppedFrames, renderedFramesNow())
-
-        _playbackStats.value = PlaybackStatsInfo(
-            decoderPath = decoderPath,
-            isHardwareAccelerated = isVideoHardware && currentDecoderStrategy != 2,
-            videoDecoderName = currentVideoDecoderName,
-            videoMimeType = videoFormat?.sampleMimeType.orEmpty(),
-            videoCodec = videoFormat?.codecs ?: videoFormat?.sampleMimeType?.substringAfter('/') ?: "",
-            videoResolution = if (width > 0 && height > 0) "${width}x${height}" else "",
-            frameRate = frameRate,
-            videoBitrateKbps = videoBitrateKbps,
-            droppedFrames = totalDroppedFrames,
-            dropPercentage = dropPct,
-            audioDecoderName = currentAudioDecoderName,
-            audioMimeType = audioFormat?.sampleMimeType.orEmpty(),
-            audioCodec = audioFormat?.codecs ?: audioFormat?.sampleMimeType?.substringAfter('/') ?: "",
-            audioChannels = audioChannels,
-            audioSampleRateHz = audioSampleRateHz,
-            audioBitrateKbps = audioBitrateKbps,
-            audioDelayMs = _trackSelection.value.audioDelayMs,
-            subtitleDelayMs = _trackSelection.value.subtitleDelayMs,
-            hdrFormat = hdrFormat
-        )
+        val selection = _trackSelection.value
+        _playbackStats.value = statsTracker.snapshot(currentDecoderStrategy, selection.audioDelayMs, selection.subtitleDelayMs)
     }
 
     // ------------------------------------------------------------------------------------------------------
@@ -685,7 +487,7 @@ class Media3PlaybackController(
     private fun publishQueue() {
         val index = if (queueItems.isEmpty()) -1 else player.currentMediaItemIndex.coerceIn(0, queueItems.lastIndex)
         _playbackQueue.value = DomainPlaybackQueue(
-            items = queueItems.toList(),
+            items = queueItems,
             currentIndex = index,
             playMode = playMode,
             nextAvailable = player.hasNextMediaItem(),
@@ -737,14 +539,7 @@ class Media3PlaybackController(
             .build()
             // Through the helper, so the player rebuilds the item when its subtitles change (audit FUNC-02): this is
             // also how the next item's sidecars get baked into an item that was queued without them.
-            .withSubtitleConfigurations(subtitles.map { sub ->
-                MediaItem.SubtitleConfiguration.Builder(sub.uri.toUri())
-                    .setMimeType(sub.mimeType)
-                    .setLanguage(sub.language ?: "und")
-                    .setLabel(sub.label)
-                    .setSelectionFlags(if (sub.isDefault) C.SELECTION_FLAG_DEFAULT else 0)
-                    .build()
-            })
+            .withSubtitleConfigurations(subtitles.map { it.toSubtitleConfiguration() })
     }
 
     /**
@@ -760,8 +555,7 @@ class Media3PlaybackController(
             player.playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_NONE &&
             stalledReason == null && !currentItemStarted
         if (!waiting) {
-            startWatchdog?.cancel()
-            startWatchdog = null
+            cancelStartWatch()
         } else if (startWatchdog?.isActive != true) {
             startWatchdog = scope.launch(mainDispatcher) {
                 delay(PLAYBACK_START_TIMEOUT_MS)
@@ -770,37 +564,78 @@ class Media3PlaybackController(
         }
     }
 
+    private fun cancelStartWatch() {
+        startWatchdog?.cancel()
+        startWatchdog = null
+    }
+
     private fun onStartTimeout() {
         val facts = describePlayerForStall()
         ApturaDiagnostics.logEvent(
             code = EventCode.EV_011,
             payload = mapOf("errorCode" to "PLAYBACK_STALLED", "stage" to "start", "reason" to facts)
         )
-        // Only Auto tries the software decoder by itself. With Hardware chosen, a video that does not start is reported.
-        val canTrySoftware = !hasAttemptedSoftwareFallback && currentDecoderStrategy == 0 && player.currentMediaItem != null
-        if (canTrySoftware) {
-            hasAttemptedSoftwareFallback = true
-            currentDecoderStrategy = 2
-            _decoderStrategy.value = 2
-            _isCompatibilityMode.value = true
-            _failedCodecName.value = currentVideoDecoderName.ifBlank { AppText.get(R.string.player_hardware_decoder) }
-            _failureReason.value = AppText.get(R.string.player_playback_did_not_start_within_s, PLAYBACK_START_TIMEOUT_MS / 1000, facts)
-            _compatibilityNotice.value = AppText.get(R.string.player_playing_in_compatibility_mode_software_decoder)
-            updatePlaybackStats()
-            // Keeps the playlist and the position; prepare() re-creates the codecs with the new strategy.
-            player.stop()
-            player.prepare()
-            player.play()
-            startWatchdog = null
+        startWatchdog = null // this is its own last act, so there is nothing to cancel
+        if (canFallBackToSoftware()) {
+            fallBackToSoftware(
+                reason = AppText.get(R.string.player_playback_did_not_start_within_s, PLAYBACK_START_TIMEOUT_MS / 1000, facts)
+            )
             updateStartWatch()
         } else {
-            startWatchdog = null
             stalledReason = facts
             _isCompatibilityMode.value = false
             _compatibilityNotice.value = null
             updatePlaybackState()
             updatePlaybackStats()
         }
+    }
+
+    /** Only Auto tries the software decoder by itself, once per video. With Hardware chosen, a failure is reported. */
+    private fun canFallBackToSoftware(): Boolean =
+        !hasAttemptedSoftwareFallback && currentDecoderStrategy == DecoderStrategy.AUTO && player.currentMediaItem != null
+
+    /** False only when the device is known to have no software decoder for the video that is playing. */
+    private fun deviceHasSoftwareDecoder(): Boolean {
+        val mimeType = statsTracker.lastVideoFormat?.sampleMimeType
+        if (mimeType.isNullOrBlank()) return true
+        return try {
+            MediaCodecSelector.DEFAULT.getDecoderInfos(mimeType, false, false)
+                .any { it.softwareOnly || !it.hardwareAccelerated }
+        } catch (_: MediaCodecUtil.DecoderQueryException) {
+            true
+        }
+    }
+
+    private fun fallBackToSoftware(reason: String) {
+        hasAttemptedSoftwareFallback = true
+        currentDecoderStrategy = DecoderStrategy.SOFTWARE
+        showDecoderInUse(
+            failedCodec = statsTracker.videoDecoderName.ifBlank { AppText.get(R.string.player_hardware_decoder) },
+            reason = reason
+        )
+        restartPlayer()
+    }
+
+    /** Publishes the decoder in use. With the software one, the screen also says so, and why. */
+    private fun showDecoderInUse(
+        failedCodec: String = AppText.get(R.string.player_hardware_decoder_manual_override),
+        reason: String = AppText.get(R.string.player_software_decoding_explicitly_selected_in)
+    ) {
+        val isSoftware = currentDecoderStrategy == DecoderStrategy.SOFTWARE
+        _decoderStrategy.value = currentDecoderStrategy
+        _isCompatibilityMode.value = isSoftware
+        _compatibilityNotice.value =
+            if (isSoftware) AppText.get(R.string.player_playing_in_compatibility_mode_software_decoder) else null
+        _failedCodecName.value = failedCodec.takeIf { isSoftware }
+        _failureReason.value = reason.takeIf { isSoftware }
+        updatePlaybackStats()
+    }
+
+    /** Keeps the playlist and the position; prepare() clears an error and chooses the decoders again. */
+    private fun restartPlayer() {
+        player.stop()
+        player.prepare()
+        player.play()
     }
 
     /** The other half of the "requested" line: how long it took for the picture to move, so a slow start shows in the report. */
@@ -841,35 +676,26 @@ class Media3PlaybackController(
         return true
     }
 
-    private suspend fun resolveSidecars(item: DomainMediaItem): List<DomainExternalSubtitle> {
-        val resolver = sidecarResolver ?: return emptyList()
-        return try {
-            withContext(ioDispatcher) { resolver.resolve(item.uri) }
-        } catch (_: Throwable) {
-            emptyList()
-        }
+    /** These only add to a video, so one that fails must not stop it from playing: the video then plays without it. */
+    private suspend fun <T : Any> lookUp(read: suspend () -> T?): T? = try {
+        withContext(ioDispatcher) { read() }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null
+    } catch (_: OutOfMemoryError) {
+        null // a picture that is too large to load
     }
 
-    private suspend fun resolveArtwork(item: DomainMediaItem): ByteArray? {
-        val provider = artworkProvider ?: return null
-        return try {
-            withContext(ioDispatcher) { provider(item.uri) }
-        } catch (_: Throwable) {
-            null
-        }
-    }
+    private suspend fun resolveSidecars(item: DomainMediaItem): List<DomainExternalSubtitle> =
+        sidecarResolver?.let { resolver -> lookUp { resolver.resolve(item.uri) } }.orEmpty()
+
+    private suspend fun resolveArtwork(item: DomainMediaItem): ByteArray? =
+        artworkProvider?.let { provide -> lookUp { provide(item.uri) } }
 
     /** @return null when there is nothing to read them with, or reading failed: the video then plays with the defaults. */
-    private suspend fun loadItemSettings(item: DomainMediaItem): ItemStartSettings? {
-        val load = itemSettings ?: return null
-        return try {
-            withContext(ioDispatcher) { load(item) }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            null
-        }
-    }
+    private suspend fun loadItemSettings(item: DomainMediaItem): ItemStartSettings? =
+        itemSettings?.let { load -> lookUp { load(item) } }
 
     /**
      * Gives the video the player has just moved to its own speed, sync, decoder and resume position. It happens here
@@ -914,7 +740,7 @@ class Media3PlaybackController(
     /** Asks the player to pick tracks in these languages when the file has them; otherwise it picks as it always did. */
     private fun applyLanguages(wanted: TrackLanguages) {
         if (wanted == languages) return
-        val params = try { player.trackSelectionParameters } catch (_: Throwable) { null } ?: return
+        val params = player.trackSelectionParameters
         val systemLanguages = systemTextLanguages ?: params.preferredTextLanguages.toList().also { systemTextLanguages = it }
         val textLanguages = wanted.subtitles?.let { listOf(it) } ?: systemLanguages
         val builder = params.buildUpon()
@@ -951,7 +777,7 @@ class Media3PlaybackController(
     /** A default sidecar must actually turn subtitles on, even if the user switched them off for a previous video. */
     private fun enableSubtitlesFor(subs: List<DomainExternalSubtitle>) {
         if (subs.none { it.isDefault }) return
-        val params = try { player.trackSelectionParameters } catch (_: Throwable) { null } ?: return
+        val params = player.trackSelectionParameters
         player.trackSelectionParameters = params.buildUpon()
             .clearOverridesOfType(C.TRACK_TYPE_TEXT)
             .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
@@ -995,7 +821,7 @@ class Media3PlaybackController(
         lastStepTargetMs = null
         apturaTextRenderer?.subtitleDelayMs = 0L
         audioDelayProcessor?.delayMs = 0L
-        try { player.setPlaybackSpeed(1.0f) } catch (_: Throwable) {}
+        player.setPlaybackSpeed(1.0f)
         _trackSelection.value = _trackSelection.value.copy(
             subtitleDelayMs = 0L,
             audioDelayMs = 0L,
@@ -1003,20 +829,8 @@ class Media3PlaybackController(
         )
         hasAttemptedSoftwareFallback = false
         hasAttemptedAudioTrackFallback = false
-        totalDroppedFrames = 0
-        renderedVideoFrames = 0
-        videoCountersBaseline = videoCounters?.let { it.ensureUpdated(); it.renderedOutputBufferCount } ?: 0
-        _decoderStrategy.value = currentDecoderStrategy
-        _isCompatibilityMode.value = (currentDecoderStrategy == 2)
-        _compatibilityNotice.value = if (currentDecoderStrategy == 2) AppText.get(R.string.player_playing_in_compatibility_mode_software_decoder) else null
-        if (currentDecoderStrategy == 2) {
-            _failedCodecName.value = AppText.get(R.string.player_hardware_decoder_manual_override)
-            _failureReason.value = AppText.get(R.string.player_software_decoding_explicitly_selected_in)
-        } else {
-            _failedCodecName.value = null
-            _failureReason.value = null
-        }
-        updatePlaybackStats()
+        statsTracker.startNewItem()
+        showDecoderInUse()
     }
 
     private fun applyPlayModeToPlayer() {
@@ -1032,20 +846,6 @@ class Media3PlaybackController(
     private fun applyPauseAtEnd() {
         (player as? ExoPlayer)?.pauseAtEndOfMediaItems =
             (pauseAtEndOfItems && playMode != PlayMode.REPEAT_ONE) || stopAfterCurrentItem
-    }
-
-    /**
-     * ExoPlayer's default shuffle order is a random permutation in which the playing item can sit anywhere; "next"
-     * then only reaches the items AFTER it in that permutation, silently skipping the rest. Make the playing item
-     * the head of the order so that one pass visits every other video exactly once.
-     */
-    private fun shuffleRemainingAfterCurrent() {
-        val exo = player as? ExoPlayer ?: return
-        val count = exo.mediaItemCount
-        if (count == 0) return
-        val current = exo.currentMediaItemIndex.coerceIn(0, count - 1)
-        val others = (0 until count).filter { it != current }.shuffled()
-        exo.setShuffleOrder(DefaultShuffleOrder((listOf(current) + others).toIntArray(), System.nanoTime()))
     }
 
     override suspend fun playMediaItem(item: DomainMediaItem) {
@@ -1090,8 +890,7 @@ class Media3PlaybackController(
         consecutiveSkips = 0
         stalledReason = null
         currentItemStarted = false
-        queueItems.clear()
-        queueItems.addAll(items)
+        queueItems = items.toList()
         sidecarsByUri.clear()
         sidecarsByUri[target.uri] = subtitles
         currentMediaId = target.uri
@@ -1112,7 +911,7 @@ class Media3PlaybackController(
         player.setMediaItems(mediaItems, clampedIndex, settings?.startPositionMs ?: 0L)
         if (isPrivateMode() != privateWhenBuilt) refreshPrivacy() // switched while the entries were being built
         applyPlayModeToPlayer()
-        if (playMode == PlayMode.SHUFFLE) shuffleRemainingAfterCurrent()
+        if (playMode == PlayMode.SHUFFLE) (player as? ExoPlayer)?.shuffleRemainingAfterCurrent()
         player.prepare()
         player.play()
         playRequestedAtNanos = requestedAt
@@ -1129,8 +928,7 @@ class Media3PlaybackController(
             }
         )
         // A new request starts its own wait; the one for the video it replaced no longer counts.
-        startWatchdog?.cancel()
-        startWatchdog = null
+        cancelStartWatch()
         updateStartWatch()
 
         publishQueue()
@@ -1200,7 +998,7 @@ class Media3PlaybackController(
             playQueue(listOf(item), 0)
             return
         }
-        queueItems.add(item)
+        queueItems = queueItems + item
         player.addMediaItem(buildMediaItem(item, sidecarsByUri[item.uri].orEmpty(), null))
         publishQueue()
         prefetchNeighbours()
@@ -1212,44 +1010,11 @@ class Media3PlaybackController(
             return
         }
         val insertIndex = (player.currentMediaItemIndex + 1).coerceIn(0, queueItems.size)
-        queueItems.add(insertIndex, item)
+        queueItems = queueItems.toMutableList().apply { add(insertIndex, item) }
         player.addMediaItem(insertIndex, buildMediaItem(item, sidecarsByUri[item.uri].orEmpty(), null))
-        if (playMode == PlayMode.SHUFFLE) placeInShuffleOrderRightAfterCurrent(insertIndex)
+        if (playMode == PlayMode.SHUFFLE) (player as? ExoPlayer)?.placeInShuffleOrderRightAfterCurrent(insertIndex)
         publishQueue()
         prefetchNeighbours()
-    }
-
-    /**
-     * ExoPlayer puts a newly added item at a random place in the shuffle order, so "Play next" under shuffle played a
-     * random video next (audit FUNC-10). Keep the order as it is, with the new item moved to right after the one
-     * playing: the videos already played in this pass stay behind it, and the others follow, so the pass still
-     * visits every video exactly once.
-     */
-    private fun placeInShuffleOrderRightAfterCurrent(newIndex: Int) {
-        val exo = player as? ExoPlayer ?: return
-        val timeline = exo.currentTimeline
-        val count = timeline.windowCount
-        val current = exo.currentMediaItemIndex
-        if (count < 2 || newIndex !in 0 until count || current !in 0 until count) return
-
-        // The order as it stands, read from its first video to its last.
-        var first = current
-        while (true) {
-            val before = timeline.getPreviousWindowIndex(first, Player.REPEAT_MODE_OFF, /* shuffleModeEnabled = */ true)
-            if (before == C.INDEX_UNSET) break
-            first = before
-        }
-        val order = mutableListOf<Int>()
-        var index = first
-        while (index != C.INDEX_UNSET && order.size <= count) {
-            order += index
-            index = timeline.getNextWindowIndex(index, Player.REPEAT_MODE_OFF, /* shuffleModeEnabled = */ true)
-        }
-        if (order.size != count || order.toSet().size != count) return // not an order we understand: leave it as it is
-
-        order.remove(newIndex)
-        order.add(order.indexOf(current) + 1, newIndex)
-        exo.setShuffleOrder(DefaultShuffleOrder(order.toIntArray(), System.nanoTime()))
     }
 
     /**
@@ -1262,7 +1027,7 @@ class Media3PlaybackController(
 
     override suspend fun removeFromQueue(index: Int) {
         if (index !in queueItems.indices) return
-        queueItems.removeAt(index)
+        queueItems = queueItems.toMutableList().apply { removeAt(index) }
         player.removeMediaItem(index)
         if (queueItems.isEmpty()) {
             closeQueue()
@@ -1274,7 +1039,7 @@ class Media3PlaybackController(
 
     override suspend fun moveQueueItem(fromIndex: Int, toIndex: Int) {
         if (fromIndex !in queueItems.indices || toIndex !in queueItems.indices || fromIndex == toIndex) return
-        queueItems.add(toIndex, queueItems.removeAt(fromIndex))
+        queueItems = queueItems.toMutableList().apply { add(toIndex, removeAt(fromIndex)) }
         player.moveMediaItem(fromIndex, toIndex)
         followCurrentIndex()
         publishQueue()
@@ -1283,7 +1048,7 @@ class Media3PlaybackController(
     override suspend fun closeQueue() {
         player.stop()
         player.clearMediaItems()
-        queueItems.clear()
+        queueItems = emptyList()
         currentMediaId = null
         currentQueueIndex = -1
         _playbackQueue.value = DomainPlaybackQueue()
@@ -1300,8 +1065,7 @@ class Media3PlaybackController(
         val keep = queueItems[current]
         if (current < queueItems.lastIndex) player.removeMediaItems(current + 1, queueItems.size)
         if (current > 0) player.removeMediaItems(0, current)
-        queueItems.clear()
-        queueItems.add(keep)
+        queueItems = listOf(keep)
         followCurrentIndex()
         publishQueue()
     }
@@ -1319,11 +1083,11 @@ class Media3PlaybackController(
         }.await()
         if (queueItems.isEmpty()) return // emptied while the entries were being built
         if (beforeCurrent.isNotEmpty()) {
-            queueItems.addAll(0, beforeCurrent)
+            queueItems = beforeCurrent + queueItems
             player.addMediaItems(0, beforeMedia)
         }
         if (afterCurrent.isNotEmpty()) {
-            queueItems.addAll(afterCurrent)
+            queueItems = queueItems + afterCurrent
             player.addMediaItems(afterMedia)
         }
         followCurrentIndex()
@@ -1340,7 +1104,7 @@ class Media3PlaybackController(
         val enteringShuffle = mode == PlayMode.SHUFFLE && playMode != PlayMode.SHUFFLE
         playMode = mode
         applyPlayModeToPlayer()
-        if (enteringShuffle) shuffleRemainingAfterCurrent()
+        if (enteringShuffle) (player as? ExoPlayer)?.shuffleRemainingAfterCurrent()
         publishQueue()
     }
 
@@ -1359,41 +1123,13 @@ class Media3PlaybackController(
     }
 
     private fun applyAudioTrackSelection(index: Int?) {
-        val params = try { player.trackSelectionParameters } catch (_: Throwable) { null }
         if (index == null) {
-            params?.let {
-                player.trackSelectionParameters = it
-                    .buildUpon()
-                    .clearOverridesOfType(C.TRACK_TYPE_AUDIO)
-                    .build()
-            }
-            _trackSelection.value = _trackSelection.value.copy(selectedAudioTrackIndex = null)
+            player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+                .clearOverridesOfType(C.TRACK_TYPE_AUDIO)
+                .build()
+        } else if (!player.overrideTrack(C.TRACK_TYPE_AUDIO, index)) {
             return
         }
-
-        val currentTracks = try { player.currentTracks } catch (_: Throwable) { null } ?: Tracks.EMPTY
-        var audioCount = 0
-        for (group in currentTracks.groups) {
-            if (group.type == C.TRACK_TYPE_AUDIO) {
-                for (i in 0 until group.length) {
-                    if (audioCount == index) {
-                        // A track with no decoder on this device would leave the video silent: refuse it.
-                        if (!group.isTrackSupported(i, /* allowExceedsCapabilities = */ true)) return
-                        params?.let {
-                            player.trackSelectionParameters = it
-                                .buildUpon()
-                                .setOverrideForType(TrackSelectionOverride(group.mediaTrackGroup, i))
-                                .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, false)
-                                .build()
-                        }
-                        _trackSelection.value = _trackSelection.value.copy(selectedAudioTrackIndex = index)
-                        return
-                    }
-                    audioCount++
-                }
-            }
-        }
-        // Fallback if currentTracks is empty or mock
         _trackSelection.value = _trackSelection.value.copy(selectedAudioTrackIndex = index)
     }
 
@@ -1420,50 +1156,17 @@ class Media3PlaybackController(
     }
 
     private fun applySubtitleTrackSelection(index: Int?) {
-        val params = try { player.trackSelectionParameters } catch (_: Throwable) { null }
         if (index == null) {
-            params?.let {
-                player.trackSelectionParameters = it
-                    .buildUpon()
-                    .clearOverridesOfType(C.TRACK_TYPE_TEXT)
-                    .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
-                    .build()
-            }
-            _trackSelection.value = _trackSelection.value.copy(
-                selectedSubtitleTrackIndex = null,
-                subtitlesEnabled = false
-            )
+            player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+                .clearOverridesOfType(C.TRACK_TYPE_TEXT)
+                .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
+                .build()
+        } else if (!player.overrideTrack(C.TRACK_TYPE_TEXT, index)) {
             return
         }
-
-        val currentTracks = try { player.currentTracks } catch (_: Throwable) { null } ?: Tracks.EMPTY
-        var subCount = 0
-        for (group in currentTracks.groups) {
-            if (group.type == C.TRACK_TYPE_TEXT) {
-                for (i in 0 until group.length) {
-                    if (subCount == index) {
-                        if (!group.isTrackSupported(i, /* allowExceedsCapabilities = */ true)) return
-                        params?.let {
-                            player.trackSelectionParameters = it
-                                .buildUpon()
-                                .setOverrideForType(TrackSelectionOverride(group.mediaTrackGroup, i))
-                                .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
-                                .build()
-                        }
-                        _trackSelection.value = _trackSelection.value.copy(
-                            selectedSubtitleTrackIndex = index,
-                            subtitlesEnabled = true
-                        )
-                        return
-                    }
-                    subCount++
-                }
-            }
-        }
-        // Fallback if currentTracks is empty or mock
         _trackSelection.value = _trackSelection.value.copy(
             selectedSubtitleTrackIndex = index,
-            subtitlesEnabled = true
+            subtitlesEnabled = index != null
         )
     }
 
@@ -1510,15 +1213,8 @@ class Media3PlaybackController(
                 }
             }
 
-        val newConfigs = subtitles.map { sub ->
-            externalSubtitleLabels.add(sub.label)
-            MediaItem.SubtitleConfiguration.Builder(sub.uri.toUri())
-                .setMimeType(sub.mimeType)
-                .setLanguage(sub.language ?: "und")
-                .setLabel(sub.label)
-                .setSelectionFlags(if (sub.isDefault) C.SELECTION_FLAG_DEFAULT else 0)
-                .build()
-        }
+        registerExternalLabels(subtitles)
+        val newConfigs = subtitles.map { it.toSubtitleConfiguration() }
 
         replaceCurrentItem(currentItem.withSubtitleConfigurations(retainedConfigs + newConfigs))
         enableSubtitlesFor(subtitles)
@@ -1549,101 +1245,15 @@ class Media3PlaybackController(
     }
 
     private fun updateTracks(tracks: Tracks) {
-        val audioTracks = mutableListOf<DomainTrackInfo>()
-        val subtitleTracks = mutableListOf<DomainTrackInfo>()
-        var selectedAudioIndex: Int? = null
-        var selectedSubtitleIndex: Int? = null
-
-        var audioTrackCount = 0
-        var subtitleTrackCount = 0
-
-        for (group in tracks.groups) {
-            val trackType = group.type
-            for (i in 0 until group.length) {
-                val isSelected = group.isTrackSelected(i)
-                val format = group.getTrackFormat(i)
-                val id = format.id ?: "${group.mediaTrackGroup.id}_$i"
-                val language = format.language
-                val resolvedLanguage = MediaLanguageLabels.displayName(language)
-
-                val channelDesc = when (format.channelCount) {
-                    1 -> AppText.get(R.string.player_mono)
-                    2 -> AppText.get(R.string.player_stereo)
-                    6 -> AppText.get(R.string.player_5_1_surround)
-                    8 -> AppText.get(R.string.player_7_1_surround)
-                    else -> null
-                }
-
-                val trackOrdinal = when (trackType) {
-                    C.TRACK_TYPE_AUDIO -> audioTrackCount + 1
-                    C.TRACK_TYPE_TEXT -> subtitleTrackCount + 1
-                    else -> i + 1
-                }
-
-                val label = when {
-                    !format.label.isNullOrBlank() && !format.label.equals("und", ignoreCase = true) -> format.label!!
-                    resolvedLanguage != null -> if (channelDesc != null) "$resolvedLanguage ($channelDesc)" else resolvedLanguage
-                    else -> if (channelDesc != null) AppText.get(R.string.player_track_2, trackOrdinal, channelDesc) else AppText.get(R.string.player_track, trackOrdinal)
-                }
-
-                when (trackType) {
-                    C.TRACK_TYPE_AUDIO -> {
-                        val index = audioTrackCount++
-                        if (isSelected) {
-                            selectedAudioIndex = index
-                        }
-                        audioTracks.add(
-                            DomainTrackInfo(
-                                id = id,
-                                index = index,
-                                label = label,
-                                language = language,
-                                isSelected = isSelected,
-                                // Exceeding the device's capabilities still plays (ExoPlayer selects such tracks by
-                                // default); "unsupported" means there is no decoder for it at all (audit FUNC-10).
-                                isSupported = group.isTrackSupported(i, /* allowExceedsCapabilities = */ true),
-                                mimeType = format.sampleMimeType
-                            )
-                        )
-                    }
-                    C.TRACK_TYPE_TEXT -> {
-                        val index = subtitleTrackCount++
-                        if (isSelected) {
-                            selectedSubtitleIndex = index
-                        }
-                        val isExternal = externalSubtitleLabels.contains(label)
-                        val rawSubtitleMime = format.sampleMimeType.orEmpty()
-                        val effectiveSubtitleMime = if (
-                            rawSubtitleMime.equals("application/x-media3-cues", ignoreCase = true) &&
-                            !format.codecs.isNullOrBlank()
-                        ) {
-                            format.codecs
-                        } else {
-                            rawSubtitleMime.takeIf { it.isNotBlank() }
-                        }
-                        subtitleTracks.add(
-                            DomainTrackInfo(
-                                id = id,
-                                index = index,
-                                label = label,
-                                language = language,
-                                isSelected = isSelected,
-                                isExternal = isExternal,
-                                isSupported = group.isTrackSupported(i, /* allowExceedsCapabilities = */ true),
-                                mimeType = effectiveSubtitleMime
-                            )
-                        )
-                    }
-                }
-            }
-        }
-
+        val audioTracks = tracks.toAudioTracks()
+        val subtitleTracks = tracks.toSubtitleTracks(externalSubtitleLabels)
+        val selectedSubtitle = subtitleTracks.lastOrNull { it.isSelected }
         _trackSelection.value = _trackSelection.value.copy(
             availableAudioTracks = audioTracks,
             availableSubtitleTracks = subtitleTracks,
-            selectedAudioTrackIndex = selectedAudioIndex,
-            selectedSubtitleTrackIndex = selectedSubtitleIndex,
-            subtitlesEnabled = selectedSubtitleIndex != null
+            selectedAudioTrackIndex = audioTracks.lastOrNull { it.isSelected }?.index,
+            selectedSubtitleTrackIndex = selectedSubtitle?.index,
+            subtitlesEnabled = selectedSubtitle != null
         )
     }
 
@@ -1656,18 +1266,8 @@ class Media3PlaybackController(
     private fun useDecoder(strategy: Int) {
         if (currentDecoderStrategy == strategy) return
         currentDecoderStrategy = strategy
-        _decoderStrategy.value = strategy
-        hasAttemptedSoftwareFallback = (strategy == 2)
-        _isCompatibilityMode.value = (strategy == 2)
-        _compatibilityNotice.value = if (strategy == 2) AppText.get(R.string.player_playing_in_compatibility_mode_software_decoder) else null
-        if (strategy == 2) {
-            _failedCodecName.value = AppText.get(R.string.player_hardware_decoder_manual_override)
-            _failureReason.value = AppText.get(R.string.player_software_decoding_explicitly_enabled_via)
-        } else {
-            _failedCodecName.value = null
-            _failureReason.value = null
-        }
-        updatePlaybackStats()
+        hasAttemptedSoftwareFallback = strategy == DecoderStrategy.SOFTWARE
+        showDecoderInUse()
 
         if (player.currentMediaItem != null && player.playbackState != Player.STATE_IDLE) {
             val wasPlaying = player.playWhenReady
@@ -1681,11 +1281,8 @@ class Media3PlaybackController(
     override suspend fun retryPlayback() {
         if (player.currentMediaItem == null) return
         stalledReason = null
-        startWatchdog?.cancel()
-        startWatchdog = null
-        player.stop()
-        player.prepare()
-        player.play()
+        cancelStartWatch()
+        restartPlayer()
         updatePlaybackState()
         updateStartWatch()
     }
@@ -1697,7 +1294,7 @@ class Media3PlaybackController(
         pausedAtItemEnd = false
         player.pause()
         val exo = player as? ExoPlayer
-        val fps = (exo?.videoFormat ?: currentVideoFormat)?.frameRate?.takeIf { it > 0f } ?: DEFAULT_FRAME_RATE
+        val fps = statsTracker.videoFormat?.frameRate?.takeIf { it > 0f } ?: DEFAULT_FRAME_RATE
         val frameMs = 1000.0 / fps
         val position = player.currentPosition.coerceAtLeast(0L)
         // Continue from the previous *unrounded* target while stepping repeatedly: rounding every step to whole
@@ -1719,7 +1316,7 @@ class Media3PlaybackController(
     }
 
     override suspend fun setVideoEnabled(enabled: Boolean) {
-        val params = try { player.trackSelectionParameters } catch (_: Throwable) { null } ?: return
+        val params = player.trackSelectionParameters
         player.trackSelectionParameters = params.buildUpon()
             .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, !enabled)
             .build()
@@ -1733,8 +1330,7 @@ class Media3PlaybackController(
         sleepTimer.close()
         positionTickerJob?.cancel()
         positionTickerJob = null
-        startWatchdog?.cancel()
-        startWatchdog = null
+        cancelStartWatch()
         scope.cancel()
         player.removeListener(playerListener)
         (player as? ExoPlayer)?.removeAnalyticsListener(analyticsListener)
@@ -1753,20 +1349,19 @@ class Media3PlaybackController(
             PlaybackException.ERROR_CODE_IO_NO_PERMISSION,
             PlaybackException.ERROR_CODE_IO_UNSPECIFIED
         )
+        val DECODER_ERRORS = setOf(
+            PlaybackException.ERROR_CODE_DECODING_FAILED,
+            PlaybackException.ERROR_CODE_DECODER_INIT_FAILED,
+            PlaybackException.ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES,
+            PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED
+        )
+        val CONTAINER_ERRORS = setOf(
+            PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED,
+            PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED
+        )
+        val AUDIO_TRACK_ERRORS = setOf(
+            PlaybackException.ERROR_CODE_AUDIO_TRACK_INIT_FAILED,
+            PlaybackException.ERROR_CODE_AUDIO_TRACK_WRITE_FAILED
+        )
     }
-}
-
-/** Fewer frames than this (about a second of video) say nothing about a rate. */
-internal const val MIN_FRAMES_FOR_DROP_RATE = 30
-
-/**
- * Share of frames dropped, as a percentage, for the stats overlay (audit FUNC-10). The overlay turns the line into a
- * warning above 5%, so a rate from the first few frames (one drop in two would read 50%) is held back until there are
- * [MIN_FRAMES_FOR_DROP_RATE] frames to judge by; the count of dropped frames is shown regardless.
- */
-internal fun dropPercentage(dropped: Int, rendered: Int): Float {
-    val total = dropped + rendered
-    if (total < MIN_FRAMES_FOR_DROP_RATE || dropped <= 0) return 0f
-    val raw = dropped.toFloat() / total.toFloat() * 100f
-    return kotlin.math.round(raw * 10f) / 10f
 }
