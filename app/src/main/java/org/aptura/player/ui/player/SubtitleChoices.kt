@@ -1,5 +1,7 @@
 package org.aptura.player.ui.player
 
+import android.graphics.Color
+import androidx.core.graphics.toColorInt
 import kotlinx.coroutines.flow.update
 import org.aptura.player.core.settings.PlayerSettingsStore
 import org.aptura.player.domain.model.DomainExternalSubtitle
@@ -77,5 +79,15 @@ internal class SubtitleChoices(private val session: PlayerSession, private val s
         session.launch {
             settingsRepository?.updateSubtitleEncoding(encoding)
         }
+    }
+}
+
+/** The stored subtitle colour. A value that is no colour, from a hand-edited backup for example, shows as white. */
+internal fun subtitleColorOrWhite(hex: String): Int = when {
+    hex.isEmpty() -> Color.WHITE
+    else -> try {
+        hex.toColorInt()
+    } catch (_: IllegalArgumentException) {
+        Color.WHITE
     }
 }

@@ -610,7 +610,6 @@
     <string name="media_could_not_delete_this_file">تعذّر حذف هذا الملف.</string>
     <string name="media_could_not_move_video">تعذّر نقل الفيديو.</string>
     <string name="media_custom_folder">مجلد مخصص</string>
-    <string name="media_invalid_file_location">موقع الملف غير صالح.</string>
     <string name="media_mono_1_0_ch">أحادي (1.0 قناة)</string>
     <string name="media_move_failed">فشل النقل.</string>
     <string name="media_no_app_available_to_handle_this">لا يوجد تطبيق لتنفيذ هذا الطلب.</string>

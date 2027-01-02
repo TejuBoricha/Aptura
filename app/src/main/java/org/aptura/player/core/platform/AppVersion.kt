@@ -2,6 +2,7 @@ package org.aptura.player.core.platform
 
 import android.content.Context
 import android.content.pm.PackageInfo
+import android.content.pm.PackageManager
 import android.os.Build
 import org.aptura.player.R
 
@@ -27,7 +28,7 @@ object AppVersion {
 
     private fun packageInfo(context: Context): PackageInfo? = try {
         context.packageManager.getPackageInfo(context.packageName, 0)
-    } catch (_: Throwable) {
+    } catch (_: PackageManager.NameNotFoundException) {
         null
     }
 

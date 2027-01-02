@@ -23,9 +23,6 @@ fun Context.safeStartActivity(
     return try {
         startActivity(targetIntent)
         true
-    } catch (_: ActivityNotFoundException) {
-        Toast.makeText(this, errorMessage, Toast.LENGTH_SHORT).show()
-        false
     } catch (_: Exception) {
         Toast.makeText(this, errorMessage, Toast.LENGTH_SHORT).show()
         false

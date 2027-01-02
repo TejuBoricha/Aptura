@@ -24,7 +24,7 @@ object MediaPathResolver {
         uriString: String,
         primaryStorageRoot: () -> String = { Environment.getExternalStorageDirectory().absolutePath }
     ): String? {
-        val uri = try { uriString.toUri() } catch (_: Throwable) { return null }
+        val uri = uriString.toUri()
         return when {
             uri.scheme == "file" -> uri.path?.takeIf { it.isNotBlank() }
             uri.scheme == "content" && uri.authority == MediaStore.AUTHORITY -> fromMediaStore(context, uri, primaryStorageRoot)

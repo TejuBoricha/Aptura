@@ -565,7 +565,6 @@
     <string name="media_could_not_delete_this_file">No se pudo eliminar este archivo.</string>
     <string name="media_could_not_move_video">No se pudo mover el video.</string>
     <string name="media_custom_folder">Carpeta personalizada</string>
-    <string name="media_invalid_file_location">Ubicación de archivo no válida.</string>
     <string name="media_mono_1_0_ch">Mono (1.0 canales)</string>
     <string name="media_move_failed">No se pudo mover.</string>
     <string name="media_no_app_available_to_handle_this">No hay ninguna app para atender esta solicitud.</string>

@@ -73,7 +73,7 @@ class SafTreeScanner(
 
         val rootDocId = try {
             DocumentsContract.getTreeDocumentId(treeUri)
-        } catch (_: Throwable) {
+        } catch (_: IllegalArgumentException) {
             return@withContext emptyList()
         }
 
@@ -89,13 +89,7 @@ class SafTreeScanner(
             coroutineContext.ensureActive()
             val (parentDocId, currentFolderPath) = directoryQueue.removeFirst()
 
-            val childrenUri = try {
-                DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, parentDocId)
-            } catch (cancel: CancellationException) {
-                throw cancel
-            } catch (_: Throwable) {
-                continue
-            }
+            val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, parentDocId)
 
             // Phase 1: Query child documents in current folder
             val childEntries = mutableListOf<SafEntry>()

@@ -550,7 +550,6 @@
     <string name="media_could_not_delete_this_file">Diese Datei konnte nicht gelöscht werden.</string>
     <string name="media_could_not_move_video">Das Video konnte nicht verschoben werden.</string>
     <string name="media_custom_folder">Eigener Ordner</string>
-    <string name="media_invalid_file_location">Ungültiger Speicherort.</string>
     <string name="media_mono_1_0_ch">Mono (1.0 Kanal)</string>
     <string name="media_move_failed">Verschieben fehlgeschlagen.</string>
     <string name="media_no_app_available_to_handle_this">Keine App für diese Anfrage verfügbar.</string>

@@ -201,11 +201,8 @@ class MainActivity : ComponentActivity() {
         // but locking/turning off the display must still honour the screen-lock pause policy.
         if (isInPictureInPictureMode && isScreenInteractive) return false
 
-        val isVideoTrackDisabled = try {
+        val isVideoTrackDisabled =
             player?.trackSelectionParameters?.disabledTrackTypes?.contains(C.TRACK_TYPE_VIDEO) == true
-        } catch (_: Throwable) {
-            false
-        }
         // If the user explicitly switched the player into Audio-only mode (not a background video-disable),
         // keep playing audio even when the screen locks.
         val isExplicitAudioOnly = isVideoTrackDisabled && !PlayerManager.videoDisabledForBackground
@@ -306,12 +303,7 @@ class MainActivity : ComponentActivity() {
         if (!isPlayerRouteActive) return false
         val player = PlayerManager.activeController?.player ?: return false
         if (!player.isPlaying) return false
-        val isVideoDisabled = try {
-            player.trackSelectionParameters.disabledTrackTypes.contains(C.TRACK_TYPE_VIDEO)
-        } catch (_: Throwable) {
-            false
-        }
-        return !isVideoDisabled
+        return C.TRACK_TYPE_VIDEO !in player.trackSelectionParameters.disabledTrackTypes
     }
 
     private fun observePlayerForPictureInPicture() {

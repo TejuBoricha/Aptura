@@ -2,7 +2,6 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>TooGenericExceptionCaught:AppVersion.kt$AppVersion$_: Throwable</ID>
     <ID>TooGenericExceptionCaught:ApturaApplication.kt$ApturaApplication$_: Throwable</ID>
     <ID>TooGenericExceptionCaught:ApturaDiagnostics.kt$ApturaDiagnostics$_: Throwable</ID>
     <ID>TooGenericExceptionCaught:ApturaMediaFileManager.kt$ApturaMediaFileManager$_: Throwable</ID>
@@ -14,13 +13,11 @@
     <ID>TooGenericExceptionCaught:DiagnosticStore.kt$DiagnosticStore$_: Throwable</ID>
     <ID>TooGenericExceptionCaught:ExternalIntentLauncher.kt$_: Exception</ID>
     <ID>TooGenericExceptionCaught:FrameCaptureCoordinator.kt$FrameCaptureCoordinator$_: Throwable</ID>
-    <ID>TooGenericExceptionCaught:MainActivity.kt$MainActivity$_: Throwable</ID>
     <ID>TooGenericExceptionCaught:Media3PlaybackController.kt$Media3PlaybackController$_: Exception</ID>
     <ID>TooGenericExceptionCaught:MediaDeleteFlow.kt$_: Exception</ID>
     <ID>TooGenericExceptionCaught:MediaDeleter.kt$MediaDeleter$_: Throwable</ID>
     <ID>TooGenericExceptionCaught:MediaDetailsSheet.kt$_: Exception</ID>
     <ID>TooGenericExceptionCaught:MediaFileTransfer.kt$MediaFileTransfer$_: Exception</ID>
-    <ID>TooGenericExceptionCaught:MediaLanguageLabels.kt$MediaLanguageLabels$_: Throwable</ID>
     <ID>TooGenericExceptionCaught:MediaLibraryViewModel.kt$MediaLibraryViewModel$t: Throwable</ID>
     <ID>TooGenericExceptionCaught:MediaMetadataInspector.kt$MediaMetadataInspector$_: Throwable</ID>
     <ID>TooGenericExceptionCaught:MediaMoveFlow.kt$_: Exception</ID>
@@ -34,27 +31,19 @@
     <ID>TooGenericExceptionCaught:MediaScanWorker.kt$MediaScanWorker$_: Throwable</ID>
     <ID>TooGenericExceptionCaught:MediaScanWorker.kt$MediaScanWorker$e: Exception</ID>
     <ID>TooGenericExceptionCaught:MediaScanWorker.kt$MediaScanWorker.Companion$_: Throwable</ID>
-    <ID>TooGenericExceptionCaught:MediaTransferJournal.kt$MediaTransferJournal$_: Exception</ID>
     <ID>TooGenericExceptionCaught:MediaTransferWorker.kt$MediaTransferWorker$error: Exception</ID>
     <ID>TooGenericExceptionCaught:Navigation.kt$_: Exception</ID>
     <ID>TooGenericExceptionCaught:Navigation.kt$e: Exception</ID>
     <ID>TooGenericExceptionCaught:PlaybackProgressRecorder.kt$PlaybackProgressRecorder$_: Exception</ID>
     <ID>TooGenericExceptionCaught:PlayerManager.kt$PlayerManager$_: Throwable</ID>
-    <ID>TooGenericExceptionCaught:PlayerVideoSurface.kt$_: Throwable</ID>
-    <ID>TooGenericExceptionCaught:PlayerViewModel.kt$PlayerViewModel$_: Throwable</ID>
     <ID>TooGenericExceptionCaught:SafTreeScanner.kt$SafTreeScanner$_: Throwable</ID>
     <ID>TooGenericExceptionCaught:ScrubPreviewCoordinator.kt$ScrubPreviewCoordinator$_: Throwable</ID>
     <ID>TooGenericExceptionCaught:SidecarSubtitleDetector.kt$SidecarSubtitleDetector$_: Throwable</ID>
     <ID>TooGenericExceptionCaught:StorageVolumeReceiver.kt$StorageVolumeReceiver$_: Throwable</ID>
-    <ID>TooGenericExceptionCaught:SubtitleCharsetNormalizer.kt$SubtitleCharsetNormalizer$_: Throwable</ID>
     <ID>TooGenericExceptionCaught:SubtitleFileValidator.kt$SubtitleFileValidator$_: Throwable</ID>
     <ID>TooGenericExceptionCaught:SubtitleFileValidator.kt$SubtitleFileValidator$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:SubtitleSheet.kt$_: Throwable</ID>
     <ID>TooGenericExceptionCaught:SubtitleZipExtractor.kt$SubtitleZipExtractor$e: Throwable</ID>
     <ID>TooGenericExceptionCaught:ThumbnailRepository.kt$ThumbnailRepository$_: Throwable</ID>
     <ID>TooGenericExceptionCaught:ThumbnailRepository.kt$ThumbnailRepository$t: Throwable</ID>
-    <ID>TooGenericExceptionCaught:VideoMetadata.kt$_: Throwable</ID>
-    <ID>TooGenericExceptionCaught:VobSubSubtitleParser.kt$VobSubSubtitleParser$_: Exception</ID>
-    <ID>TooGenericExceptionCaught:WindowBrightness.kt$WindowBrightness.Companion$_: Throwable</ID>
   </CurrentIssues>
 </SmellBaseline>

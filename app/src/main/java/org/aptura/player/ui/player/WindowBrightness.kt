@@ -1,6 +1,7 @@
 package org.aptura.player.ui.player
 
 import android.content.Context
+import android.content.res.Resources
 import android.media.AudioManager
 import android.provider.Settings
 import android.view.Window
@@ -99,7 +100,6 @@ class WindowBrightness(
                 }
             } catch (_: Settings.SettingNotFoundException) {
                 // Fall back to integer SCREEN_BRIGHTNESS below.
-            } catch (_: Throwable) {
             }
 
             val raw = try {
@@ -110,7 +110,7 @@ class WindowBrightness(
             val resMax = try {
                 val id = context.resources.getIdentifier("config_screenBrightnessSettingMaximum", "integer", "android")
                 if (id != 0) context.resources.getInteger(id) else 255
-            } catch (_: Throwable) {
+            } catch (_: Resources.NotFoundException) {
                 255
             }
             val maxScale = resolveBrightnessScaleMax(raw, resMax).toFloat()

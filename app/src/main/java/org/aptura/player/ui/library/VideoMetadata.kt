@@ -1,5 +1,6 @@
 package org.aptura.player.ui.library
 
+import android.text.format.DateFormat
 import org.aptura.player.R
 import org.aptura.player.core.platform.AppText
 import org.aptura.player.domain.model.LibraryDetail
@@ -50,19 +51,11 @@ internal fun formatAddedDate(
         then.dayKey() == now.dayKey() -> "today"
         then.dayKey() == yesterday.dayKey() -> "yesterday"
         then.get(Calendar.YEAR) == now.get(Calendar.YEAR) -> {
-            val pattern = try {
-                android.text.format.DateFormat.getBestDateTimePattern(locale, "MMMd")
-            } catch (_: Throwable) {
-                null
-            }?.takeIf { it.isNotBlank() } ?: "MMM d"
+            val pattern = DateFormat.getBestDateTimePattern(locale, "MMMd")
             SimpleDateFormat(pattern, locale).format(Date(seconds * 1000L))
         }
         else -> {
-            val pattern = try {
-                android.text.format.DateFormat.getBestDateTimePattern(locale, "yMMMd")
-            } catch (_: Throwable) {
-                null
-            }?.takeIf { it.isNotBlank() } ?: "MMM d, yyyy"
+            val pattern = DateFormat.getBestDateTimePattern(locale, "yMMMd")
             SimpleDateFormat(pattern, locale).format(Date(seconds * 1000L))
         }
     }

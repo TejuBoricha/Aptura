@@ -370,12 +370,6 @@ class MediaRepositoryImpl(
     }
 
     override suspend fun getChapters(uri: String): List<Chapter> = withContext(ioDispatcher) {
-        val ctx = context ?: return@withContext emptyList()
-        try {
-            val parsedUri = Uri.parse(uri)
-            ChapterExtractor.extractChapters(ctx, parsedUri)
-        } catch (_: Throwable) {
-            emptyList()
-        }
+        context?.let { ChapterExtractor.extractChapters(it, Uri.parse(uri)) }.orEmpty()
     }
 }

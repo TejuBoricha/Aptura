@@ -745,6 +745,8 @@ private fun AppNavHost(
                             try {
                                 container.backups.export(uri)
                                 showMainThreadToast(context, AppText.get(R.string.app_backup_exported_successfully), Toast.LENGTH_SHORT)
+                            } catch (e: CancellationException) {
+                                throw e
                             } catch (e: Exception) {
                                 ApturaDiagnostics.logEvent(
                                     code = EventCode.EV_006,
@@ -923,6 +925,8 @@ private fun AppNavHost(
                         coroutineScope.launch(Dispatchers.IO) {
                             try {
                                 ThumbnailRepository.clearCache(context)
+                            } catch (e: CancellationException) {
+                                throw e
                             } catch (e: Exception) {
                                 ApturaDiagnostics.logEvent(
                                     code = EventCode.EV_008,
@@ -998,6 +1002,8 @@ private fun AppNavHost(
                                                     playerViewModel.setRecentDownloadedSubtitle(recent.first())
                                                 }
                                             }
+                                        } catch (e: CancellationException) {
+                                            throw e
                                         } catch (e: Exception) {
                                             ApturaDiagnostics.logEvent(
                                                 code = EventCode.EV_015,
