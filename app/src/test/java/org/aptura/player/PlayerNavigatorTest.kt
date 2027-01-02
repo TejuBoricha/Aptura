@@ -4,7 +4,10 @@ import android.content.pm.ActivityInfo
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.common.PlaybackParameters
+import androidx.media3.common.Player
+import androidx.media3.common.TrackSelectionParameters
+import androidx.media3.common.Tracks
 import androidx.navigation3.runtime.NavKey
 import java.lang.reflect.Proxy
 import kotlinx.coroutines.flow.Flow
@@ -15,7 +18,6 @@ import org.aptura.player.data.playback.Media3PlaybackController
 import org.aptura.player.domain.model.DomainMediaItem
 import org.aptura.player.domain.repository.MediaRepository
 import org.aptura.player.ui.player.PlayerViewModel
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -41,7 +43,7 @@ class PlayerNavigatorTest {
     private val dispatcher = StandardTestDispatcher()
     private val backStack = mutableListOf<NavKey>(MediaLibrary)
     private val externalLaunch = mutableStateOf(false)
-    private lateinit var exoPlayer: ExoPlayer
+    private var isPlayRequested = false
     private lateinit var viewModel: PlayerViewModel
     private lateinit var navigator: PlayerNavigator
 
@@ -50,9 +52,8 @@ class PlayerNavigatorTest {
 
     @Before
     fun setUp() {
-        exoPlayer = ExoPlayer.Builder(composeRule.activity).build()
         val controller = Media3PlaybackController(
-            player = exoPlayer,
+            player = playerWithoutPlayback(),
             scope = TestScope(dispatcher),
             mainDispatcher = dispatcher,
             enablePositionTicker = false,
@@ -61,9 +62,6 @@ class PlayerNavigatorTest {
         viewModel = PlayerViewModel(controller, emptyLibrary(), dispatcher = dispatcher)
         navigator = PlayerNavigator(backStack, viewModel, externalLaunch, composeRule.activity)
     }
-
-    @After
-    fun tearDown() = exoPlayer.release()
 
     @Test
     fun aVideoFromTheLibrary_opensThePlayer_andLeavingItStaysInAptura() {
@@ -81,12 +79,12 @@ class PlayerNavigatorTest {
     fun leavingThePlayer_pausesTheVideo() {
         navigator.play(first, listOf(first))
         dispatcher.scheduler.runCurrent()
-        assertTrue("the video must have been started", exoPlayer.playWhenReady)
+        assertTrue("the video must have been started", isPlayRequested)
 
         navigator.onLeft()
         dispatcher.scheduler.runCurrent()
 
-        assertFalse("the video must not go on under the library", exoPlayer.playWhenReady)
+        assertFalse("the video must not go on under the library", isPlayRequested)
     }
 
     @Test
@@ -220,6 +218,33 @@ class PlayerNavigatorTest {
         sizeBytes = 1L,
         mimeType = "video/mp4"
     )
+
+    /**
+     * Only remembers whether it was asked to play. A real ExoPlayer would open the video on threads of its own and stop
+     * them halfway, which can leave Robolectric's native code half loaded for every test that follows in the same process.
+     */
+    private fun playerWithoutPlayback(): Player = Proxy.newProxyInstance(
+        Player::class.java.classLoader,
+        arrayOf(Player::class.java)
+    ) { _, method, args ->
+        when (method.name) {
+            "play" -> { isPlayRequested = true; null }
+            "pause" -> { isPlayRequested = false; null }
+            "setPlayWhenReady" -> { isPlayRequested = args[0] as Boolean; null }
+            "getPlayWhenReady" -> isPlayRequested
+            "getPlaybackState" -> Player.STATE_IDLE
+            "getPlaybackParameters" -> PlaybackParameters.DEFAULT
+            "getTrackSelectionParameters" -> TrackSelectionParameters.DEFAULT_WITHOUT_CONTEXT
+            "getCurrentTracks" -> Tracks.EMPTY
+            else -> when (method.returnType) {
+                Int::class.javaPrimitiveType -> 0
+                Long::class.javaPrimitiveType -> 0L
+                Boolean::class.javaPrimitiveType -> false
+                Float::class.javaPrimitiveType -> 0f
+                else -> null
+            }
+        }
+    } as Player
 
     private fun emptyLibrary(): MediaRepository = Proxy.newProxyInstance(
         MediaRepository::class.java.classLoader,
