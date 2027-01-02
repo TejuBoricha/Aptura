@@ -7,6 +7,7 @@ import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.aptura.player.data.repository.MediaRepositoryImpl
+import org.aptura.player.data.repository.MediaRepositoryImpl.Companion.EXTERNAL_FOLDER_PATH
 import org.aptura.player.data.scanner.FileReconciliationEngine
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -110,15 +111,42 @@ class ApturaDatabaseRealSqlTest {
 
         assertEquals(listOf("Keep"), dao.getAllVideosSortedByDate().first().map { it.title })
         assertEquals(listOf("Movies"), dao.getAllFolders().first())
-        assertTrue(dao.searchVideos("Secret").first().isEmpty())
-        assertEquals(1, dao.getMediaItemCount())
-        assertEquals(1_000L, dao.getTotalSizeBytes())
+        assertEquals(LibraryTotals(1, 60_000L, 1_000L), dao.observeLibraryTotals(EXTERNAL_FOLDER_PATH).first())
         assertEquals(1, dao.getHiddenCount().first())
 
         dao.restoreAllHidden()
 
         assertEquals(setOf("Keep", "Secret"), dao.getAllVideosSortedByDate().first().map { it.title }.toSet())
         assertEquals(0, dao.getHiddenCount().first())
+    }
+
+    @Test
+    fun totalsAndTheMissingCount_leaveOutHiddenVideosAndThoseFromOtherApps() = runBlocking {
+        val dao = db.mediaItemDao()
+        assertEquals("an empty library", LibraryTotals(0, 0L, 0L), dao.observeLibraryTotals(EXTERNAL_FOLDER_PATH).first())
+
+        fun video(id: Long) = scanned(mediaStoreId = id, uri = "content://media/$id", title = "Video $id", sizeBytes = 1_000L * id)
+        dao.insertOrUpdate(video(1))
+        dao.insertOrUpdate(video(2).copy(isMissing = true))
+        dao.insertOrUpdate(video(3).copy(isMissing = true, isHidden = true))
+        dao.insertOrUpdate(video(4).copy(isMissing = true, folderPath = EXTERNAL_FOLDER_PATH))
+
+        assertEquals(LibraryTotals(2, 120_000L, 3_000L), dao.observeLibraryTotals(EXTERNAL_FOLDER_PATH).first())
+        assertEquals(1, dao.observeMissingCount(EXTERNAL_FOLDER_PATH).first())
+    }
+
+    @Test
+    fun showingAHiddenVideoAgain_changesNothingElse() = runBlocking {
+        val dao = db.mediaItemDao()
+        val uri = "content://media/1"
+        dao.insertOrUpdate(scanned(mediaStoreId = 1, uri = uri))
+        dao.updatePlaybackPosition(uri, 12_000L, false, 77L)
+        val before = dao.getVideoByUri(uri)
+
+        dao.hideByUri(uri)
+        dao.unhideByUri(uri)
+
+        assertEquals(before, dao.getVideoByUri(uri))
     }
 
     // --- DATA-12: removing a folder removes that folder and nothing that merely starts like it ---
@@ -324,7 +352,7 @@ class ApturaDatabaseRealSqlTest {
         assertTrue(stays.isMissing)
         assertEquals(41_314L, stays.playbackPositionMs)
         assertEquals(1, db.bookmarkDao().getBookmarksForMedia(original.uri).first().size)
-        assertTrue("it is listed as a missing video", db.mediaItemDao().getMissingVideos().first().any { it.uri == original.uri })
+        assertEquals("it is counted as a missing video", 1, db.mediaItemDao().observeMissingCount(EXTERNAL_FOLDER_PATH).first())
     }
 
     @Test

@@ -17,19 +17,9 @@ interface MediaRepository {
     fun getAllVideos(): Flow<List<DomainMediaItem>>
 
     /**
-     * Emits all videos located within a specific directory folder path.
-     */
-    fun getVideosInFolder(folderPath: String): Flow<List<DomainMediaItem>>
-
-    /**
      * Emits all unique folder paths containing media files.
      */
     fun getAllFolders(): Flow<List<String>>
-
-    /**
-     * Emits videos matching the text search query (title or display name).
-     */
-    fun searchVideos(query: String): Flow<List<DomainMediaItem>>
 
     /**
      * Retrieves a single media item by its URI, or null if not indexed.
@@ -89,14 +79,9 @@ interface MediaRepository {
     )
 
     /**
-     * Computes high-level library statistics for SCR-014 (total videos, duration, and disk footprint).
+     * Emits how many videos the library holds, how long they play and how much space they take, for Settings (APP-12).
      */
-    suspend fun getLibraryStatistics(): LibraryStatistics
-
-    /**
-     * Observes high-level library statistics reactively for Settings (APP-12).
-     */
-    fun observeLibraryStatistics(): Flow<LibraryStatistics> = kotlinx.coroutines.flow.flowOf(LibraryStatistics())
+    fun observeLibraryStatistics(): Flow<LibraryStatistics> = flowOf(LibraryStatistics())
 
     /**
      * Emits the saved bookmarks for a media item, ordered chronologically by timestamp (FR-CTRL-011).
@@ -108,10 +93,8 @@ interface MediaRepository {
      */
     suspend fun addBookmark(mediaUri: String, timestampMs: Long, note: String = ""): Long
 
-    /**
-     * Emits videos flagged as missing (unmounted storage, moved or deleted) (FR-LIB-018, FR-LIB-021).
-     */
-    fun getMissingVideos(): Flow<List<DomainMediaItem>>
+    /** Emits how many videos are missing: on storage that is not connected, moved or deleted (FR-LIB-018, FR-LIB-021). */
+    fun getMissingVideoCount(): Flow<Int>
 
     /**
      * Purges missing items from the library database.

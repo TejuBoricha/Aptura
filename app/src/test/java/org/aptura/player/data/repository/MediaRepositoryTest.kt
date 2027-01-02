@@ -9,6 +9,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.aptura.player.data.database.BookmarkDao
 import org.aptura.player.data.database.BookmarkEntity
+import org.aptura.player.data.database.LibraryTotals
 import org.aptura.player.data.database.MediaItemDao
 import org.aptura.player.data.database.MediaItemEntity
 import org.junit.Assert.assertEquals
@@ -53,16 +54,6 @@ class MediaRepositoryTest {
                 .sortedByDescending { it.lastPlayedTimestamp }
         }
 
-        override fun getAllVideosSortedByTitle(): Flow<List<MediaItemEntity>> {
-            return items.map { list -> list.sortedBy { it.title } }
-        }
-
-        override fun getVideosByFolder(folderPath: String): Flow<List<MediaItemEntity>> {
-            return items.map { list ->
-                list.filter { it.folderPath == folderPath }.sortedBy { it.title }
-            }
-        }
-
         override fun getAllFolders(): Flow<List<String>> {
             return items.map { list ->
                 list.map { it.folderPath }.filter { it.isNotBlank() }.distinct().sorted()
@@ -71,19 +62,6 @@ class MediaRepositoryTest {
 
         override suspend fun getVideoByUri(uri: String): MediaItemEntity? {
             return items.value.find { it.uri == uri }
-        }
-
-        override suspend fun getVideoByMediaStoreId(mediaStoreId: Long): MediaItemEntity? {
-            return items.value.find { it.mediaStoreId == mediaStoreId }
-        }
-
-        override fun searchVideos(query: String): Flow<List<MediaItemEntity>> {
-            return items.map { list ->
-                list.filter {
-                    it.title.contains(query, ignoreCase = true) ||
-                        it.displayName.contains(query, ignoreCase = true)
-                }.sortedBy { it.title }
-            }
         }
 
         override suspend fun updatePlaybackPosition(
@@ -131,6 +109,10 @@ class MediaRepositoryTest {
             items.value = items.value.map { if (it.uri == uri) it.copy(isHidden = true) else it }
         }
 
+        override suspend fun unhideByUri(uri: String) {
+            items.value = items.value.map { if (it.uri == uri) it.copy(isHidden = false) else it }
+        }
+
         override suspend fun setFavoriteByUri(uri: String, isFavorite: Boolean) {
             items.value = items.value.map { if (it.uri == uri) it.copy(isFavorite = isFavorite) else it }
         }
@@ -158,32 +140,22 @@ class MediaRepositoryTest {
             items.value = items.value.filter { !it.uri.startsWith(uriPrefix) }
         }
 
-        override suspend fun updateMissingStatusByIds(ids: List<Long>, isMissing: Boolean) {
-            items.value = items.value.map {
-                if (it.id in ids) it.copy(isMissing = isMissing) else it
-            }
-        }
-
         override suspend fun updateMissingStatusByUri(uri: String, isMissing: Boolean) {
             items.value = items.value.map {
                 if (it.uri == uri) it.copy(isMissing = isMissing) else it
             }
         }
 
-        override fun getMissingVideos(): Flow<List<MediaItemEntity>> {
-            return items.map { list -> list.filter { it.isMissing } }
-        }
+        override fun observeMissingCount(excludedFolder: String): Flow<Int> =
+            items.map { list -> list.count { it.isMissing && !it.isHidden && it.folderPath != excludedFolder } }
 
         override suspend fun getRemovableMissingUris(excludedFolder: String): List<String> =
             items.value.filter { it.isMissing && !it.isHidden && it.folderPath != excludedFolder }.map { it.uri }
 
-        override suspend fun getMediaItemCount(): Int = items.value.size
-
-        override suspend fun getTotalDurationMs(): Long? =
-            items.value.sumOf { it.durationMs }.takeIf { items.value.isNotEmpty() }
-
-        override suspend fun getTotalSizeBytes(): Long? =
-            items.value.sumOf { it.sizeBytes }.takeIf { items.value.isNotEmpty() }
+        override fun observeLibraryTotals(excludedFolder: String): Flow<LibraryTotals> = items.map { list ->
+            val visible = list.filter { !it.isHidden && it.folderPath != excludedFolder }
+            LibraryTotals(visible.size, visible.sumOf { it.durationMs }, visible.sumOf { it.sizeBytes })
+        }
 
         override suspend fun updatePlaybackPreferences(
             uri: String,
@@ -332,42 +304,6 @@ class MediaRepositoryTest {
     }
 
     @Test
-    fun searchVideos_filtersMatchesAccurately() = runTest(testDispatcher) {
-        val fakeDao = FakeMediaItemDao()
-        val repo = MediaRepositoryImpl(fakeDao, testDispatcher)
-
-        val item1 = MediaItemEntity(
-            id = 1,
-            mediaStoreId = 101,
-            uri = "content://media/1",
-            title = "Nature Documentary",
-            displayName = "nature.mkv",
-            durationMs = 60000,
-            sizeBytes = 4096,
-            mimeType = "video/mkv"
-        )
-        val item2 = MediaItemEntity(
-            id = 2,
-            mediaStoreId = 102,
-            uri = "content://media/2",
-            title = "City Tour",
-            displayName = "city.mp4",
-            durationMs = 30000,
-            sizeBytes = 2048,
-            mimeType = "video/mp4"
-        )
-
-        fakeDao.insertOrUpdateAll(listOf(item1, item2))
-
-        repo.searchVideos("nature").test {
-            val list = awaitItem()
-            assertEquals(1, list.size)
-            assertEquals("Nature Documentary", list[0].title)
-            cancelAndIgnoreRemainingEvents()
-        }
-    }
-
-    @Test
     fun savePlaybackPosition_updatesEntityInDao() = runTest(testDispatcher) {
         val fakeDao = FakeMediaItemDao()
         val repo = MediaRepositoryImpl(fakeDao, testDispatcher)
@@ -474,7 +410,7 @@ class MediaRepositoryTest {
     }
 
     @Test
-    fun getLibraryStatistics_computesTotalsCorrectly() = runTest(testDispatcher) {
+    fun libraryStatistics_computesTotalsCorrectly() = runTest(testDispatcher) {
         val fakeDao = FakeMediaItemDao()
         val repo = MediaRepositoryImpl(fakeDao, testDispatcher)
 
@@ -500,7 +436,7 @@ class MediaRepositoryTest {
         )
         fakeDao.insertOrUpdateAll(listOf(item1, item2))
 
-        val stats = repo.getLibraryStatistics()
+        val stats = repo.observeLibraryStatistics().first()
         assertEquals(2, stats.totalVideos)
         assertEquals(200000L, stats.totalDurationMs)
         assertEquals(4000L, stats.totalSizeBytes)
@@ -735,15 +671,12 @@ class MediaRepositoryTest {
         val folders = repo.getAllFolders().first()
         assertEquals(listOf("Movies"), folders)
 
-        // Search excludes external single-open rows
-        assertTrue(repo.searchVideos("external_clip").first().isEmpty())
-
-        // Missing videos list excludes external single-open rows even if flagged in DAO
+        // The count of missing videos excludes external single-open rows even if flagged in DAO
         fakeMediaDao.updateMissingStatusByUri(externalUri, true)
-        assertTrue(repo.getMissingVideos().first().isEmpty())
+        assertEquals(0, repo.getMissingVideoCount().first())
 
         // Library statistics count only actual library items
-        val stats = repo.getLibraryStatistics()
+        val stats = repo.observeLibraryStatistics().first()
         assertEquals(1, stats.totalVideos)
         assertEquals(60_000L, stats.totalDurationMs)
         assertEquals(10_000L, stats.totalSizeBytes)
