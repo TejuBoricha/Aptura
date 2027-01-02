@@ -552,7 +552,6 @@
     <string name="media_could_not_delete_this_file">यह फ़ाइल नहीं मिटाई जा सकी।</string>
     <string name="media_could_not_move_video">वीडियो नहीं ले जाया जा सका।</string>
     <string name="media_custom_folder">आपका फ़ोल्डर</string>
-    <string name="media_invalid_file_location">फ़ाइल की जगह अमान्य है।</string>
     <string name="media_mono_1_0_ch">मोनो (1.0 चैनल)</string>
     <string name="media_move_failed">ले जाना विफल रहा।</string>
     <string name="media_no_app_available_to_handle_this">इस अनुरोध के लिए कोई ऐप नहीं है।</string>

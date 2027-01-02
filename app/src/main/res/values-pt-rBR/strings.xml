@@ -567,7 +567,6 @@
     <string name="media_could_not_delete_this_file">Não foi possível excluir este arquivo.</string>
     <string name="media_could_not_move_video">Não foi possível mover o vídeo.</string>
     <string name="media_custom_folder">Pasta personalizada</string>
-    <string name="media_invalid_file_location">Local de arquivo inválido.</string>
     <string name="media_mono_1_0_ch">Mono (1.0 canal)</string>
     <string name="media_move_failed">Falha ao mover.</string>
     <string name="media_no_app_available_to_handle_this">Nenhum app disponível para atender a este pedido.</string>

@@ -7,6 +7,7 @@ import org.aptura.player.R
 import org.aptura.player.core.media.SubtitleFileValidator
 import org.aptura.player.core.media.SubtitleValidationResult
 import java.io.File
+import java.io.IOException
 import java.nio.charset.Charset
 import java.util.Locale
 import org.aptura.player.core.platform.AppText
@@ -212,7 +213,7 @@ object SidecarSubtitleDetector {
             ).filter { it.isDirectory }
 
             for (cd in commonDirs) {
-                if (candidateDirs.none { try { it.canonicalPath == cd.canonicalPath } catch (_: Throwable) { it.path == cd.path } }) {
+                if (candidateDirs.none { try { it.canonicalPath == cd.canonicalPath } catch (_: IOException) { it.path == cd.path } }) {
                     candidateDirs.add(cd)
                     val subDirs = listOf(File(cd, "subs"), File(cd, "subtitles")).filter { it.isDirectory }
                     candidateDirs.addAll(subDirs)
@@ -221,7 +222,7 @@ object SidecarSubtitleDetector {
         }
 
         val distinctDirs = candidateDirs.distinctBy {
-            try { it.canonicalPath } catch (_: Throwable) { it.absolutePath }
+            try { it.canonicalPath } catch (_: IOException) { it.absolutePath }
         }
 
         for (dir in distinctDirs) {
@@ -232,7 +233,7 @@ object SidecarSubtitleDetector {
             try {
                 val p = Uri.parse(it.uri).path
                 if (p != null) File(p).canonicalPath else it.uri.lowercase()
-            } catch (_: Throwable) {
+            } catch (_: IOException) {
                 it.uri.lowercase()
             }
         }

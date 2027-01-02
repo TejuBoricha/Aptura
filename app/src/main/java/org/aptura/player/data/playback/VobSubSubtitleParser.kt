@@ -16,6 +16,7 @@ import androidx.media3.extractor.text.Subtitle
 import androidx.media3.extractor.text.SubtitleDecoder
 import androidx.media3.extractor.text.SubtitleParser
 import java.io.ByteArrayOutputStream
+import java.util.zip.DataFormatException
 import java.util.zip.Inflater
 
 /**
@@ -382,7 +383,7 @@ internal class VobSubSubtitleParser(
                         }
                     }
                     if (total >= 8) return out.toByteArray()
-                } catch (_: Exception) {
+                } catch (_: DataFormatException) {
                     // Not zlib-compressed; parse raw bytes below.
                 } finally {
                     inflater.end()

@@ -51,11 +51,7 @@ class MediaDeleter(
 ) {
 
     fun delete(uriString: String): DeleteOutcome {
-        val uri = try {
-            uriString.toUri()
-        } catch (_: Throwable) {
-            return DeleteOutcome.Failed(AppText.get(R.string.media_invalid_file_location))
-        }
+        val uri = uriString.toUri()
         val resolver = context.contentResolver
 
         return when {

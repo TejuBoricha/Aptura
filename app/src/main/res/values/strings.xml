@@ -553,7 +553,6 @@
     <string name="media_could_not_delete_this_file">Could not delete this file.</string>
     <string name="media_could_not_move_video">Could not move video.</string>
     <string name="media_custom_folder">Custom Folder</string>
-    <string name="media_invalid_file_location">Invalid file location.</string>
     <string name="media_mono_1_0_ch">Mono (1.0 ch)</string>
     <string name="media_move_failed">Move failed.</string>
     <string name="media_no_app_available_to_handle_this">No app available to handle this request.</string>

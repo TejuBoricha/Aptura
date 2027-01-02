@@ -3,6 +3,7 @@ package org.aptura.player.core.media
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
+import java.io.IOException
 import java.net.URLDecoder
 import java.nio.charset.Charset
 import org.aptura.player.R
@@ -83,7 +84,7 @@ object SubtitleFileValidator {
                         val buf = ByteArray(minOf(extracted.length().toInt(), 512))
                         java.io.FileInputStream(extracted).use { it.read(buf) }
                         buf
-                    } catch (_: Throwable) {
+                    } catch (_: IOException) {
                         ByteArray(0)
                     }
                     if (rawCheckBytes.isNotEmpty() && isBinaryOrImage(rawCheckBytes, rawCheckBytes.size)) {
@@ -227,7 +228,7 @@ object SubtitleFileValidator {
             return try {
                 val decoded = URLDecoder.decode(segment, "UTF-8")
                 decoded.substringAfterLast('/')
-            } catch (_: Throwable) {
+            } catch (_: IllegalArgumentException) {
                 segment.substringAfterLast('/')
             }
         }
@@ -323,7 +324,7 @@ object SubtitleFileValidator {
                 SubtitleCharsetNormalizer.isMicroDvd(firstFewLines) -> Pair("application/x-subrip", "MicroDVD")
                 else -> null
             }
-        } catch (_: Throwable) {
+        } catch (_: IOException) {
             null
         }
     }
@@ -334,7 +335,7 @@ object SubtitleFileValidator {
             file.bufferedReader(Charsets.UTF_8).use { reader ->
                 (1..25).any { reader.readLine()?.contains("-->") == true }
             }
-        } catch (_: Throwable) {
+        } catch (_: IOException) {
             false
         }
     }

@@ -62,7 +62,7 @@ object MediaTransferJournal {
         val raw = prefs(context).getString(KEY_JOB, null) ?: return null
         return try {
             json.decodeFromString<MediaTransferJob>(raw)
-        } catch (_: Exception) {
+        } catch (_: IllegalArgumentException) {
             // A corrupt journal must not crash the library. The next transfer overwrites it.
             null
         }

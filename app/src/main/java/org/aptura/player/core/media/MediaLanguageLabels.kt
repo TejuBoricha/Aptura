@@ -61,16 +61,8 @@ object MediaLanguageLabels {
         } ?: hyphenated
 
         val targetLocale = Locale.forLanguageTag(canonicalTag)
-        val englishName = try {
-            targetLocale.getDisplayLanguage(Locale.ENGLISH).trim()
-        } catch (_: Throwable) {
-            ""
-        }
-        val name = try {
-            targetLocale.getDisplayLanguage(displayLocale).trim()
-        } catch (_: Throwable) {
-            ""
-        }
+        val englishName = targetLocale.getDisplayLanguage(Locale.ENGLISH).trim()
+        val name = targetLocale.getDisplayLanguage(displayLocale).trim()
 
         return when {
             name.isEmpty() || englishName.isEmpty() -> null

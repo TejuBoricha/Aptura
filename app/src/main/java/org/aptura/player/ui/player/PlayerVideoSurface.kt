@@ -158,11 +158,7 @@ fun PlayerVideoSurface(
                     if (subtitleUseSystemStyle && isSystemCaptionsActive && systemUserStyle != null) {
                         style = CaptionStyleCompat.createFromCaptionStyle(systemUserStyle)
                     } else {
-                        val fgColor = try {
-                            Color.parseColor(subtitleTextColorHex)
-                        } catch (_: Throwable) {
-                            Color.WHITE
-                        }
+                        val fgColor = subtitleColorOrWhite(subtitleTextColorHex)
                         val bgColor = resolveSubtitleBoxColor(subtitleBackgroundEnabled, subtitleBackgroundOpacityPercent)
                         val edgeType = if (subtitleBackgroundEnabled) {
                             CaptionStyleCompat.EDGE_TYPE_NONE
