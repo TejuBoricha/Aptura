@@ -314,7 +314,7 @@ internal fun LibraryCompactRail(
                 } else {
                     null
                 },
-                colors = railItemColors(selected = state.selectedFolder == null)
+                colors = railItemColors()
             )
             NavigationRailItem(
                 selected = false,
@@ -325,7 +325,7 @@ internal fun LibraryCompactRail(
                 } else {
                     null
                 },
-                colors = railItemColors(selected = false)
+                colors = railItemColors()
             )
             NavigationRailItem(
                 selected = false,
@@ -349,7 +349,7 @@ internal fun LibraryCompactRail(
                 } else {
                     null
                 },
-                colors = railItemColors(selected = false)
+                colors = railItemColors()
             )
         }
         NavigationRailItem(
@@ -361,7 +361,7 @@ internal fun LibraryCompactRail(
             } else {
                 null
             },
-            colors = railItemColors(selected = false)
+            colors = railItemColors()
         )
         Spacer(Modifier.size(bottomPadding))
     }
@@ -710,7 +710,7 @@ private fun PrivacyLockup() {
 }
 
 @Composable
-private fun railItemColors(selected: Boolean) = NavigationRailItemDefaults.colors(
+private fun railItemColors() = NavigationRailItemDefaults.colors(
     selectedIconColor = ApturaColors.AccentPrimary,
     selectedTextColor = ApturaColors.AccentPrimary,
     indicatorColor = ApturaColors.AccentSubtle,

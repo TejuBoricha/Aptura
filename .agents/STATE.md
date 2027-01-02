@@ -76,7 +76,7 @@ copy found elsewhere, such as an old branch or `.agents/MEMORY.md`, as current. 
   launcher" now and then on CI. Their `recomposing_keeps...RegisteredAsItWas` tests check the cause, and every remaining
   `rememberLauncherForActivityResult` call site across `Navigation.kt`, `MediaLibraryScreen.kt`, `MediaDeleteFlow.kt` (trash),
   and `PlayerFiles.kt` remembers its contract as well.
-- **Video access** is read from the system every time the app comes to the front (`rememberVideoAccess`); a grant scans now
+- **Video access** is read from the system every time the app comes to the front (`rememberVideoAccessLevel`); a grant scans now
   and again after 5 s; Settings has a Video access row (DESIGN.md §4.2c).
 - **Folder identity:** the folder key (`folderPath` in Room) is the folder's path on its storage volume, from `MediaFolderKey`;
   labels add the parent and then the storage only when two names collide (`folderLabels`). No schema change: a rescan

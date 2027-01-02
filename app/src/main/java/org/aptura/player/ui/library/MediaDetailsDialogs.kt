@@ -135,22 +135,6 @@ fun HideFromLibraryDialog(
 }
 
 /**
- * Backward compatibility alias for existing callers.
- */
-@Composable
-fun RemoveFromLibraryDialog(
-    itemTitle: String,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    HideFromLibraryDialog(
-        itemTitle = itemTitle,
-        onConfirm = onConfirm,
-        onDismiss = onDismiss
-    )
-}
-
-/**
  * Removes an already-missing item from the index. Unlike Hide, this deletes the saved position and
  * bookmarks; unlike Delete, it does not touch (or fail on) a file that is no longer there.
  */

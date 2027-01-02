@@ -229,9 +229,4 @@ data class PlayerUiState(
         get() = if (durationMs > 0L) {
             (effectivePositionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
         } else 0f
-
-    val bufferedFraction: Float
-        get() = if (durationMs > 0L) {
-            (bufferedPositionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
-        } else 0f
 }

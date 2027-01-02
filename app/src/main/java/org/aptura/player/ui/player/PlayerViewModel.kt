@@ -11,7 +11,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -488,7 +487,6 @@ class PlayerViewModel(
     fun onScrubStart(positionMs: Long) { seeking.onScrubStart(positionMs) }
     fun onScrubMove(positionMs: Long) { seeking.onScrubMove(positionMs) }
     fun onScrubEnd() { seeking.onScrubEnd() }
-    fun seekToChapter(chapter: org.aptura.player.domain.model.Chapter) { seeking.seekTo(chapter.startTimeMs) }
     fun seekToNextChapter() { seeking.seekToNextChapter() }
     fun seekToPreviousChapter() { seeking.seekToPreviousChapter() }
     fun setAbPointA() { seeking.setAbPointA() }

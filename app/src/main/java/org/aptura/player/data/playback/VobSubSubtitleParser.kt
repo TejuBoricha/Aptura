@@ -3,7 +3,6 @@
 package org.aptura.player.data.playback
 
 import android.graphics.Bitmap
-import android.graphics.Color
 import androidx.media3.common.C
 import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes

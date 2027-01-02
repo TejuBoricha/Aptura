@@ -5,7 +5,6 @@ package org.aptura.player.core.media
 import android.media.MediaCodecInfo
 import android.media.MediaCodecList
 import android.os.Build
-import androidx.annotation.VisibleForTesting
 import androidx.media3.decoder.ffmpeg.FfmpegLibrary
 import java.util.Locale
 import org.aptura.player.R
@@ -155,11 +154,6 @@ object DeviceCodecSupport {
                 cachedSnapshot = snapshot
             }
         }
-    }
-
-    @VisibleForTesting
-    internal fun clearCacheForTesting() {
-        cachedSnapshot = null
     }
 
     private val bundledFfmpegAudioMimes = setOf(

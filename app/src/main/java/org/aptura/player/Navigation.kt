@@ -39,7 +39,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.aptura.player.R
 import org.aptura.player.core.backup.ApturaBackupCoordinator
 import org.aptura.player.core.backup.BackupFile
 import org.aptura.player.core.diagnostics.ApturaDiagnostics

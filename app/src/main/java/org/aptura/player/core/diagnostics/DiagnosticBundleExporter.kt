@@ -1,8 +1,5 @@
 package org.aptura.player.core.diagnostics
 
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
-
 /**
  * Diagnostic bundle exporter.
  * Source of truth: spec/14_ANALYTICS_AND_SUPPORT.md §4
@@ -10,16 +7,12 @@ import kotlinx.serialization.json.Json
  */
 object DiagnosticBundleExporter {
 
-    private val json = Json { prettyPrint = true }
-
-    @Serializable
     data class AppContext(
         val appVersion: String = "1.0.0",
         val buildType: String = "debug",
         val buildHash: String = "aptura-b0-dev"
     )
 
-    @Serializable
     data class DeviceContext(
         val manufacturer: String,
         val model: String,
@@ -28,7 +21,6 @@ object DiagnosticBundleExporter {
         val locale: String
     )
 
-    @Serializable
     data class DiagnosticBundle(
         val appContext: AppContext,
         val deviceContext: DeviceContext,
@@ -36,8 +28,7 @@ object DiagnosticBundleExporter {
         val eventLogExcerpt: List<DiagnosticEvent>,
         val settingsSnapshot: Map<String, String>,
         /** Plain-text crash reports (class names and stacks only), newest first. */
-        val crashReports: List<String> = emptyList(),
-        val exportTimestampMs: Long = System.currentTimeMillis()
+        val crashReports: List<String> = emptyList()
     )
 
     fun createBundle(
@@ -63,10 +54,6 @@ object DiagnosticBundleExporter {
             settingsSnapshot = RedactionEngine.redactPayload(settings, includeFileName),
             crashReports = crashReports.map { RedactionEngine.redactText(it, includeFileName) }
         )
-    }
-
-    fun exportToJson(bundle: DiagnosticBundle): String {
-        return json.encodeToString(DiagnosticBundle.serializer(), bundle)
     }
 
     fun exportToMarkdown(bundle: DiagnosticBundle): String {

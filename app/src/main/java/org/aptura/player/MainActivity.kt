@@ -28,7 +28,6 @@ import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionParameters
 import androidx.media3.common.VideoSize
 import kotlinx.coroutines.launch
-import org.aptura.player.R
 import org.aptura.player.core.platform.AppText
 import org.aptura.player.core.platform.DeviceCapabilities
 import org.aptura.player.core.platform.FirstFrameGate

@@ -49,7 +49,6 @@ import org.aptura.player.theme.ApturaColors
 import org.aptura.player.theme.ApturaTypography
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Public
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import org.aptura.player.domain.model.DetectedSidecarSubtitle

@@ -1,8 +1,6 @@
 package org.aptura.player.domain.usecase
 
 import org.aptura.player.domain.model.DomainPlaybackQueue
-import org.aptura.player.domain.model.DomainPlaybackState
-import org.aptura.player.domain.model.PlayMode
 
 /**
  * Pure Kotlin business logic use cases for Aptura playback orchestration.
@@ -33,16 +31,6 @@ object PlaybackNavigationRules {
         } else {
             PreviousActionOutcome.RestartCurrentItem
         }
-    }
-
-    /**
-     * Calculates multi-tap seek increment accumulation (W8 standard).
-     * Symmetric ±10s increments per tap.
-     * 2 taps = 10s, 3 taps = 20s, 4 taps = 30s, etc.
-     */
-    fun calculateTapAccumulationOffset(consecutiveTaps: Int, baseIncrementMs: Long = 10000L): Long {
-        if (consecutiveTaps <= 1) return 0L
-        return (consecutiveTaps - 1) * baseIncrementMs
     }
 
     /**

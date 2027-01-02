@@ -14,7 +14,6 @@ import org.aptura.player.R
 import org.aptura.player.core.platform.AppText
 import org.aptura.player.data.database.MediaItemEntity
 import java.util.ArrayDeque
-import kotlin.math.abs
 
 /**
  * Storage Access Framework (SAF) Tree Scanner (FR-LIB-004, FR-LIB-005, RQ-05).

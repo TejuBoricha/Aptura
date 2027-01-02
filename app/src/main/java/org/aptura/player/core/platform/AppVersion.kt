@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.pm.PackageInfo
 import android.os.Build
 import org.aptura.player.R
-import org.aptura.player.core.platform.AppText
 
 /** What the app says about its own version — read from the installed package, never typed in by hand. */
 object AppVersion {
