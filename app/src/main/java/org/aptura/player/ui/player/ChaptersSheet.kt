@@ -81,23 +81,22 @@ internal fun ChaptersSheet(
             modifier = Modifier.fillMaxWidth()
         ) {
             itemsIndexed(chapters, key = { _, ch -> ch.id }) { index, chapter ->
-                val nextChapter = chapters.getOrNull(index + 1)
-                val chapterEndMs = chapter.endTimeMs ?: nextChapter?.startTimeMs
-                val isActive = if (chapterEndMs != null) {
-                    currentPos in chapter.startTimeMs until chapterEndMs
-                } else {
-                    currentPos >= chapter.startTimeMs && (index == chapters.lastIndex || currentPos < (nextChapter?.startTimeMs ?: Long.MAX_VALUE))
-                }
-
                 ChapterItemRow(
                     index = index + 1,
                     chapter = chapter,
-                    isActive = isActive,
+                    isActive = chapters.isPlayingAt(index, currentPos),
                     onClick = { onChapterSelected(chapter) }
                 )
             }
         }
     }
+}
+
+/** Whether [positionMs] is inside the chapter at [index]. A chapter without an end lasts until the next one, or the end. */
+internal fun List<Chapter>.isPlayingAt(index: Int, positionMs: Long): Boolean {
+    val chapter = this[index]
+    val endMs = chapter.endTimeMs ?: getOrNull(index + 1)?.startTimeMs
+    return positionMs >= chapter.startTimeMs && (endMs == null || positionMs < endMs)
 }
 
 @Composable

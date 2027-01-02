@@ -552,18 +552,10 @@ internal fun ChaptersTab(
                 .testTag("ChaptersTab")
         ) {
             chapters.forEachIndexed { index, chapter ->
-                val nextChapter = chapters.getOrNull(index + 1)
-                val chapterEndMs = chapter.endTimeMs ?: nextChapter?.startTimeMs
-                val isActive = if (chapterEndMs != null) {
-                    currentPos in chapter.startTimeMs until chapterEndMs
-                } else {
-                    currentPos >= chapter.startTimeMs && (index == chapters.lastIndex || currentPos < (nextChapter?.startTimeMs ?: Long.MAX_VALUE))
-                }
-
                 ChapterItemRow(
                     index = index + 1,
                     chapter = chapter,
-                    isActive = isActive,
+                    isActive = chapters.isPlayingAt(index, currentPos),
                     onClick = { onSeekTo(chapter.startTimeMs) }
                 )
             }
