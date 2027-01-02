@@ -100,6 +100,8 @@ class WindowBrightness(
                 }
             } catch (_: Settings.SettingNotFoundException) {
                 // Fall back to integer SCREEN_BRIGHTNESS below.
+            } catch (_: SecurityException) {
+                // The setting is not public, and a phone may refuse to let an app read it. Fall back the same way.
             }
 
             val raw = try {

@@ -1,5 +1,8 @@
 package org.aptura.player.ui.player
 
+import android.content.ContentResolver
+import android.content.Context
+import android.content.ContextWrapper
 import android.provider.Settings
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -121,6 +124,22 @@ class WindowBrightnessTest {
         assertEquals(4095, WindowBrightness.resolveBrightnessScaleMax(raw = 2500, resourceMax = 255))
         assertEquals(2047, WindowBrightness.resolveBrightnessScaleMax(raw = 1500, resourceMax = 255))
         assertEquals(1023, WindowBrightness.resolveBrightnessScaleMax(raw = 410, resourceMax = 255))
+    }
+
+    @Test
+    fun aPhoneThatRefusesTheHiddenBrightnessSetting_usesThePublicOne() {
+        val app = ApplicationProvider.getApplicationContext<Context>()
+        Settings.System.putInt(app.contentResolver, Settings.System.SCREEN_BRIGHTNESS, 51) // 20 %
+        var reads = 0
+        val refusesTheFirstRead = object : ContextWrapper(app) {
+            override fun getContentResolver(): ContentResolver {
+                reads++
+                if (reads == 1) throw SecurityException("screen_brightness_float is not readable")
+                return super.getContentResolver()
+            }
+        }
+
+        assertEquals(0.20f, WindowBrightness.systemBrightnessFraction(refusesTheFirstRead), 0.01f)
     }
 
     @Test
