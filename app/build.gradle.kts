@@ -564,9 +564,9 @@ android {
         resValue("string", "aptura_build_hash", gitRevision())
         targetSdk = 36
         // Google Play rejects an upload whose versionCode is not higher than every one already uploaded to any track.
-        // Uploaded so far: 1 on 2026-11-06, then 2 and 3 on 2026-11-15 (3 is what the closed test serves), so the next
-        // build is 4. Raise it for every upload, never lower it.
-        versionCode = 4
+        // Uploaded so far: 1 on 2026-11-06, 2 and 3 on 2026-11-15 (3 is what the closed test serves), and 4 on
+        // 2026-12-30 (approved, not published), so the next build is 5. Raise it for every upload, never lower it.
+        versionCode = 5
         versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk {

@@ -31,6 +31,7 @@ class StoreListingClaimsTest {
     private val short get() = metadata("short_description.txt").trim()
     private val notes get() = metadata("release_notes_v1.0.0.txt")
     private val build4Notes get() = metadata("release_notes_v1.0.0_build4.txt")
+    private val build5Notes get() = metadata("release_notes_v1.0.0_build5.txt")
 
     @Test
     fun playStoreLengthLimitsHold() {
@@ -38,6 +39,7 @@ class StoreListingClaimsTest {
         assertTrue("full description is ${full.length} characters, the limit is 4000", full.length <= 4000)
         assertTrue("release notes are ${notes.length} characters, the limit is 500", notes.length <= 500)
         assertTrue("build 4 release notes are ${build4Notes.length} characters, the limit is 500", build4Notes.length <= 500)
+        assertTrue("build 5 release notes are ${build5Notes.length} characters, the limit is 500", build5Notes.length <= 500)
     }
 
     @Test
@@ -65,7 +67,7 @@ class StoreListingClaimsTest {
 
     @Test
     fun noPermissionIsClaimedAwayAndNoUnverifiedClaimIsMade() {
-        val everything = (full + short + notes + build4Notes).lowercase()
+        val everything = (full + short + notes + build4Notes + build5Notes).lowercase()
         assertFalse("the app requests permissions (read video, foreground service, and more)", everything.contains("zero permissions"))
         assertFalse("not verified on a device: HDR10 playback", everything.contains("hdr10"))
         assertFalse("not verified with a screen reader on a device: TalkBack", everything.contains("talkback"))

@@ -1,0 +1,10 @@
+<en-US>
+• New: playlists, Favorites, chapters, seek previews, home screen widget.
+• Now in Arabic, French, German, Hindi, Portuguese and Spanish.
+• New: Skip silence, Save frame, search in Settings, backup and restore.
+• Videos start sooner.
+
+Changed: locking the screen now pauses video. To keep listening, turn on Background audio in Settings.
+
+Please test: updating over the old build, the welcome guide (it shows once more), playlists, moving files, your language.
+</en-US>
