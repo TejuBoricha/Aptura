@@ -38,7 +38,7 @@ class HardcodedTextTest {
         val root = listOf("src/main/java/org/aptura/player", "app/src/main/java/org/aptura/player").map(::File).first { it.isDirectory }
         val folders = listOf("ui", "widget", "theme").map { File(root, it) }.filter { it.isDirectory }
         return folders.flatMap { folder -> folder.walkTopDown().filter { it.extension == "kt" } } +
-            listOf(File(root, "MainActivity.kt"), File(root, "Navigation.kt"))
+            root.listFiles { file -> file.extension == "kt" }.orEmpty()
     }
 
     /** The string literals in [source] that look like words for a person rather than a key, a tag or a pattern. */

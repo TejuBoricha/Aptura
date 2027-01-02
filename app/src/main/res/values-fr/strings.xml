@@ -12,7 +12,6 @@
     <string name="app_link_refused">Aptura ne peut pas ouvrir ce lien ou ce fichier</string>
     <string name="app_picture_in_picture_is_disabled_in">L’image dans l’image est désactivée dans les paramètres Android</string>
     <string name="app_picture_in_picture_is_not_supported">Cet appareil ne prend pas en charge l’image dans l’image</string>
-    <string name="app_scanning_library_for_videos">Recherche de vidéos dans la bibliothèque…</string>
     <string name="app_share_crash_details">Partager les détails du plantage</string>
     <string name="app_unable_to_open_system_settings">Impossible d’ouvrir les paramètres système</string>
     <string name="continue_watching">Reprendre la lecture</string>

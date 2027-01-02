@@ -12,7 +12,6 @@
     <string name="app_link_refused">Aptura इस लिंक या फ़ाइल को नहीं खोल सकता</string>
     <string name="app_picture_in_picture_is_disabled_in">Android सेटिंग में पिक्चर-इन-पिक्चर बंद है</string>
     <string name="app_picture_in_picture_is_not_supported">इस डिवाइस पर पिक्चर-इन-पिक्चर की सुविधा नहीं है</string>
-    <string name="app_scanning_library_for_videos">लाइब्रेरी में वीडियो ढूँढे जा रहे हैं…</string>
     <string name="app_share_crash_details">क्रैश की जानकारी शेयर करें</string>
     <string name="app_unable_to_open_system_settings">सिस्टम सेटिंग नहीं खुल सकी</string>
     <string name="continue_watching">देखना जारी रखें</string>

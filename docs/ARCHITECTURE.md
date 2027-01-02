@@ -60,7 +60,7 @@ them to the screens; there is no dependency-injection library.
 3. Schedules an on-process-start media scan and resumes a preempted file transfer from its journal.
 4. Observes `MediaStore.Video` and schedules a debounced rescan when Android's index changes.
 
-`MainActivity` is edge-to-edge, single-task, and handles `ACTION_VIEW` video intents. `Navigation.kt` owns the back policy: leaving the player by any route pauses playback and persists position.
+`MainActivity` is edge-to-edge, single-task, and handles `ACTION_VIEW` video intents. `Navigation.kt` owns the back policy: leaving the player by any route pauses playback and persists position. It hands each screen to its route file (`LibraryRoute.kt`, `SettingsRoute.kt`, `PlayerRoute.kt`); every way into the player goes through `PlayerNavigator.kt`.
 
 ## 4. Library index
 
@@ -89,7 +89,7 @@ A transient empty MediaStore result never wipes the library. A permission denial
 
 - The player UI observes domain state, not `ExoPlayer` directly.
 - `PlayerScreen` takes a `PlayerUiState` and one callback, `onEvent(PlayerEvent)`. `PlayerEventHandler.kt` says what each
-  event does; the few marked `ForApp` (leave, PiP, open another app) are handled in `Navigation.kt`.
+  event does; the few marked `ForApp` (leave, PiP, open another app) are handled in `PlayerRoute.kt`.
 - `PlayerViewModel` keeps the state and hands work to its parts, one file each: `PlayerSession`, `ControlsVisibility`,
   `PlayerSeeking`, `VideoChoices`, `PictureChoices`, `SubtitleChoices`, `VideoMarks`, `PlayerSleepTimer`, `PlayerQueue`.
 - `PlaybackProgressRecorder` is the only writer of watch progress, so closing the screen and playing in the background

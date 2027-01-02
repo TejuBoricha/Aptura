@@ -11,7 +11,6 @@
     <string name="app_name" translatable="false">Aptura</string>
     <string name="app_picture_in_picture_is_disabled_in">Picture-in-Picture is disabled in Android settings</string>
     <string name="app_picture_in_picture_is_not_supported">Picture-in-Picture is not supported on this device</string>
-    <string name="app_scanning_library_for_videos">Scanning library for videos…</string>
     <string name="app_share_crash_details">Share crash details</string>
     <string name="app_unable_to_open_system_settings">Unable to open system settings</string>
     <string name="continue_watching">Continue watching</string>

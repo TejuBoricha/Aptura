@@ -41,6 +41,11 @@ fun appDetailsSettingsIntent(context: Context): Intent = Intent(
     Uri.fromParts("package", context.packageName, null)
 )
 
+/** Opens that page, or says that the phone could not. */
+fun Context.openAppDetailsSettings() {
+    safeStartActivity(appDetailsSettingsIntent(this), errorMessage = AppText.get(R.string.app_unable_to_open_system_settings))
+}
+
 /** What the permission flow should do right after Android answers a permission request. */
 enum class AccessReply { GRANTED, DENIED, OPEN_SETTINGS }
 
