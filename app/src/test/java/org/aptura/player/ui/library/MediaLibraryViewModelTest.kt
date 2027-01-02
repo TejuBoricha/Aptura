@@ -5,6 +5,7 @@ import app.cash.turbine.test
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
@@ -97,13 +98,7 @@ class MediaLibraryViewModelTest {
 
         override fun getAllVideos(): Flow<List<DomainMediaItem>> = videosFlow
 
-        override fun getVideosInFolder(folderPath: String): Flow<List<DomainMediaItem>> =
-            MutableStateFlow(videosFlow.value.filter { it.folderPath == folderPath })
-
         override fun getAllFolders(): Flow<List<String>> = foldersFlow
-
-        override fun searchVideos(query: String): Flow<List<DomainMediaItem>> =
-            MutableStateFlow(videosFlow.value.filter { it.title.contains(query, ignoreCase = true) })
 
         override suspend fun getVideoByUri(uri: String): DomainMediaItem? =
             videosFlow.value.firstOrNull { it.uri == uri }
@@ -167,20 +162,10 @@ class MediaLibraryViewModelTest {
 
         override suspend fun deleteBookmark(id: Long) {}
 
-        override fun getMissingVideos(): Flow<List<DomainMediaItem>> =
-            MutableStateFlow(videosFlow.value.filter { it.isMissing })
+        override fun getMissingVideoCount(): Flow<Int> = videosFlow.map { list -> list.count { it.isMissing } }
 
         override suspend fun clearMissingVideos() {
             videosFlow.value = videosFlow.value.filter { !it.isMissing }
-        }
-
-        override suspend fun getLibraryStatistics(): org.aptura.player.domain.repository.LibraryStatistics {
-            val list = videosFlow.value
-            return org.aptura.player.domain.repository.LibraryStatistics(
-                totalVideos = list.size,
-                totalDurationMs = list.sumOf { it.durationMs },
-                totalSizeBytes = list.sumOf { it.sizeBytes }
-            )
         }
 
         override suspend fun savePlaybackPreferences(
