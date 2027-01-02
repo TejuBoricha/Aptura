@@ -1,9 +1,6 @@
 package org.aptura.player
 
 import android.app.Activity
-import android.content.Context
-import android.content.Intent
-import android.content.pm.ActivityInfo
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -15,18 +12,18 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.core.net.toUri
+import androidx.core.app.ActivityCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
@@ -34,31 +31,23 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import org.aptura.player.core.backup.ApturaBackupCoordinator
-import org.aptura.player.core.backup.BackupFile
 import org.aptura.player.core.diagnostics.ApturaDiagnostics
-import org.aptura.player.core.diagnostics.DiagnosticStore
 import org.aptura.player.core.diagnostics.EventCode
-import org.aptura.player.core.media.SubtitleQuerySanitizer
-import org.aptura.player.core.media.ThumbnailRepository
 import org.aptura.player.core.platform.AccessReply
 import org.aptura.player.core.platform.AppText
 import org.aptura.player.core.platform.AppVersion
 import org.aptura.player.core.platform.MediaAccessLevel
 import org.aptura.player.core.platform.PermissionHelper
-import org.aptura.player.core.platform.appDetailsSettingsIntent
+import org.aptura.player.core.platform.keepTreeAccess
+import org.aptura.player.core.platform.openAppDetailsSettings
 import org.aptura.player.core.platform.rememberVideoAccessLevel
 import org.aptura.player.core.platform.replyToVideoAccessRequest
-import org.aptura.player.core.platform.safeStartActivity
 import org.aptura.player.core.settings.ApturaSettings
 import org.aptura.player.data.playback.PlayerManager
 import org.aptura.player.data.scanner.MediaScanScheduler
-import org.aptura.player.domain.repository.LibraryStatistics
 import org.aptura.player.theme.AccentColor
 import org.aptura.player.theme.ApturaColors
 import org.aptura.player.theme.ApturaTheme
@@ -66,31 +55,18 @@ import org.aptura.player.theme.ApturaWindowChrome
 import org.aptura.player.theme.ThemeMode
 import org.aptura.player.theme.themeModeForRoute
 import org.aptura.player.ui.library.LibrarySortOrder
-import org.aptura.player.ui.library.LibraryViewPrefs
 import org.aptura.player.ui.library.MediaDetailsRoute
-import org.aptura.player.ui.library.MediaFormatters
-import org.aptura.player.ui.library.MediaLibraryScreen
 import org.aptura.player.ui.library.MediaLibraryUiState
 import org.aptura.player.ui.library.MediaLibraryViewModel
 import org.aptura.player.ui.library.NowPlaying
-import org.aptura.player.ui.library.NowPlayingActions
-import org.aptura.player.ui.library.buildPlayQueueRequest
-import org.aptura.player.ui.library.showMainThreadToast
 import org.aptura.player.ui.onboarding.OnboardingScreen
-import org.aptura.player.ui.player.PlayerEvent
-import org.aptura.player.ui.player.PlayerScreen
 import org.aptura.player.ui.player.PlayerUiState
 import org.aptura.player.ui.player.PlayerViewModel
-import org.aptura.player.ui.player.onEvent
 import org.aptura.player.ui.playlist.AddToPlaylistHost
 import org.aptura.player.ui.playlist.PlaylistRoute
 import org.aptura.player.ui.playlist.PlaylistsRoute
 import org.aptura.player.ui.playlist.PlaylistsViewModel
 import org.aptura.player.ui.settings.LicensesScreen
-import org.aptura.player.ui.settings.RestoreBackupDialog
-import org.aptura.player.ui.settings.SettingsScreen
-import org.aptura.player.ui.settings.restoreFailureText
-import org.aptura.player.ui.settings.restoreSummaryText
 
 /**
  * Single back-navigation policy used by the system Back gesture/button *and* the top-bar arrow.
@@ -112,6 +88,26 @@ internal fun popBackStack(backStack: MutableList<NavKey>, onPlayerDismissed: (()
 internal fun navigateSingleTop(backStack: MutableList<NavKey>, key: NavKey) {
     if (backStack.lastOrNull() != key) {
         backStack.add(key)
+    }
+}
+
+/**
+ * Runs [block]. A failure is logged under [action] with its kind and nothing else, since its text can hold a file's name
+ * (PRIV-01), and is then handed to [onFailure]. Being cancelled is not a failure.
+ */
+internal inline fun reportingFailure(
+    action: String,
+    code: EventCode = EventCode.EV_006,
+    onFailure: (Exception) -> Unit = {},
+    block: () -> Unit
+) {
+    try {
+        block()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        ApturaDiagnostics.logEvent(code = code, payload = mapOf("action" to action, "error" to e.javaClass.simpleName))
+        onFailure(e)
     }
 }
 
@@ -326,39 +322,31 @@ private fun AppNavHost(
     // Whether Aptura may list the videos, as the system says now: read again every time the app comes back to the front,
     // so access given or taken away in the system's settings is noticed without closing and opening the app.
     var videoAccessLevel by rememberVideoAccessLevel()
-    val hasVideoAccess = videoAccessLevel != MediaAccessLevel.NONE
-    val hostActivity = context as? Activity
+    val activity = context as? Activity
 
-    // Permission Request Launcher (SCR-001)
-    val permissionContract = remember { ActivityResultContracts.RequestMultiplePermissions() }
-    val permissionLauncher = rememberLauncherForActivityResult(
-        contract = permissionContract
-    ) { _ ->
-        // The system's own answer decides, not the reply the dialog sent back: on the phone where the library stayed
-        // empty after access was granted, the reply was what had not arrived.
-        val level = PermissionHelper.getMediaAccessLevel(context)
-        val granted = level != MediaAccessLevel.NONE
+    val markGuideSeen: () -> Unit = {
+        coroutineScope.launch {
+            settingsRepository.setOnboardingCompleted(true)
+            settingsRepository.setLastSeenGuideVersion(currentVersionCode)
+        }
+    }
+
+    val requestVideoAccess = rememberVideoAccessRequest(activity) { level, reply ->
         videoAccessLevel = level
         libraryViewModel.setMediaAccessLevel(level)
-        val canAskAgain = hostActivity != null && PermissionHelper.getRequiredPermissions().any { permission ->
-            androidx.core.app.ActivityCompat.shouldShowRequestPermissionRationale(hostActivity, permission)
-        }
-        when (replyToVideoAccessRequest(granted, canAskAgain)) {
+        when (reply) {
             AccessReply.GRANTED -> {
                 if (level == MediaAccessLevel.LIMITED) {
                     MediaScanScheduler.scheduleScansAfterAccessGranted(context)
                 }
-                coroutineScope.launch {
-                    settingsRepository.setOnboardingCompleted(true)
-                    settingsRepository.setLastSeenGuideVersion(currentVersionCode)
-                }
+                markGuideSeen()
                 leaveGuide(backStack)
             }
             AccessReply.DENIED -> Unit
             AccessReply.OPEN_SETTINGS -> {
                 // The system no longer shows its dialog; its settings page is the only place left to allow it.
                 Toast.makeText(context, AppText.get(R.string.app_allow_video_access_in_the_apps), Toast.LENGTH_LONG).show()
-                context.safeStartActivity(appDetailsSettingsIntent(context), errorMessage = AppText.get(R.string.app_unable_to_open_system_settings))
+                context.openAppDetailsSettings()
             }
         }
     }
@@ -371,7 +359,11 @@ private fun AppNavHost(
         onAccessExpanded = { MediaScanScheduler.scheduleScansAfterAccessGranted(context) }
     )
 
-    var isExternalLaunch by rememberSaveable { mutableStateOf(initialLaunchUri != null) }
+    val externalLaunch = rememberSaveable { mutableStateOf(initialLaunchUri != null) }
+    val player = remember(backStack, playerViewModel, activity) {
+        PlayerNavigator(backStack, playerViewModel, externalLaunch, activity)
+    }
+    val onBack: () -> Unit = { handleBack(backStack, player::onLeft) }
 
     // SAF Document File Picker Launcher (Limited Storage Mode, SCR-012)
     // Single-file one-off picks use transient URI grants rather than consuming Android's persisted URI quota (audit DAT-10).
@@ -379,12 +371,7 @@ private fun AppNavHost(
     val filePickerLauncher = rememberLauncherForActivityResult(
         contract = filePickerContract
     ) { uri ->
-        if (uri != null) {
-            val uriString = uri.toString()
-            isExternalLaunch = false
-            playerViewModel.loadAndPlay(uriString)
-            navigateSingleTop(backStack, PlayerKey(uriString))
-        }
+        if (uri != null) player.playFile(uri.toString())
     }
 
     // SAF Directory Tree Picker Launcher (Custom Storage Folders & SD Card, FR-LIB-005)
@@ -392,36 +379,14 @@ private fun AppNavHost(
     val folderPickerLauncher = rememberLauncherForActivityResult(
         contract = folderPickerContract
     ) { treeUri ->
-        if (treeUri != null) {
-            var permissionGranted = false
-            try {
-                context.contentResolver.takePersistableUriPermission(
-                    treeUri,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-                )
-                permissionGranted = true
-            } catch (_: Exception) {
-                try {
-                    context.contentResolver.takePersistableUriPermission(
-                        treeUri,
-                        Intent.FLAG_GRANT_READ_URI_PERMISSION
-                    )
-                    permissionGranted = true
-                } catch (e: Exception) {
-                    ApturaDiagnostics.logEvent(
-                        code = EventCode.EV_006,
-                        payload = mapOf("action" to "takePersistableUriPermission_tree", "error" to e.javaClass.simpleName)
-                    )
-                }
-            }
-            if (permissionGranted) {
-                coroutineScope.launch {
-                    settingsRepository.addSafFolder(treeUri.toString())
-                    MediaScanScheduler.scheduleImmediateScan(context)
-                }
+        if (treeUri != null && context.keepTreeAccess(treeUri)) {
+            coroutineScope.launch {
+                settingsRepository.addSafFolder(treeUri.toString())
+                MediaScanScheduler.scheduleImmediateScan(context)
             }
         }
     }
+    val pickFolder: () -> Unit = { folderPickerLauncher.launch(null) }
 
     // Synchronize active route with MainActivity so PiP only triggers while Player is active (F-04)
     val isPlayerRouteActive = backStack.lastOrNull() is PlayerKey
@@ -437,76 +402,27 @@ private fun AppNavHost(
         onPlayerRouteActiveChanged(isPlayerRouteActive)
     }
 
-    // Handle initial ACTION_VIEW launch intent (F-17: replace existing PlayerKey if already on player route)
-    LaunchedEffect(initialLaunchUri) {
-        if (initialLaunchUri != null) {
-            isExternalLaunch = true
-            playerViewModel.loadAndPlay(initialLaunchUri)
-            if (backStack.lastOrNull() is PlayerKey) {
-                popBackStack(backStack)
-            }
-            navigateSingleTop(backStack, PlayerKey(initialLaunchUri))
-            onLaunchUriConsumed()
-        }
-    }
-
-    // The notification's tap. The route only shows the video the player has loaded; it never loads or restarts one.
-    LaunchedEffect(showPlayerRequested) {
-        if (showPlayerRequested) {
-            isExternalLaunch = false
-            val key = playerKeyToShow(
-                requested = true,
-                currentVideoUri = playbackController.playbackQueue.value.currentItem?.uri,
-                topOfStack = backStack.lastOrNull()
-            )
-            if (key != null) navigateSingleTop(backStack, key)
-            onShowPlayerHandled()
-        }
-    }
-
-    // The launcher shortcut and the widget. Before the welcome guide is finished there is nothing to go on with, and the
-    // guide must not be covered. With nothing started, the app simply opens.
-    LaunchedEffect(continueWatchingRequested) {
-        if (!continueWatchingRequested) return@LaunchedEffect
-        val library = if (settings.onboardingCompleted) mediaRepository.getAllVideos().first() else emptyList()
-        when (val next = continueWatchingStep(library, playbackController.playbackQueue.value.currentItem?.uri)) {
-            null -> Unit
-            is ContinueWatchingStep.ShowLoaded -> {
-                isExternalLaunch = false
-                if (!playbackController.player.isPlaying) playerViewModel.togglePlayPause()
-                playerKeyToShow(requested = true, currentVideoUri = next.uri, topOfStack = backStack.lastOrNull())
-                    ?.let { navigateSingleTop(backStack, it) }
-            }
-            is ContinueWatchingStep.Resume -> {
-                isExternalLaunch = false
-                val request = buildPlayQueueRequest(next.video, library)
-                playerViewModel.resumeQueue(request.items, request.startIndex)
-                if (backStack.lastOrNull() is PlayerKey) popBackStack(backStack)
-                navigateSingleTop(backStack, PlayerKey(next.video.uri))
-            }
-        }
-        onContinueWatchingHandled()
-    }
+    LaunchRequests(
+        initialLaunchUri = initialLaunchUri,
+        onLaunchUriConsumed = onLaunchUriConsumed,
+        showPlayerRequested = showPlayerRequested,
+        onShowPlayerHandled = onShowPlayerHandled,
+        continueWatchingRequested = continueWatchingRequested,
+        onContinueWatchingHandled = onContinueWatchingHandled,
+        player = player,
+        loadedVideoUri = { playbackController.playbackQueue.value.currentItem?.uri },
+        // Before the welcome guide is finished there is nothing to go on with, and the guide must not be covered.
+        library = { if (settings.onboardingCompleted) mediaRepository.getAllVideos().first() else emptyList() },
+        onPlayLoaded = { if (!playbackController.player.isPlaying) playerViewModel.togglePlayPause() }
+    )
 
     LaunchedEffect(backStack.lastOrNull()) {
-        if (backStack.lastOrNull() !is PlayerKey) {
-            isExternalLaunch = false
-        }
-    }
-
-    val activity = context as? Activity
-    val dismissPlayerAndResetOrientation: () -> Unit = {
-        activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-        playerViewModel.onPlayerDismissed(staysInApp = !isExternalLaunch)
-        if (isExternalLaunch) {
-            isExternalLaunch = false
-            activity?.finish()
-        }
+        if (backStack.lastOrNull() !is PlayerKey) externalLaunch.value = false
     }
 
     NavDisplay(
         backStack = backStack,
-        onBack = { handleBack(backStack, dismissPlayerAndResetOrientation) },
+        onBack = onBack,
         transitionSpec = { appTransition() },
         popTransitionSpec = { appPopTransition() },
         predictivePopTransitionSpec = { swipeEdge -> appPredictivePopTransition(swipeEdge) },
@@ -514,10 +430,7 @@ private fun AppNavHost(
             entry<Onboarding> {
                 // Finishing (by the button or by skipping) counts as seen, so the guide does not return next launch.
                 val finishGuide: () -> Unit = {
-                    coroutineScope.launch {
-                        settingsRepository.setOnboardingCompleted(true)
-                        settingsRepository.setLastSeenGuideVersion(currentVersionCode)
-                    }
+                    markGuideSeen()
                     leaveGuide(backStack)
                 }
                 // The library page of the guide shows the person's own videos when there are enough of them (the replay
@@ -525,169 +438,33 @@ private fun AppNavHost(
                 val libraryForGuide by libraryViewModel.uiState.collectAsStateWithLifecycle()
                 OnboardingScreen(
                     libraryState = libraryForGuide as? MediaLibraryUiState.Success,
-                    hasStorageAccess = hasVideoAccess,
+                    hasStorageAccess = videoAccessLevel != MediaAccessLevel.NONE,
                     seekDeltaSeconds = settings.seekDeltaSeconds,
-                    onRequestPermissionClick = {
-                        permissionLauncher.launch(PermissionHelper.getRequiredPermissions())
-                    },
+                    onRequestPermissionClick = requestVideoAccess,
                     onContinueWithoutPermissionClick = {
                         libraryViewModel.setPermissionDenied(true)
                         finishGuide()
                     },
                     onFinishClick = finishGuide,
                     // Reaching the last page counts as having seen the guide, even if the app is closed right there.
-                    onReachedLastPage = {
-                        coroutineScope.launch {
-                            settingsRepository.setOnboardingCompleted(true)
-                            settingsRepository.setLastSeenGuideVersion(currentVersionCode)
-                        }
-                    }
+                    onReachedLastPage = markGuideSeen
                 )
             }
 
             entry<MediaLibrary> {
-                val uiState by libraryViewModel.uiState.collectAsStateWithLifecycle()
-                // Read off the main thread: the crash log is a file.
-                var pendingCrash by remember { mutableStateOf<DiagnosticStore.StoredCrash?>(null) }
-                LaunchedEffect(Unit) {
-                    pendingCrash = withContext(Dispatchers.IO) { ApturaDiagnostics.pendingCrashNotice() }
-                }
-                val playerState by playerViewModel.uiState.collectAsStateWithLifecycle()
-                val playerPosition = playerViewModel.positionState.collectAsStateWithLifecycle()
-                val nowPlaying by remember { derivedStateOf { nowPlayingIn(playerState) } }
-                val openNowPlaying: () -> Unit = {
-                    nowPlaying?.let { playing ->
-                        isExternalLaunch = false
-                        if (!playing.isPlaying) playerViewModel.togglePlayPause()
-                        navigateSingleTop(backStack, PlayerKey(playing.uri))
-                    }
-                }
-                MediaLibraryScreen(
+                LibraryRoute(
+                    libraryViewModel = libraryViewModel,
+                    playerViewModel = playerViewModel,
+                    playlistsViewModel = playlistsViewModel,
+                    settings = settings,
+                    settingsRepository = settingsRepository,
                     transfers = container.transfers,
-                    uiState = uiState,
-                    nowPlaying = nowPlaying,
-                    nowPlayingProgress = {
-                        MediaFormatters.calculateProgressFraction(playerPosition.value.currentPositionMs, playerState.durationMs)
-                    },
-                    nowPlayingActions = NowPlayingActions(
-                        onOpen = openNowPlaying,
-                        // A video needs its picture, so Play goes back to the player; sound alone is played from here.
-                        onTogglePlay = {
-                            if (nowPlaying?.let { it.isAudioOnly || it.isPlaying } == true) playerViewModel.togglePlayPause() else openNowPlaying()
-                        },
-                        onClose = playerViewModel::closePlayback
-                    ),
-                    showCrashNotice = pendingCrash != null,
-                    onShareCrashDetails = {
-                        pendingCrash?.let { crash ->
-                            val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                                type = "text/plain"
-                                putExtra(Intent.EXTRA_SUBJECT, "Aptura Redacted Diagnostic Report")
-                                putExtra(Intent.EXTRA_TEXT, ApturaDiagnostics.generateDiagnosticMarkdown(context))
-                            }
-                            context.safeStartActivity(shareIntent, AppText.get(R.string.app_share_crash_details))
-                            ApturaDiagnostics.acknowledgeCrash(crash.name)
-                        }
-                        pendingCrash = null
-                    },
-                    onDismissCrashNotice = {
-                        pendingCrash?.let { ApturaDiagnostics.acknowledgeCrash(it.name) }
-                        pendingCrash = null
-                    },
-                    showSettingsResetNotice = settings.wasResetByCorruption,
-                    onDismissSettingsResetNotice = {
-                        coroutineScope.launch {
-                            settingsRepository.acknowledgeSettingsReset()
-                        }
-                    },
-                    onVideoClick = { item, items ->
-                        isExternalLaunch = false
-                        val request = buildPlayQueueRequest(item, items)
-                        playerViewModel.playQueue(request.items, request.startIndex)
-                        navigateSingleTop(backStack, PlayerKey(item.uri))
-                    },
-                    onResumeVideo = { item, items ->
-                        isExternalLaunch = false
-                        val request = buildPlayQueueRequest(item, items)
-                        playerViewModel.resumeQueue(request.items, request.startIndex)
-                        navigateSingleTop(backStack, PlayerKey(item.uri))
-                    },
-                    onPlayAudioOnly = { item, items ->
-                        isExternalLaunch = false
-                        val request = buildPlayQueueRequest(item, items)
-                        playerViewModel.playQueue(request.items, request.startIndex, audioOnly = true)
-                        navigateSingleTop(backStack, PlayerKey(item.uri))
-                    },
-                    onShowDetails = { item ->
-                        if (backStack.lastOrNull() is MediaDetailsKey) {
-                            popBackStack(backStack)
-                        }
-                        navigateSingleTop(backStack, MediaDetailsKey(item.uri))
-                    },
-                    onSearchQueryChanged = libraryViewModel::onSearchQueryChanged,
-                    onFolderSelected = libraryViewModel::onFolderSelected,
-                    onSortOrderChanged = { order ->
-                        libraryViewModel.onSortOrderChanged(order)
-                        coroutineScope.launch { settingsRepository.updateLibrarySortName(order.name) }
-                    },
-                    viewPrefs = LibraryViewPrefs(
-                        layout = settings.libraryLayout,
-                        density = settings.libraryDensity,
-                        detail = settings.libraryDetail,
-                        folderLayout = settings.folderLayout
-                    ),
-                    onViewPrefsChanged = { new ->
-                        // Only what changed is written, so a tap on a layout button is one small edit.
-                        coroutineScope.launch {
-                            if (new.layout != settings.libraryLayout) settingsRepository.updateLibraryLayout(new.layout)
-                            if (new.density != settings.libraryDensity) settingsRepository.updateLibraryDensity(new.density)
-                            if (new.detail != settings.libraryDetail) settingsRepository.updateLibraryDetail(new.detail)
-                            if (new.folderLayout != settings.folderLayout) settingsRepository.updateFolderLayout(new.folderLayout)
-                        }
-                    },
-                    onRefresh = {
-                        libraryViewModel.onRefresh {
-                            MediaScanScheduler.scheduleImmediateScan(context)
-                        }
-                    },
-                    onSettingsClick = {
-                        navigateSingleTop(backStack, Settings)
-                    },
-                    onOpenPlaylists = { navigateSingleTop(backStack, PlaylistsKey) },
-                    onAddToPlaylist = playlistsViewModel::choosePlaylistFor,
-                    onOpenFilePicker = {
-                        filePickerLauncher.launch(arrayOf("video/*"))
-                    },
-                    onRequestPermission = {
-                        permissionLauncher.launch(PermissionHelper.getRequiredPermissions())
-                    },
-                    onOpenAppSettings = {
-                        context.safeStartActivity(appDetailsSettingsIntent(context), errorMessage = AppText.get(R.string.app_unable_to_open_system_settings))
-                    },
-                    onRemoveVideo = { uri ->
-                        playerViewModel.closePlaybackOf(uri)
-                        libraryViewModel.hideVideo(uri)
-                    },
-                    onUnhideVideo = libraryViewModel::unhideVideo,
-                    onToggleFavorite = libraryViewModel::setVideoFavorite,
-                    onVideoDeleted = { uri ->
-                        playerViewModel.closePlaybackOf(uri)
-                        libraryViewModel.onVideoDeleted(uri)
-                    },
-                    onVideoMovedAway = libraryViewModel::onVideoMovedAway,
-                    onResetProgress = libraryViewModel::resetVideoProgress,
-                    onRestoreProgress = libraryViewModel::restoreVideoProgress,
-                    onRenameVideo = libraryViewModel::renameVideo,
-                    onRemoveMissingVideo = libraryViewModel::removeMissingVideo,
-                    onAddFolderClick = { folderPickerLauncher.launch(null) },
-                    onPlayNext = { videoItem ->
-                        playerViewModel.playNext(videoItem)
-                        android.widget.Toast.makeText(context, AppText.get(R.string.common_will_play_next, videoItem.title), android.widget.Toast.LENGTH_SHORT).show()
-                    },
-                    onAddToQueue = { videoItem ->
-                        playerViewModel.addToQueue(videoItem)
-                        android.widget.Toast.makeText(context, AppText.get(R.string.common_added_to_queue, videoItem.title), android.widget.Toast.LENGTH_SHORT).show()
-                    }
+                    backStack = backStack,
+                    player = player,
+                    scope = coroutineScope,
+                    onPickFile = { filePickerLauncher.launch(arrayOf("video/*")) },
+                    onPickFolder = pickFolder,
+                    onRequestVideoAccess = requestVideoAccess
                 )
             }
 
@@ -705,11 +482,7 @@ private fun AppNavHost(
                     playlistId = key.playlistId,
                     viewModel = playlistsViewModel,
                     repository = playlistRepository,
-                    onPlay = { items, index ->
-                        isExternalLaunch = false
-                        playerViewModel.playQueue(items, index)
-                        navigateSingleTop(backStack, PlayerKey(items[index].uri))
-                    },
+                    onPlay = player::playQueue,
                     // Asked for by the page itself when its playlist is gone, so only the page on top may be closed.
                     onBackClick = { if (backStack.lastOrNull() == key) popBackStack(backStack) }
                 )
@@ -720,247 +493,25 @@ private fun AppNavHost(
                     initialVideoUri = detailsKey.videoUri,
                     libraryViewModel = libraryViewModel,
                     onClose = { popBackStack(backStack) },
-                    onPlayVideo = { item, domainItems, audioOnly ->
-                        isExternalLaunch = false
-                        val request = buildPlayQueueRequest(item, domainItems)
-                        playerViewModel.playQueue(request.items, request.startIndex, audioOnly = audioOnly)
-                        navigateSingleTop(backStack, PlayerKey(item.uri))
-                    },
+                    onPlayVideo = { item, items, audioOnly -> player.play(item, items, audioOnly) },
                     onPlayNext = playerViewModel::playNext,
                     onAddToQueue = playerViewModel::addToQueue
                 )
             }
 
             entry<Settings> {
-                val libraryStats by remember(mediaRepository) {
-                    mediaRepository.observeLibraryStatistics()
-                }.collectAsStateWithLifecycle(initialValue = LibraryStatistics())
-
-                val exportBackupContract = remember { ActivityResultContracts.CreateDocument("application/json") }
-                val exportBackupLauncher = rememberLauncherForActivityResult(
-                    contract = exportBackupContract
-                ) { uri ->
-                    if (uri != null) {
-                        coroutineScope.launch {
-                            try {
-                                container.backups.export(uri)
-                                showMainThreadToast(context, AppText.get(R.string.app_backup_exported_successfully), Toast.LENGTH_SHORT)
-                            } catch (e: CancellationException) {
-                                throw e
-                            } catch (e: Exception) {
-                                ApturaDiagnostics.logEvent(
-                                    code = EventCode.EV_006,
-                                    payload = mapOf("action" to "exportBackup", "error" to e.javaClass.simpleName)
-                                )
-
-                                showMainThreadToast(context, AppText.get(R.string.app_export_failed), Toast.LENGTH_LONG)
-                            }
-                        }
-                    }
-                }
-
-                // Picking a file only reads and checks it. Nothing changes until the person confirms.
-                var backupToConfirm by remember { mutableStateOf<BackupFile?>(null) }
-                val onRestoreFailed: (Exception) -> Unit = { e ->
-                    ApturaDiagnostics.logEvent(
-                        code = EventCode.EV_006,
-                        payload = mapOf("action" to "restoreBackup", "error" to e.javaClass.simpleName)
-                    )
-                    showMainThreadToast(context, restoreFailureText(e), Toast.LENGTH_LONG)
-                }
-
-                val restoreBackupContract = remember { ActivityResultContracts.OpenDocument() }
-                val restoreBackupLauncher = rememberLauncherForActivityResult(
-                    contract = restoreBackupContract
-                ) { uri ->
-                    if (uri != null) {
-                        coroutineScope.launch {
-                            try {
-                                backupToConfirm = container.backups.read(uri)
-                            } catch (e: CancellationException) {
-                                throw e
-                            } catch (e: Exception) {
-                                onRestoreFailed(e)
-                            }
-                        }
-                    }
-                }
-
-                backupToConfirm?.let { backup ->
-                    RestoreBackupDialog(
-                        videoCount = backup.videoCount,
-                        bookmarkCount = backup.bookmarkCount,
-                        hasSettings = backup.hasSettings,
-                        exportedAtMs = backup.exportedAtMs,
-                        onConfirm = {
-                            backupToConfirm = null
-                            coroutineScope.launch {
-                                try {
-                                    val summary = container.backups.restore(backup)
-                                    if (summary.settingsRestored) playerViewModel.reloadAudioEffects()
-                                    if (summary.videosWaiting > 0) MediaScanScheduler.scheduleImmediateScan(context)
-                                    showMainThreadToast(context, restoreSummaryText(summary), Toast.LENGTH_LONG)
-                                } catch (e: CancellationException) {
-                                    throw e
-                                } catch (e: Exception) {
-                                    onRestoreFailed(e)
-                                }
-                            }
-                        },
-                        onDismiss = { backupToConfirm = null }
-                    )
-                }
-
-                val hiddenVideos by libraryViewModel.hiddenVideos.collectAsStateWithLifecycle()
-                val hiddenVideoCount by libraryViewModel.hiddenVideoCount.collectAsStateWithLifecycle()
-                val missingVideoCount by libraryViewModel.missingVideoCount.collectAsStateWithLifecycle()
-                SettingsScreen(
+                SettingsRoute(
+                    libraryViewModel = libraryViewModel,
+                    playerViewModel = playerViewModel,
                     settings = settings,
-                    libraryStats = libraryStats,
-                    hiddenVideoCount = hiddenVideoCount,
-                    hiddenVideos = hiddenVideos,
-                    onUnhideVideo = libraryViewModel::unhideVideo,
-                    onRestoreHiddenVideos = libraryViewModel::restoreHiddenVideos,
-                    missingVideoCount = missingVideoCount,
-                    onClearMissingVideos = libraryViewModel::clearMissingVideos,
-                    onClearPlaybackHistory = {
-                        libraryViewModel.clearAllPlaybackHistory()
-                        coroutineScope.launch { PlayerManager.savedQueue(context).clear() } // it says what was watched too
-                    },
-                    onExportBackup = {
-                        exportBackupLauncher.launch(ApturaBackupCoordinator.defaultBackupFileName())
-                    },
-                    onRestoreBackup = {
-                        restoreBackupLauncher.launch(arrayOf("application/json", "text/*", "*/*"))
-                    },
-                    onUpdatePrivateMode = { enabled ->
-                        coroutineScope.launch { settingsRepository.updatePrivateMode(enabled) }
-                    },
-                    onUpdateMatchVideoOrientation = { enabled ->
-                        coroutineScope.launch { settingsRepository.updateMatchVideoOrientation(enabled) }
-                    },
-                    onUpdateSwapSwipeGestures = { swap ->
-                        coroutineScope.launch { settingsRepository.updateSwapSwipeGestures(swap) }
-                    },
-                    onUpdateSwipeToSeekEnabled = { enabled ->
-                        coroutineScope.launch { settingsRepository.updateSwipeToSeekEnabled(enabled) }
-                    },
-                    onUpdateDoubleTapToSeekEnabled = { enabled ->
-                        coroutineScope.launch { settingsRepository.updateDoubleTapToSeekEnabled(enabled) }
-                    },
-                    onUpdateVolumeGestureEnabled = { enabled ->
-                        coroutineScope.launch { settingsRepository.updateVolumeGestureEnabled(enabled) }
-                    },
-                    onUpdateBrightnessGestureEnabled = { enabled ->
-                        coroutineScope.launch { settingsRepository.updateBrightnessGestureEnabled(enabled) }
-                    },
-                    onUpdateHoldFor2xSpeedEnabled = { enabled ->
-                        coroutineScope.launch { settingsRepository.updateHoldFor2xSpeedEnabled(enabled) }
-                    },
-                    onUpdateHoldToUnlockEnabled = { enabled ->
-                        coroutineScope.launch { settingsRepository.updateHoldToUnlockEnabled(enabled) }
-                    },
-                    onBackClick = { popBackStack(backStack) },
-                    onUpdateSpeed = { speed ->
-                        coroutineScope.launch { settingsRepository.updateDefaultPlaybackSpeed(speed) }
-                    },
-                    onUpdateResizeMode = { mode ->
-                        coroutineScope.launch { settingsRepository.updateDefaultResizeMode(mode) }
-                    },
-                    onUpdateSeekDelta = { delta ->
-                        coroutineScope.launch { settingsRepository.updateSeekDeltaSeconds(delta) }
-                    },
-                    onUpdateBackgroundAudio = { bg ->
-                        coroutineScope.launch { settingsRepository.updateBackgroundAudioEnabled(bg) }
-                    },
-                    onUpdateSkipSilence = { enabled ->
-                        coroutineScope.launch { settingsRepository.updateSkipSilenceEnabled(enabled) }
-                    },
-                    onUpdateAutoAdvanceCountdown = { cd ->
-                        coroutineScope.launch { settingsRepository.updateAutoAdvanceCountdown(cd) }
-                    },
-                    onResetPlaybackDefaults = {
-                        coroutineScope.launch { settingsRepository.resetPlaybackDefaults() }
-                    },
-                    onUpdateDefaultAudioDelayMs = { delay ->
-                        coroutineScope.launch { settingsRepository.updateDefaultAudioDelayMs(delay) }
-                    },
-                    onRescanClick = {
-                        MediaScanScheduler.scheduleImmediateScan(context)
-                        android.widget.Toast.makeText(context, AppText.get(R.string.app_scanning_library_for_videos), android.widget.Toast.LENGTH_SHORT).show()
-                    },
-                    onReplayOnboardingClick = {
-                        navigateSingleTop(backStack, Onboarding)
-                    },
-                    onOpenLicensesClick = {
-                        navigateSingleTop(backStack, OpenSourceLicenses)
-                    },
-                    hasVideoAccess = hasVideoAccess,
-                    isPartialVideoAccess = videoAccessLevel == MediaAccessLevel.LIMITED,
-                    onVideoAccessClick = {
-                        if (hasVideoAccess) {
-                            // Allowed: the page where it can be taken back or changed.
-                            context.safeStartActivity(appDetailsSettingsIntent(context), errorMessage = AppText.get(R.string.app_unable_to_open_system_settings))
-                        } else {
-                            permissionLauncher.launch(PermissionHelper.getRequiredPermissions())
-                        }
-                    },
-                    onSelectMoreVideosClick = {
-                        permissionLauncher.launch(PermissionHelper.getRequiredPermissions())
-                    },
-                    onUpdateDecoderStrategy = { strategy ->
-                        // The Settings screen edits the DEFAULT; the player picks it up from the settings flow.
-                        coroutineScope.launch { settingsRepository.updateDefaultDecoderStrategy(strategy) }
-                    },
-                    onUpdateThemeMode = { mode ->
-                        coroutineScope.launch { settingsRepository.updateThemeMode(mode) }
-                    },
-                    onUpdateTrueBlack = { enabled ->
-                        coroutineScope.launch { settingsRepository.updateTrueBlack(enabled) }
-                    },
-                    onUpdateAccentColor = { accent ->
-                        coroutineScope.launch { settingsRepository.updateAccentColor(accent) }
-                    },
-                    onClearThumbnailCache = {
-                        coroutineScope.launch(Dispatchers.IO) {
-                            try {
-                                ThumbnailRepository.clearCache(context)
-                            } catch (e: CancellationException) {
-                                throw e
-                            } catch (e: Exception) {
-                                ApturaDiagnostics.logEvent(
-                                    code = EventCode.EV_008,
-                                    payload = mapOf("action" to "clearThumbnailCache", "error" to e.javaClass.simpleName)
-                                )
-                            }
-                        }
-                    },
-                    onAddFolderClick = { folderPickerLauncher.launch(null) },
-                    onRemoveSafFolder = { folderUriStr ->
-                        try {
-                            context.contentResolver.releasePersistableUriPermission(
-                                folderUriStr.toUri(),
-                                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-                            )
-                        } catch (_: Exception) {
-                            try {
-                                context.contentResolver.releasePersistableUriPermission(
-                                    folderUriStr.toUri(),
-                                    Intent.FLAG_GRANT_READ_URI_PERMISSION
-                                )
-                            } catch (e: Exception) {
-                                ApturaDiagnostics.logEvent(
-                                    code = EventCode.EV_006,
-                                    payload = mapOf("action" to "releasePersistableUriPermission", "error" to e.javaClass.simpleName)
-                                )
-                            }
-                        }
-                        coroutineScope.launch {
-                            settingsRepository.removeSafFolder(folderUriStr)
-                            mediaRepository.removeVideosByUriPrefix(folderUriStr)
-                            MediaScanScheduler.scheduleImmediateScan(context)
-                        }
-                    }
+                    settingsRepository = settingsRepository,
+                    mediaRepository = mediaRepository,
+                    backups = container.backups,
+                    videoAccessLevel = videoAccessLevel,
+                    backStack = backStack,
+                    scope = coroutineScope,
+                    onPickFolder = pickFolder,
+                    onRequestVideoAccess = requestVideoAccess
                 )
             }
 
@@ -968,7 +519,7 @@ private fun AppNavHost(
                 LicensesScreen(onBackClick = { popBackStack(backStack) })
             }
 
-            entry<PlayerKey>(metadata = PlayerRouteMetadata) { playerKey ->
+            entry<PlayerKey>(metadata = PlayerRouteMetadata) { key ->
                 // Playback is a dark room whatever the app theme is. The theme is scoped to this entry, so the
                 // library beneath it (a transition, a predictive back swipe) keeps the app's own colours.
                 ApturaTheme(
@@ -976,82 +527,19 @@ private fun AppNavHost(
                     accentColor = settings.accentColor
                 ) {
                     PlayerRouteFrame(closingColor = appBackground) {
-                        LaunchedEffect(playerKey.videoUri) {
-                            playerViewModel.openRouteVideo(playerKey.videoUri)
-                        }
-
-                        val uiState by playerViewModel.uiState.collectAsStateWithLifecycle()
-
-                        // Check for recently downloaded subtitles when returning to the app from external search
-                        val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
-                        androidx.compose.runtime.DisposableEffect(lifecycleOwner, uiState.cleanSearchQuery) {
-                            val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
-                                if (event == androidx.lifecycle.Lifecycle.Event.ON_STOP) {
-                                    // The process can be killed any time after this; make sure the position is on disk.
-                                    playerViewModel.persistProgress()
-                                }
-                                if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME && uiState.cleanSearchQuery.isNotBlank()) {
-                                    coroutineScope.launch(Dispatchers.IO) {
-                                        try {
-                                            val recent = org.aptura.player.data.repository.SidecarSubtitleDetector.findRecentDownloads(
-                                                context = context,
-                                                searchQuery = uiState.cleanSearchQuery
-                                            )
-                                            if (recent.isNotEmpty()) {
-                                                withContext(Dispatchers.Main) {
-                                                    playerViewModel.setRecentDownloadedSubtitle(recent.first())
-                                                }
-                                            }
-                                        } catch (e: CancellationException) {
-                                            throw e
-                                        } catch (e: Exception) {
-                                            ApturaDiagnostics.logEvent(
-                                                code = EventCode.EV_015,
-                                                payload = mapOf("action" to "findRecentDownloads", "error" to e.javaClass.simpleName)
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                            lifecycleOwner.lifecycle.addObserver(observer)
-                            onDispose {
-                                lifecycleOwner.lifecycle.removeObserver(observer)
-                            }
-                        }
-
-                        val positionState = playerViewModel.positionState.collectAsStateWithLifecycle()
-                        val playbackStatsState = playerViewModel.playbackStats.collectAsStateWithLifecycle()
-
-                        PlayerScreen(
-                            uiState = uiState,
-                            player = playbackController.player,
-                            onEvent = { event ->
-                                when (event) {
-                                    PlayerEvent.Back -> handleBack(backStack, dismissPlayerAndResetOrientation)
-                                    PlayerEvent.EnterPip -> onEnterPip()
-                                    is PlayerEvent.SearchWebForSubtitles -> {
-                                        playerViewModel.checkpointPlayback()
-                                        playerViewModel.showWebSearchDialog(false)
-                                        context.searchWebForSubtitles(event)
-                                    }
-                                    is PlayerEvent.AttachRecentSubtitle -> {
-                                        val subtitle = event.subtitle
-                                        playerViewModel.addExternalSubtitle(subtitle.uri, subtitle.mimeType, subtitle.displayName)
-                                        playerViewModel.setRecentDownloadedSubtitle(null)
-                                        android.widget.Toast.makeText(context, AppText.get(R.string.app_attached, subtitle.displayName), android.widget.Toast.LENGTH_SHORT).show()
-                                    }
-                                    else -> playerViewModel.onEvent(event)
-                                }
-                            },
+                        PlayerRoute(
+                            videoUri = key.videoUri,
+                            playerViewModel = playerViewModel,
+                            player = { playbackController.player },
+                            scope = coroutineScope,
                             isPipMode = isPipMode,
                             pipSupported = pipSupported,
                             orientationSupported = orientationSupported,
-                            positionProvider = { positionState.value },
-                            statsProvider = { playbackStatsState.value }
+                            onEnterPip = onEnterPip,
+                            onBack = onBack
                         )
                     }
                 }
-
             }
         }
     )
@@ -1059,17 +547,24 @@ private fun AppNavHost(
     AddToPlaylistHost(playlistsViewModel)
 }
 
-private fun Context.searchWebForSubtitles(search: PlayerEvent.SearchWebForSubtitles) {
-    val address = when (search.provider) {
-        0 -> SubtitleQuerySanitizer.buildSubdlUrl(search.query)
-        1 -> SubtitleQuerySanitizer.buildOpenSubtitlesUrl(search.query)
-        else -> SubtitleQuerySanitizer.buildGoogleSearchUrl(search.query)
+/** Asks for access to the videos. [onReply] gets the access there is afterwards and what to do about it (SCR-001). */
+@Composable
+private fun rememberVideoAccessRequest(
+    activity: Activity?,
+    onReply: (MediaAccessLevel, AccessReply) -> Unit
+): () -> Unit {
+    val context = LocalContext.current
+    val contract = remember { ActivityResultContracts.RequestMultiplePermissions() }
+    val launcher = rememberLauncherForActivityResult(contract) { _ ->
+        // The system's own answer decides, not the reply the dialog sent back: on the phone where the library stayed
+        // empty after access was granted, the reply was what had not arrived.
+        val level = PermissionHelper.getMediaAccessLevel(context)
+        val canAskAgain = activity != null && PermissionHelper.getRequiredPermissions().any { permission ->
+            ActivityCompat.shouldShowRequestPermissionRationale(activity, permission)
+        }
+        onReply(level, replyToVideoAccessRequest(level != MediaAccessLevel.NONE, canAskAgain))
     }
-    val browser = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(address)).apply {
-        addCategory(Intent.CATEGORY_BROWSABLE)
-        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    }
-    safeStartActivity(browser, errorMessage = AppText.get(R.string.common_no_web_browser_found_to_open))
+    return { launcher.launch(PermissionHelper.getRequiredPermissions()) }
 }
 
 @Composable
@@ -1078,8 +573,8 @@ internal fun ObserveVideoAccessTransitions(
     onAccessLevelChanged: (MediaAccessLevel) -> Unit,
     onAccessExpanded: () -> Unit
 ) {
-    val currentOnAccessLevelChanged by androidx.compose.runtime.rememberUpdatedState(onAccessLevelChanged)
-    val currentOnAccessExpanded by androidx.compose.runtime.rememberUpdatedState(onAccessExpanded)
+    val currentOnAccessLevelChanged by rememberUpdatedState(onAccessLevelChanged)
+    val currentOnAccessExpanded by rememberUpdatedState(onAccessExpanded)
     var lastSeenLevel by remember { mutableStateOf(videoAccessLevel) }
     LaunchedEffect(videoAccessLevel) {
         currentOnAccessLevelChanged(videoAccessLevel)

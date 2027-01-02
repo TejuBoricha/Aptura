@@ -10,7 +10,6 @@
     <string name="app_link_refused">لا يستطيع Aptura فتح هذا الرابط أو الملف</string>
     <string name="app_picture_in_picture_is_disabled_in">وضع صورة داخل صورة متوقف في إعدادات Android</string>
     <string name="app_picture_in_picture_is_not_supported">هذا الجهاز لا يدعم وضع صورة داخل صورة</string>
-    <string name="app_scanning_library_for_videos">جارٍ البحث عن فيديوهات في المكتبة…</string>
     <string name="app_share_crash_details">مشاركة تفاصيل العطل</string>
     <string name="app_unable_to_open_system_settings">تعذّر فتح إعدادات النظام</string>
     <string name="continue_watching">متابعة المشاهدة</string>

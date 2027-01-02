@@ -10,7 +10,6 @@
     <string name="app_link_refused">Aptura kann diesen Link oder diese Datei nicht öffnen</string>
     <string name="app_picture_in_picture_is_disabled_in">Bild-im-Bild ist in den Android-Einstellungen deaktiviert</string>
     <string name="app_picture_in_picture_is_not_supported">Dieses Gerät unterstützt kein Bild-im-Bild</string>
-    <string name="app_scanning_library_for_videos">Bibliothek wird nach Videos durchsucht…</string>
     <string name="app_share_crash_details">Absturzdetails teilen</string>
     <string name="app_unable_to_open_system_settings">Systemeinstellungen konnten nicht geöffnet werden</string>
     <string name="continue_watching">Weiterschauen</string>
