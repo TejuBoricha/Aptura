@@ -2,6 +2,7 @@ package org.aptura.player.ui.player
 
 import androidx.lifecycle.viewModelScope
 import app.cash.turbine.test
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
@@ -120,7 +121,11 @@ class PlayerViewModelTest {
             )
         }
 
+        /** While set, a queue takes until its completion to load, like the real player's subtitle lookup. */
+        var loading: CompletableDeferred<Unit>? = null
+
         override suspend fun playQueue(items: List<DomainMediaItem>, startIndex: Int) {
+            loading?.await()
             _playbackQueue.value = DomainPlaybackQueue(items, startIndex)
             if (items.isNotEmpty()) {
                 playMediaItem(items[startIndex])
@@ -1731,6 +1736,101 @@ class PlayerViewModelTest {
 
         assertEquals("content://media/7", controller.lastPlayedItem?.uri)
         assertEquals("content://media/7", viewModel.uiState.value.videoUri)
+        viewModel.clearForTesting()
+    }
+
+    @Test
+    fun routeComingUpAfterTheProcessWasKilled_isPausedWhereTheVideoWasLeft() = runTest(testDispatcher) {
+        val controller = FakePlaybackController()
+        val repository = FakeMediaRepository()
+        repository.items[sampleVideo.uri] = sampleVideo.copy(playbackPositionMs = 50_000L)
+        val viewModel = PlayerViewModel(controller, repository, testDispatcher)
+
+        viewModel.openRouteVideo(sampleVideo.uri)
+        runCurrent()
+
+        assertEquals(sampleVideo.uri, controller.playbackQueue.value.currentItem?.uri)
+        assertEquals("the place was lost", 48_000L, controller.lastSeekPosition)
+        assertFalse("it started playing by itself", controller.isPlaying)
+
+        viewModel.togglePlayPause()
+        runCurrent()
+        assertTrue("Play must start it", controller.isPlaying)
+        viewModel.clearForTesting()
+    }
+
+    @Test
+    fun routeComingUpAfterTheProcessWasKilled_bringsTheQueueBackPaused() = runTest(testDispatcher) {
+        val controller = FakePlaybackController()
+        val viewModel = viewModelWithSavedQueue(controller, currentIndex = 2)
+
+        viewModel.openRouteVideo("content://q/1")
+        runCurrent()
+
+        assertEquals("content://q/3", controller.playbackQueue.value.currentItem?.uri)
+        assertFalse("it started playing by itself", controller.isPlaying)
+        viewModel.clearForTesting()
+    }
+
+    /** "Open with" and the file picker ask for the video and open the player screen at once, before it is loaded. */
+    @Test
+    fun aFileThatWasAskedFor_plays_thoughThePlayerScreenComesUpBeforeItIsLoaded() = runTest(testDispatcher) {
+        val controller = FakePlaybackController()
+        val viewModel = PlayerViewModel(controller, FakeMediaRepository(), testDispatcher)
+
+        viewModel.loadAndPlay("content://files/clip")
+        viewModel.openRouteVideo("content://files/clip")
+        runCurrent()
+
+        assertEquals("content://files/clip", controller.playbackQueue.value.currentItem?.uri)
+        assertTrue("a video someone opened must play", controller.isPlaying)
+        viewModel.clearForTesting()
+    }
+
+    @Test
+    fun continueWatching_plays_thoughThePlayerScreenComesUpBeforeItIsLoaded() = runTest(testDispatcher) {
+        val controller = FakePlaybackController()
+        val viewModel = viewModelWithSavedQueue(controller, currentIndex = 2)
+
+        viewModel.resumeQueue(listOf(sampleVideo.copy(uri = "content://q/3")), 0)
+        viewModel.openRouteVideo("content://q/3")
+        runCurrent()
+
+        assertTrue("a video someone resumed must play", controller.isPlaying)
+        viewModel.clearForTesting()
+    }
+
+    /**
+     * The picture's surface is created while the video loads. A shape that changes at that moment is lost by Android:
+     * the new video stayed in the shape of the one before.
+     */
+    @Test
+    fun theSavedPictureShape_isShownBeforeTheVideoIsLoaded() = runTest(testDispatcher) {
+        val controller = FakePlaybackController()
+        val repository = FakeMediaRepository()
+        val fourByThree = sampleVideo.copy(resizeMode = "FIXED_4_3", resizeModeOverridden = true)
+        val sixteenByNine = sampleVideo.copy(uri = "content://media/2", resizeMode = "FIXED_16_9", resizeModeOverridden = true)
+        val noChoice = sampleVideo.copy(uri = "content://media/3")
+        listOf(fourByThree, sixteenByNine, noChoice).forEach { repository.items[it.uri] = it }
+        val viewModel = PlayerViewModel(controller, repository, testDispatcher)
+        viewModel.playQueue(listOf(fourByThree), 0)
+        runCurrent()
+        assertEquals("setup", AspectRatioMode.FIXED_4_3, viewModel.uiState.value.resizeMode)
+
+        controller.loading = CompletableDeferred()
+        viewModel.playQueue(listOf(sixteenByNine), 0) // from the library
+        runCurrent()
+        assertEquals(AspectRatioMode.FIXED_16_9, viewModel.uiState.value.resizeMode)
+        assertTrue(viewModel.uiState.value.resizeModeOverridden)
+
+        viewModel.loadAndPlay(fourByThree.uri) // "Open with"
+        runCurrent()
+        assertEquals(AspectRatioMode.FIXED_4_3, viewModel.uiState.value.resizeMode)
+
+        viewModel.playQueue(listOf(noChoice), 0)
+        runCurrent()
+        assertEquals("the shape of the video before leaked", AspectRatioMode.FIT, viewModel.uiState.value.resizeMode)
+        assertFalse(viewModel.uiState.value.resizeModeOverridden)
         viewModel.clearForTesting()
     }
 

@@ -852,7 +852,12 @@ class Media3PlaybackController(
         playQueue(listOf(item), 0)
     }
 
-    override suspend fun playQueue(items: List<DomainMediaItem>, startIndex: Int) {
+    override suspend fun playQueue(items: List<DomainMediaItem>, startIndex: Int) = startQueue(items, startIndex, play = true)
+
+    // Never starts and then pauses: even a moment of playing would take the sound from another app.
+    override suspend fun loadQueue(items: List<DomainMediaItem>, startIndex: Int) = startQueue(items, startIndex, play = false)
+
+    private suspend fun startQueue(items: List<DomainMediaItem>, startIndex: Int, play: Boolean) {
         if (items.isEmpty()) return
         // The clock for "how long did the start take" begins here, the moment playback is asked for, so the time
         // spent looking for subtitles below is counted. It used to begin only after that wait, which hid it.
@@ -913,8 +918,9 @@ class Media3PlaybackController(
         applyPlayModeToPlayer()
         if (playMode == PlayMode.SHUFFLE) (player as? ExoPlayer)?.shuffleRemainingAfterCurrent()
         player.prepare()
-        player.play()
-        playRequestedAtNanos = requestedAt
+        if (play) player.play() else player.pause()
+        // Measured from the request to play. A video that only waits has none yet.
+        playRequestedAtNanos = if (play) requestedAt else 0L
         ApturaDiagnostics.logEvent(
             code = EventCode.EV_009,
             payload = buildMap {

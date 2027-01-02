@@ -117,26 +117,18 @@ internal class VideoChoices(
         // A debounced edit from the video we just left must not land on this one.
         audioSyncJob?.cancel()
         subtitleSyncJob?.cancel()
-        val isResizeOverridden = item.resizeModeOverridden || item.resizeMode != "FIT"
-        val restoredResizeMode = if (!isResizeOverridden) {
-            defaultResizeMode
-        } else {
-            AspectRatioMode.entries.firstOrNull { it.name == item.resizeMode } ?: defaultResizeMode
-        }
         val start = ItemStartSettings.of(
             item,
             PlaybackDefaults(defaultPlaybackSpeed, defaultDecoderStrategy, defaultAudioDelayMs)
         )
         val saved = picture.of(item.uri)
         ui.update {
-            it.copy(
+            it.withShapeOf(item).copy(
                 // Night mode is about the room, not the video, so it stays as it is.
                 pictureAdjustment = saved.copy(
                     isNightModeEnabled = it.pictureAdjustment.isNightModeEnabled,
                     nightModeWarmth = it.pictureAdjustment.nightModeWarmth
                 ),
-                resizeMode = restoredResizeMode,
-                resizeModeOverridden = isResizeOverridden,
                 playbackSpeed = start.speed,
                 speedOverridden = start.speedIsOwn,
                 decoderStrategy = start.decoderStrategy,
@@ -156,6 +148,21 @@ internal class VideoChoices(
         if (resume) {
             start.startPositionMs?.let { player.seekTo(it) }
         }
+    }
+
+    /**
+     * Shows the picture shape saved for [item], ahead of the rest of its settings. The player screen opens while the
+     * video still loads, and a shape that only changes then can arrive just as the picture's surface is created.
+     * Android loses that change, and the picture stayed in the shape of the video before.
+     */
+    fun showShapeOf(item: DomainMediaItem) {
+        ui.update { it.withShapeOf(item) }
+    }
+
+    private fun PlayerUiState.withShapeOf(item: DomainMediaItem): PlayerUiState {
+        val isOwn = item.resizeModeOverridden || item.resizeMode != "FIT"
+        val saved = if (isOwn) AspectRatioMode.entries.firstOrNull { it.name == item.resizeMode } else null
+        return copy(resizeMode = saved ?: defaultResizeMode, resizeModeOverridden = isOwn)
     }
 
     fun setPlaybackSpeed(speed: Float) {

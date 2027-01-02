@@ -280,7 +280,10 @@ fun SettingsScreen(
                         text = stringResource(R.string.common_settings),
                         style = ApturaTypography.displayLarge.copy(fontSize = 36.sp, lineHeight = 42.sp),
                         color = ApturaColors.TextHighEmphasis,
+                        // The full width, not the word's own: with this style's tight letter spacing Android measures
+                        // Arabic and Hindi a little too narrow and then breaks the word to make it fit.
                         modifier = Modifier
+                            .fillMaxWidth()
                             .padding(top = 64.dp, start = 4.dp)
                             .semantics { heading() }
                     )

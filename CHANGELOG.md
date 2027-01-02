@@ -53,6 +53,10 @@ All notable changes to Aptura are recorded here. The format follows [Keep a Chan
 
 ### Fixed
 
+- **A saved picture shape is right when the phone is held sideways:** after a video kept at 4:3, one kept at 16:9 could open too narrow and off-centre. The player opened in the shape of the video before, and the change arrived just as the picture's surface was created, where Android loses it. The saved shape is now set before the video loads.
+- **The clock and battery icons stay readable after the phone is turned:** with Aptura dark on a light phone they turned dark on a dark screen, in the library and after leaving the player.
+- **A paused video stays paused when Android closed the app in the meantime:** coming back to the player started it by itself. It now waits, paused, where it was left.
+- **The large Settings title is no longer broken inside the word** in Arabic and Hindi.
 - **The welcome guide can be left again:** on a first launch, and on the first launch after an update, "Start watching", "Continue with limited access" and allowing video access all did nothing, and only closing and reopening the app got to the library. The guide is the only screen at that point, and since 20 November the only screen is never closed; the library now takes its place. No released version has this bug. Found on an emulator while testing the update from version code 3.
 - **A saved 16:9 or 4:3 picture shape is applied when a video is reopened:** the choice was kept and still marked in the player, but the picture went back to the video's own shape as soon as its size was known. Found on an emulator while testing the update from version code 3, which has the same fault.
 - **The player's rotation lock survives a fold or a restarted screen:** after a foldable was opened and closed, or the player's screen was recreated (for example when the phone switched to dark mode), the lock still showed as on but no longer held the picture. The player now asks for the locked orientation again. Tablets and open foldables still have no lock, because Android 16 ignores it there. Not checked on a phone or a foldable yet.
